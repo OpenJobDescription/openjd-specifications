@@ -1,0 +1,28 @@
+# conformance: xfail(py, reason="openjd-cli 0.8.0 accepts an INT task range element of 2^63 at template validation and job creation, and fails only when the task runs")
+# The int type is a 64-bit signed integer (Expression Language §1.2.1; RFC
+# 0005 design choice 3), and an INT task parameter is an int (Expression
+# Language "Task Parameter Types"). A task parameter range element of 2^63 =
+# 9223372036854775808 is out of range. A literal range is known at template
+# validation (Template Schemas §7.4). Like
+# 2.10--range-expr-endpoint-int64-overflow.invalid.yaml, this fixture
+# expects the out-of-range literal to be refused there. The accept-side pair
+# is EXPR/jobs/expr2.1.1--int64-max-task-range.test.yaml, and the list form
+# is expr2.1.1--int64-overflow-task-range-list.invalid.yaml.
+specificationVersion: jobtemplate-2023-09
+extensions:
+- EXPR
+name: TestJob
+steps:
+- name: Step1
+  parameterSpace:
+    taskParameterDefinitions:
+    - name: TooBig
+      type: INT
+      range: "9223372036854775808"
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - "-c"
+        - "print(r'{{ Task.Param.TooBig }}')"
