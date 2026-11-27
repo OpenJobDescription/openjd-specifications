@@ -1,0 +1,46 @@
+# Template Schemas §5, item 3 (timeout): "A command that does not return
+# before the timeout is canceled and is treated as a failed run." Under
+# FEATURE_BUNDLE_1 the timeout may be a format string, and for a whole-field
+# expression "a `null` result is treated as if the field were not provided
+# (the defaults below apply), and a non-null result MUST be a positive
+# integer."
+#
+# Control for EXPR/jobs/expr1.3.2--timeout-null-drops-field.test.yaml, which
+# takes the null arm of a conditional of the same shape. Here the conditional
+# takes the non-null arm: a computed 2-second timeout over a 10-second
+# command. The action must start and then be killed: STARTED prints before
+# the sleep, the task fails, and the second marker never prints. STARTED
+# rules out a run that failed before the action ran (for example a template
+# that does not validate), which would also fail the task. The markers are
+# joined at run time because openjd-cli logs the resolved command line on
+# Windows and would otherwise match them.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions:
+  - FEATURE_BUNDLE_1
+  - EXPR
+  name: TestJob
+  parameterDefinitions:
+  - name: UseTimeout
+    type: BOOL
+    default: true
+  steps:
+  - name: Step1
+    script:
+      actions:
+        onRun:
+          timeout: "{{ 2 if Param.UseTimeout else null }}"
+          command: python
+          args:
+          - -c
+          - |
+            import time
+            print('STA' + 'RTED', flush=True)
+            time.sleep(10)
+            print('SHOULD_NOT' + '_PRINT')
+expected:
+  taskFailure: {}
+  output:
+  - STARTED
+  forbidden:
+  - SHOULD_NOT_PRINT
