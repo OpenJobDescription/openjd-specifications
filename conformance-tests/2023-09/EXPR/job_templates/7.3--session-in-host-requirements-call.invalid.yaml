@@ -1,0 +1,26 @@
+# Session.WorkingDirectory is not available in a Step's hostRequirements,
+# which are resolved when the Job is created. Template Schemas §7.3.1 scopes
+# it to "all Environment Script Actions & Embedded Files, and all Step Script
+# Actions and Embedded Files", and §7.4 lists Session.* as unknown at Job
+# creation. Unlike the bare "{{ Session.WorkingDirectory }}" in
+# 7.3--session-in-host-requirements.invalid.yaml, the symbol here is inside
+# a function call, so a validator that checks bare references but does not
+# walk the expression tree would accept it.
+specificationVersion: jobtemplate-2023-09
+extensions:
+- EXPR
+name: TestJob
+steps:
+- name: Step1
+  hostRequirements:
+    attributes:
+    - name: attr.worker.os.family
+      anyOf:
+      - "{{ upper(string(Session.WorkingDirectory)) }}"
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - "-c"
+        - "print()"

@@ -1,0 +1,29 @@
+# Session.HasPathMappingRules must be true when path mapping rules are
+# supplied to the session (Template Schemas §7.3.1; Expression Language
+# §1.2.2 Session Symbols). 7.3--host-context-symbols.test.yaml asserts the
+# false value with no rules; this fixture asserts the true value, so an
+# implementation that always returns false fails.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions:
+  - EXPR
+  name: TestJob
+  steps:
+  - name: Step1
+    script:
+      actions:
+        onRun:
+          command: python
+          args:
+          - -c
+          - |
+            print(r'HAS_PM:{{ Session.HasPathMappingRules }}:END')
+            print(r'HAS_PM_COND:{{ "yes" if Session.HasPathMappingRules else "no" }}:END')
+pathMapping:
+  - source_path_format: POSIX
+    source_path: /mnt/shared
+    destination_path: /local/cache
+expected:
+  output:
+  - "HAS_PM:true:END"
+  - "HAS_PM_COND:yes:END"
