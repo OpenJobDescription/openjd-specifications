@@ -1,0 +1,63 @@
+# Template Schemas 4.3 says onWrapTaskRun "runs instead of the task's `onRun`
+# action for every task that runs while this environment is active", and
+# 4.3.1 gives WrappedStep.Name as "The `name` of the step whose task is being
+# wrapped". With two steps, the hook must fire for both tasks and see each
+# task's own step name.
+#
+# How Jobs Are Run, "Sessions": "Tasks from any Step in a Job can run within
+# the same **Session**" when they need the same environments, so the two
+# tasks may share one session. When they do, the fixture also catches a
+# runtime that binds WrappedStep.Name once per session or stops wrapping
+# after the first step. The runner checks membership, not order.
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: WrapTwoStepsWrappedStepNamePerStep
+  steps:
+  - name: StepOne
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('TASK_'+'ONE_BODY')"]
+  - name: StepTwo
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('TASK_'+'TWO_BODY')"]
+environments:
+- specificationVersion: environment-2023-09
+  extensions:
+  - WRAP_ACTIONS
+  - EXPR
+  environment:
+    name: WrapEnv
+    script:
+      actions:
+        onWrapEnvEnter:
+          command: python
+          args:
+          - "-c"
+          - "import subprocess,sys; sys.exit(subprocess.run([{{repr_py(WrappedAction.Command)}}]+{{repr_py(WrappedAction.Args)}}).returncode)"
+        # Tag each invocation with the wrapped step's name, then run the
+        # wrapped task.
+        onWrapTaskRun:
+          command: python
+          args:
+          - "-c"
+          - "import subprocess,sys\nprint('WSTEP='+{{repr_py(WrappedStep.Name)}})\nsys.exit(subprocess.run([{{repr_py(WrappedAction.Command)}}]+{{repr_py(WrappedAction.Args)}}).returncode)"
+        onWrapEnvExit:
+          command: python
+          args:
+          - "-c"
+          - "import subprocess,sys; sys.exit(subprocess.run([{{repr_py(WrappedAction.Command)}}]+{{repr_py(WrappedAction.Args)}}).returncode)"
+# Each expected and forbidden marker is assembled at run time by the
+# program that prints it, so it never appears whole in a resolved command
+# line, including the wrapped action's args that a hook receives. A runtime
+# that logs those commands neither passes nor fails by logging them.
+expected:
+  output:
+  - WSTEP=StepOne
+  - WSTEP=StepTwo
+  - TASK_ONE_BODY
+  - TASK_TWO_BODY
