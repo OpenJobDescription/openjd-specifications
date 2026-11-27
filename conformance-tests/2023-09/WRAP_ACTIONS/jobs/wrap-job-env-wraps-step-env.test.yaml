@@ -1,0 +1,60 @@
+# RFC 0008 "Wrap ordering with multiple environments": "A wrapping
+# environment's wrap hooks intercept only the actions of inner environments
+# and tasks." A job environment is outer to every step environment, so a
+# step environment's onEnter and onExit must run through the job wrap
+# environment's onWrapEnvEnter and onWrapEnvExit, with WrappedEnv.Name
+# naming the step environment. The other placement fixtures put the wrap
+# environment itself in jobEnvironments or stepEnvironments; none cross the
+# two scopes. Catches a runtime that wraps only environments in the same
+# scope as the wrapping environment.
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: WrapJobEnvWrapsStepEnv
+  extensions:
+  - WRAP_ACTIONS
+  - EXPR
+  jobEnvironments:
+  - name: JobWrapEnv
+    script:
+      actions:
+        onWrapEnvEnter:
+          command: python
+          args: ["-c", "print('WENTER='+{{repr_py(WrappedEnv.Name)}})"]
+        onWrapTaskRun:
+          command: python
+          args:
+          - "-c"
+          - "import subprocess,sys\nprint('WTASK_'+'RAN')\nsys.exit(subprocess.run([{{repr_py(WrappedAction.Command)}}]+{{repr_py(WrappedAction.Args)}}).returncode)"
+        onWrapEnvExit:
+          command: python
+          args: ["-c", "print('WEXIT='+{{repr_py(WrappedEnv.Name)}})"]
+  steps:
+  - name: Step1
+    stepEnvironments:
+    - name: InnerStepEnv
+      script:
+        actions:
+          onEnter:
+            command: python
+            args: ["-c", "print('STEP_ENV_'+'ENTER_BODY')"]
+          onExit:
+            command: python
+            args: ["-c", "print('STEP_ENV_'+'EXIT_BODY')"]
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('TASK_'+'BODY_RAN')"]
+# Each expected and forbidden marker is assembled at run time by the
+# program that prints it, so it never appears whole in a resolved command
+# line, including the wrapped action's args that a hook receives. A runtime
+# that logs those commands neither passes nor fails by logging them.
+expected:
+  output:
+  - WENTER=InnerStepEnv
+  - WEXIT=InnerStepEnv
+  - WTASK_RAN
+  - TASK_BODY_RAN
+  forbidden:
+  - STEP_ENV_ENTER_BODY
+  - STEP_ENV_EXIT_BODY
