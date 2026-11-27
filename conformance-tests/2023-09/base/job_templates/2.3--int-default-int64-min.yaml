@@ -1,0 +1,20 @@
+# An INT parameter default of -2^63, the smallest signed 64-bit integer, is accepted.
+# TS 2.3 types this field as <integer> | <intstring> and states no range. The fixture
+# asserts only that this value is accepted, which holds whether INT is unbounded or
+# bounded to signed 64 bits. It fails an implementation that rejects values outside a
+# narrower integer type.
+specificationVersion: jobtemplate-2023-09
+name: TestJob
+parameterDefinitions:
+- name: MyParam
+  type: INT
+  default: -9223372036854775808
+steps:
+- name: Step1
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - "-c"
+        - "print('{{Param.MyParam}}')"
