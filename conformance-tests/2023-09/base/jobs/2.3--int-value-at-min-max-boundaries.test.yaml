@@ -1,0 +1,30 @@
+# Template Schemas §2.3: "It is an error to provide a value for the parameter that is less than
+# this" (minValue) and "greater than this" (maxValue). So the bounds are inclusive, and values
+# equal to minValue and maxValue are accepted.
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: TestJob
+  parameterDefinitions:
+  - name: AtMin
+    type: INT
+    minValue: 10
+    maxValue: 100
+  - name: AtMax
+    type: INT
+    minValue: 10
+    maxValue: 100
+  steps:
+  - name: Step1
+    script:
+      actions:
+        onRun:
+          command: python
+          args:
+          - -c
+          - print(r'BOUNDS:min={{Param.AtMin}},max={{Param.AtMax}}')
+parameters:
+  AtMin: 10
+  AtMax: 100
+expected:
+  output:
+  - BOUNDS:min=10,max=100

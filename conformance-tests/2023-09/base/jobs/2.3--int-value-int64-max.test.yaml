@@ -1,0 +1,25 @@
+# Template Schemas §2.3 defines an INT Job Parameter as "a single integer value" and states no
+# range; §7.5 states none either. The submitted value 9223372036854775807 (2^63-1) must be
+# accepted and written exactly. That holds under an unbounded reading and under a 64-bit one, so
+# the fixture asserts no bound. It fails an implementation that rejects values outside a
+# narrower integer type.
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: TestJob
+  parameterDefinitions:
+  - name: MyParam
+    type: INT
+  steps:
+  - name: Step1
+    script:
+      actions:
+        onRun:
+          command: python
+          args:
+          - -c
+          - print(r'OUTPUT:{{Param.MyParam}}')
+parameters:
+  MyParam: 9223372036854775807
+expected:
+  output:
+  - OUTPUT:9223372036854775807
