@@ -1,0 +1,17 @@
+# Expression Language §2.1.6: "Note: `not` remains strictly boolean — it
+# requires a `bool` operand and returns `bool`." Only `null` and `false` are
+# falsy for `and`/`or`, and §1.2.3 has no `int` → `bool` conversion, so
+# "not 1" must be rejected rather than evaluate to false.
+specificationVersion: jobtemplate-2023-09
+extensions:
+- EXPR
+name: TestJob
+steps:
+- name: Step1
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print(r'{{ not 1 }}')

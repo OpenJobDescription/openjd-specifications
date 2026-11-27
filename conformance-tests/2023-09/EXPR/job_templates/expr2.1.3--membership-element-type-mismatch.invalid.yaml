@@ -1,0 +1,21 @@
+# Expression Language §2.1.3 gives list membership one signature,
+# "__contains__(list: list[T], item: T) -> bool". With [1, 2] binding T to
+# int, '"1" in [1, 2]' must be rejected. RFC 0005 ("Implicit Type
+# Coercion") says type variables are "resolved to concrete types by
+# signature matching before any value is coerced", so neither the item nor
+# the list is coerced to make the types agree. The item "1" catches both
+# wrong directions: coercing it to the int 1 gives true, and coercing the
+# list to ["1", "2"] gives true.
+specificationVersion: jobtemplate-2023-09
+extensions:
+- EXPR
+name: TestJob
+steps:
+- name: Step1
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print(r'{{ "1" in [1, 2] }}')
