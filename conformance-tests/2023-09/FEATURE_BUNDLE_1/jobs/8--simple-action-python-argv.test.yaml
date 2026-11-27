@@ -1,0 +1,27 @@
+# Template Schemas §8, *python*: the SimpleAction runs `python` with `args` "prefixed
+# with the implicitly generated file", and "The file extension is `.py`". So
+# sys.argv[0] is a path ending in .py and sys.argv[1] is the first user argument.
+#
+# The script builds each marker at run time, so no marker appears literally in the
+# script or in argv. An implementation that runs the script with `python -c` sets
+# sys.argv[0] to '-c' and prints EXT_IS_PY:False.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions:
+  - FEATURE_BUNDLE_1
+  name: TestJob
+  steps:
+  - name: Step1
+    python:
+      args:
+      - --marker-arg
+      script: |
+        import sys
+        print('EXT_IS_PY:' + str(sys.argv[0].endswith('.py')))
+        print('FIRST_ARG:' + sys.argv[1])
+expected:
+  output:
+  - EXT_IS_PY:True
+  - FIRST_ARG:--marker-arg
+  forbidden:
+  - EXT_IS_PY:False

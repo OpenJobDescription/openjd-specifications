@@ -1,0 +1,32 @@
+# Template Schemas §8, *bash*: the SimpleAction runs `bash` with `args` "prefixed with
+# the implicitly generated file", and "The file extension is `.sh`". So $0 is a path
+# ending in .sh and $1 is the first user argument.
+#
+# The script builds each marker at run time, so no marker appears literally in the
+# script or in argv. An implementation that runs the script with `bash -c` sets $0 to
+# something other than the file and prints EXT_IS_SH:False.
+runOn:
+- posix
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions:
+  - FEATURE_BUNDLE_1
+  name: TestJob
+  steps:
+  - name: Step1
+    bash:
+      args:
+      - --marker-arg
+      script: |
+        case "$0" in
+          *.sh) ext=True;;
+          *) ext=False;;
+        esac
+        echo "EXT_IS_SH:$ext"
+        echo "FIRST_ARG:$1"
+expected:
+  output:
+  - EXT_IS_SH:True
+  - FIRST_ARG:--marker-arg
+  forbidden:
+  - EXT_IS_SH:False
