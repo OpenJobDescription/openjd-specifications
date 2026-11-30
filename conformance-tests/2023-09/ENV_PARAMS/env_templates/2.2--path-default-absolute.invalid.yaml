@@ -1,0 +1,17 @@
+# Template Schemas §2.2 (RFC 0010): an Environment Template that lists ENV_PARAMS has its PATH Job Parameter
+# defaults checked at template validation with both path rules; /tmp/output is absolute with POSIX paths.
+specificationVersion: environment-2023-09
+extensions:
+- ENV_PARAMS
+- EXPR
+parameterDefinitions:
+- name: Out
+  type: PATH
+  default: /tmp/output
+environment:
+  name: Env1
+  script:
+    actions:
+      onEnter:
+        command: echo
+        args: ["{{RawParam.Out}}"]

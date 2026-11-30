@@ -1,0 +1,19 @@
+# Template Schemas §2.2 (RFC 0010): in a document that lists ENV_PARAMS, template validation checks a PATH
+# default with both POSIX and Windows path rules. /tmp/output is absolute with POSIX paths, and with Windows
+# paths it is rooted at the drive, outside the Job Template's directory, so it is an error everywhere.
+specificationVersion: jobtemplate-2023-09
+extensions:
+- ENV_PARAMS
+- EXPR
+name: TestJob
+parameterDefinitions:
+- name: Out
+  type: PATH
+  default: /tmp/output
+steps:
+- name: Step1
+  script:
+    actions:
+      onRun:
+        command: echo
+        args: ["{{RawParam.Out}}"]

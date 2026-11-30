@@ -367,6 +367,12 @@ This RFC is additive and gated by the `ENV_PARAMS` extension name declared under
   ([§2.10](../wiki/2023-09-Template-Schemas.md#210-jobrangeexprparameterdefinition-extension-expr)). So a value that a
   Job Template accepted before can be rejected after (see [Lengths of a RANGE_EXPR
   value](#lengths-of-a-range_expr-value)).
+- Adding `ENV_PARAMS` to a document makes template validation check the literal default of each of its PATH Job
+  Parameters, and each element of a LIST[PATH] one, against the default rules of
+  [§2.2](../wiki/2023-09-Template-Schemas.md#22-jobpathparameterdefinition), with both POSIX and Windows path rules. So a
+  document with a default such as `/tmp/output` or `../out`, which only Job creation rejected before, is rejected at
+  template validation, and one with `D:\output`, which Job creation accepted on POSIX hosts, is rejected everywhere.
+  Documents that do not list `ENV_PARAMS` are unchanged.
 - A few changes state or correct rules of the base specification and apply with or without the extension. They are
   listed in [Changes that apply without the extension](#changes-that-apply-without-the-extension).
 
@@ -424,7 +430,11 @@ up to 50 parameters, read only inside it as `Env.Param.<name>` and `Env.RawParam
 Environment parameters are never merged with Job Parameters
 ([§1.2.1](../wiki/2023-09-Template-Schemas.md#121-merging-environment-template-parameter-definitions)).
 [§2.10](../wiki/2023-09-Template-Schemas.md#210-jobrangeexprparameterdefinition-extension-expr) applies the same
-RANGE_EXPR length rule to Job Parameters in a document that lists `ENV_PARAMS`.
+RANGE_EXPR length rule to Job Parameters in a document that lists `ENV_PARAMS`, and
+[§2.2](../wiki/2023-09-Template-Schemas.md#22-jobpathparameterdefinition) and
+[§2.12](../wiki/2023-09-Template-Schemas.md#212-joblistpathparameterdefinition-extension-expr) check the literal
+default of such a document's PATH and LIST[PATH] Job Parameters at template validation, with both POSIX and Windows
+path rules (see [PATH defaults checked with both path formats](#path-defaults-checked-with-both-path-formats)).
 
 ### Requesting an Environment from a Step
 
@@ -969,6 +979,14 @@ Effective values compare by canonical form, so a length rule on one string would
 Parameter the rule is gated on `ENV_PARAMS`, so an existing `EXPR` template keeps its meaning. Where a Job Parameter's
 definitions are merged, each definition's lengths keep the rule of the document that contains it, so adding `ENV_PARAMS`
 to a Job Template never changes how an Environment Template's constraints are checked.
+
+### PATH defaults checked with both path formats
+
+The base specification checks a PATH default only when a Job is created, with the Job's path format, so whether a
+template is valid can depend on the operating system it is submitted from, and a default that no Job could use passes
+template validation. Checking a literal default with both POSIX and Windows path rules at template validation makes the
+outcome the same everywhere and reports the error earlier. The check is gated on `ENV_PARAMS`, so templates that do not
+list it, including every template written before this extension, keep their meaning.
 
 ### Required parameters are allowed
 
