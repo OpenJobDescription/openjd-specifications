@@ -567,9 +567,8 @@ each stage and what the extension checks there, and the text under it says which
 new [§7.6](../wiki/2023-09-Template-Schemas.md#76-expression-fields) defines expression fields, which both *enableIf*
 fields are: one typed expression with no `{{ }}` and no implicit conversion other than widening `int` to `float`. Its
 rule 5 says that before it is evaluated, its value is known when it is a boolean, integer, or float scalar, or when the
-Expression Language's rules for unknown operands give a result with the values not yet known. Rule 6 says that before
-the Job is created an implementation should report an error once it can show that Job creation fails for it whatever
-values are supplied for what is not yet known, and must not report one that some of those values would avoid.
+Expression Language's rules for unknown operands give a result with the values not yet known. Rule 6 says which errors
+an implementation should report before the Job is created, and which it must not.
 
 ### Expression Language
 

@@ -2133,7 +2133,7 @@ Where:
    `ENV_PARAMS` active is entered by every Step's Sessions, and so, in a Job Template that does not list `ENV_PARAMS`,
    are its Job Environments and every attached Environment from an Environment Template that does not list `ENV_PARAMS`.
    So a check that depends on whether a Step's Sessions enter any of these may treat each of them as entered. Doing so
-   cannot make the check fail for values with which Job creation would succeed, since a Step's Sessions always enter
+   cannot make the check fail for inputs with which Job creation would succeed, since a Step's Sessions always enter
    them, or the Job is rejected. Whether such a check's error is reported before the Job is created is decided by
    [§7.4](#74-template-processing-stages) and [§7.6](#76-expression-fields) rule 6. Such rules include the
    `WRAP_ACTIONS` single-layer rule and the [Combined Host Requirements](#333-combined-host-requirements).
@@ -2818,13 +2818,13 @@ different sets of values are known, which determines which format strings can be
 | **Task execution** | On the worker host | All values, including `Task.*`, `Session.*`, `Env.File.*`, `Env.Param.*`, `Env.RawParam.*`, and path mapping rules | *(none)* | Format strings annotated `@fmtstring[host]` are resolved. Path mapping rules are applied to PATH-type parameters, including PATH and LIST[PATH] Environment parameters (`ENV_PARAMS`). Embedded files are written. With the `EXPR` extension: `let` bindings in `<StepScript>` and `<EnvironmentScript>` are evaluated; all remaining expressions are fully evaluated. |
 
 A check that depends on an [expression field](#76-expression-fields) is made, and an error it finds is reported, at the
-first stage at which all its inputs are known. So such a check is made at template validation when all its inputs, such
-as literal values and an *enableIf*, are known there. A check's inputs include what decides whether it applies, such as
-an *enableIf*, and, where it depends on whether a Step's Sessions enter an Environment, whether they are known to enter
-it or known not to enter it, as [&lt;Environment&gt;](#4-environment) says. Such a check, with an input that is not
-known at a stage, need not be made there, even when its result is already certain. [§7.6](#76-expression-fields) rule 5
-says when an expression field's value is known, and rule 6 says which other errors an implementation should report
-before the Job is created, and which it must not.
+first stage at which everything it depends on is known. So such a check is made at template validation when everything
+it depends on, such as literal values and an *enableIf*, is known there. What a check depends on includes what decides
+whether it applies, such as an *enableIf*, and, where it depends on whether a Step's Sessions enter an Environment,
+whether they are known to enter it or known not to enter it, as [&lt;Environment&gt;](#4-environment) says. Such a
+check, when it depends on something that is not known at a stage, need not be made there, even when its result is
+already certain. [§7.6](#76-expression-fields) rule 5 says when an expression field's value is known, and rule 6 says
+which other errors an implementation should report before the Job is created, and which it must not.
 
 The `@fmtstring` and `@fmtstring[host]` annotations in this specification indicate which stage
 a format string is resolved in. An expression field, marked `@expr <type>` (see [§7.6](#76-expression-fields)),
@@ -2964,10 +2964,12 @@ Rules:
    [Conditional Expressions with Unknown Conditions](2026-02-Expression-Language#static-type-checking-via-unresolved-values)).
    The values not yet known at each stage are those the [stage table](#74-template-processing-stages) lists. A `let`
    binding has the value its expression has with them, so one computed only from literals is known.
-6. Before the Job is created, an implementation should report an error once it can show that Job creation fails for it
-   whatever values are supplied for what is not yet known. It must not report an error that some of those values would
-   avoid. A check that depends on a field that is not known is made, or made again, when the field is evaluated, with
-   its value then. When an expression field is evaluated at its own stage, every value it reads is concrete.
+6. Before the Job is created, an implementation should report an error once it can show that Job creation fails with
+   it for every input the Job could be created with. It must not report an error that some of those inputs would avoid.
+   The inputs are the Job Parameter values and the documents of the submission that the implementation has not been
+   given, such as Environment Templates attached when the Job is created. A check that depends on a field that is not
+   known is made, or made again, when the field is evaluated, with its value then. When an expression field is evaluated
+   at its own stage, every value it reads is concrete.
 
 > **NOTE:** With a BOOL Job Parameter `F`, at template validation `"true"` and `"Param.F or true"` are known to be
 > `true`, `"Param.F and false"` and `"false if Param.F else false"` are known to be `false`, and `"Param.F"`,
