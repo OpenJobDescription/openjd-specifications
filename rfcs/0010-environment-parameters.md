@@ -982,12 +982,13 @@ to a Job Template never changes how an Environment Template's constraints are ch
 
 ### PATH defaults checked with both path formats
 
-The base specification checks a PATH default only when a Job is created, with the Job's path format and directory, so
-whether a Job can be created from a template's defaults can depend on the operating system and the directory it is
-submitted from, and a default that no Job could use passes template validation. Checking a literal default with both POSIX and Windows path rules at template validation makes the
-outcome the same everywhere and reports the error earlier. A default is rejected when it breaks the rules in some
-directory, so `../jobs/x` is rejected even from a directory named `jobs`, where Job creation accepts it. The check is gated on `ENV_PARAMS`, so templates that do not
-list it, including every template written before this extension, keep their meaning.
+The base specification checks a PATH default against the §2.2 path rules only when a Job is created, with the Job's
+path format and directory, so whether a Job can be created from a template's defaults can depend on the operating
+system and the directory it is submitted from, and a default such as `../x` passes template validation. Checking a
+literal default with both POSIX and Windows path rules at template validation makes the outcome the same everywhere
+and reports the error earlier. A default is rejected when it breaks the rules in some directory, so `../jobs/x` is
+rejected even from a directory named `jobs`, where Job creation accepts it. The check is gated on `ENV_PARAMS`, so
+templates that do not list it, including every template written before this extension, keep their meaning.
 
 ### Required parameters are allowed
 

@@ -291,12 +291,12 @@ Where:
     3. The normalized result must be the Job Template's directory or a path within it. Otherwise it is an error;
        for example, `../x` and `a/../../x` are errors.
 
-   In a document that lists the `ENV_PARAMS` extension, the sentence above does not hold: template validation applies
+   In a document that lists the `ENV_PARAMS` extension, "Template validation does not apply these rules" does not hold: template validation applies
    these rules to a non-empty default that is not a URI, with both POSIX and Windows path rules, and the document is
    invalid if, for some directory the Job Template could be in, the default breaks them with either. So such a default
    works on every operating system and in every directory: `/tmp/output` is an error, because it is absolute with
    POSIX paths and, with Windows paths, rooted at the drive, outside a directory such as `C:\jobs`; and `../jobs/x`
-   is an error, because it is outside any directory not named `jobs`. This is a rule of template validation, not an
+   is an error, because it is outside a directory with another name, such as `/work`. This is a rule of template validation, not an
    early report of a Job creation error ([§7.6](#76-expression-fields) rule 6). It does not depend on any option an
    implementation offers to accept absolute or walk-up defaults at Job creation; such an option keeps its effect for
    a document that does not list `ENV_PARAMS`.

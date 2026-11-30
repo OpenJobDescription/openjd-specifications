@@ -509,7 +509,7 @@ value of `F` lets Job creation succeed.
 | JT-221 | `2.2--path-default-relative.yaml` | EP, EX | Relative PATH and LIST[PATH] defaults that stay inside the directory with both path rules (`renders/out`, `a/../b`, `.`, `c\d`) are valid. |
 | JT-222 | `2.2--path-default-absolute-without-env-params.yaml` | EX | Without `ENV_PARAMS`, template validation does not check PATH defaults: `/tmp/output` and a LIST[PATH] element `../out` are valid, as in the base specification. |
 | JT-223 | `2.2--path-default-uri.yaml` | EP, EX | A URI default, `s3://bucket/../../../x`, and a LIST[PATH] URI element are valid: URIs are not joined, so they are exempt from the rules. |
-| JT-224 | `2.2--path-default-walkup-into-same-name.invalid.yaml` | EP, EX | `default: ../job_templates/x` is rejected although it stays inside this file's own directory: it is outside any directory with another name. |
+| JT-224 | `2.2--path-default-walkup-into-same-name.invalid.yaml` | EP, EX | `default: ../job_templates/x` is rejected although it stays inside this file's own directory: it is outside a directory with another name, such as `/work`. |
 
 ### `env_templates/` — Environment Template validation
 
