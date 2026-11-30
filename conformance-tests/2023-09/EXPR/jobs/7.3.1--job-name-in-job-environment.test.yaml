@@ -1,0 +1,46 @@
+# Template Schemas 7.3.1 (Job.Name is defined by RFC 0005; the section number
+# is the Template Schemas wiki's): Job.Name is available to a job
+# environment at run time, in its `variables`, its onEnter and its onExit,
+# alongside the job parameters. The job name is a format string itself, so
+# the value checked is the resolved one.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions:
+  - EXPR
+  name: "JobEnv-{{ Param.Tag }}"
+  parameterDefinitions:
+  - name: Tag
+    type: STRING
+    default: t1
+  jobEnvironments:
+  - name: NameEnv
+    variables:
+      JOB_ENV_VAR: "{{ Job.Name }}/{{ Param.Tag }}"
+    script:
+      actions:
+        onEnter:
+          command: python
+          args:
+          - -c
+          - "print(r'ENTER:{{ Job.Name }}:{{ Param.Tag }}')"
+        onExit:
+          command: python
+          args:
+          - -c
+          - "print(r'EXIT:{{ Job.Name }}:{{ Param.Tag }}')"
+  steps:
+  - name: ReadVar
+    script:
+      actions:
+        onRun:
+          command: python
+          args:
+          - -c
+          - "import os; print('TASK_VAR:' + os.environ['JOB_ENV_VAR'])"
+parameters:
+  Tag: t2
+expected:
+  output:
+  - ENTER:JobEnv-t2:t2
+  - TASK_VAR:JobEnv-t2/t2
+  - EXIT:JobEnv-t2:t2
