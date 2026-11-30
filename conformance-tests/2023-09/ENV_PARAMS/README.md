@@ -207,9 +207,9 @@ ENV_PARAMS/
 
 Filenames follow `<section>--<description>[.invalid][.test].yaml`, where `<section>` is a section of
 [2023-09-Template-Schemas](../../../wiki/2023-09-Template-Schemas.md): `1.1`/`1.2` (document roots and per-document
-extensions), `1.2.1` (merging), `3.2`/`3.2.1`/`3.2.2` (`<StepDependency>`, resolution, effective values), `3.3.3`
+extensions), `1.2.1` (merging), `2.2`/`2.12` (PATH and LIST[PATH] Job Parameter defaults), `3.2`/`3.2.1`/`3.2.2` (`<StepDependency>`, resolution, effective values), `3.3.3`
 (combined host requirements), `3.3`/`3.3.1`/`3.3.2` (empty and resolved-empty host requirements), `4` (`<Environment>` `envParameterDefinitions`, `activation`, `hostRequirements`), `4.5`
-(`<EnvironmentParameterDefinition>`), `2.2`/`2.12` (PATH and LIST[PATH] Job Parameter defaults), `7.3.1` (`Env.Param.*`, `Env.RawParam.*`, `Job.EnvNames`), and `7.4.1` (Job
+(`<EnvironmentParameterDefinition>`), `7.3.1` (`Env.Param.*`, `Env.RawParam.*`, `Job.EnvNames`), and `7.4.1` (Job
 creation across documents).
 
 ## Coverage matrix
@@ -507,7 +507,9 @@ value of `F` lets Job creation succeed.
 | JT-219 | `2.2--path-default-walkup.invalid.yaml` | EP, EX | `default: ../out`, which resolves outside the Job Template's directory with both path rules, is rejected. |
 | JT-220 | `2.12--list-path-default-element.invalid.yaml` | EP, EX | A LIST[PATH] default whose second element, `D:\renders\b.exr`, is absolute with Windows paths is rejected. |
 | JT-221 | `2.2--path-default-relative.yaml` | EP, EX | Relative PATH and LIST[PATH] defaults that stay inside the directory with both path rules (`renders/out`, `a/../b`, `.`, `c\d`) are valid. |
-| JT-222 | `2.2--path-default-absolute-without-env-params.yaml` | EX | Without `ENV_PARAMS`, template validation does not check PATH defaults: `/tmp/output` and a LIST[PATH] element `../out` are valid, as before the extension. |
+| JT-222 | `2.2--path-default-absolute-without-env-params.yaml` | EX | Without `ENV_PARAMS`, template validation does not check PATH defaults: `/tmp/output` and a LIST[PATH] element `../out` are valid, as in the base specification. |
+| JT-223 | `2.2--path-default-uri.yaml` | EP, EX | A URI default, `s3://bucket/../../../x`, and a LIST[PATH] URI element are valid: URIs are not joined, so they are exempt from the rules. |
+| JT-224 | `2.2--path-default-walkup-into-same-name.invalid.yaml` | EP, EX | `default: ../job_templates/x` is rejected although it stays inside this file's own directory: it is outside any directory with another name. |
 
 ### `env_templates/` — Environment Template validation
 
@@ -926,7 +928,7 @@ stage is job creation, an error can also be reported earlier, as Template Schema
 | V57 | An enabled `required: true` entry whose Environment is disabled or superseded for the Step is not an error (§3.2 *required*) | Job creation | JB-187 |
 | V58 | When any document lists `ENV_PARAMS`, job creation takes the steps of §7.4.1, and each rule for a document's content applies only to a document that lists it: a Step's own requirements in a Job Template without the extension keep the base rules, and an attached Environment's are discarded or combined by its own document's rules (§7.4.1, §3.3, §3.3.3) | Job creation | JB-188, JB-189, JB-190 |
 | V59 | A disabled Environment's other fields resolved at job creation, such as an action's *timeout*, are resolved and checked as without the extension (§3.2.2) | Job creation | JB-196 |
-| V60 | In a document that lists `ENV_PARAMS`, a literal PATH Job Parameter `default`, and each element of a LIST[PATH] one, follows §2.2's default rules (relative, and within the Job Template's directory after the join and lexical normalization; URIs exempt) with both POSIX and Windows path rules (§2.2, §2.12). Without `ENV_PARAMS`, template validation does not check them. | Template validation | JT-216–JT-220, ET-54; valid: JT-221; without `ENV_PARAMS`: JT-222 |
+| V60 | In a document that lists `ENV_PARAMS`, a literal PATH Job Parameter `default`, and each element of a LIST[PATH] one, follows §2.2's default rules (relative, and within the Job Template's directory after the join and lexical normalization; URIs exempt) with both POSIX and Windows path rules (§2.2, §2.12). Without `ENV_PARAMS`, template validation does not check them. | Template validation | JT-216–JT-220, JT-224, ET-54; valid: JT-221, JT-223 (URIs); without `ENV_PARAMS`: JT-222 |
 
 The rule that a Session runs Tasks of a Step only when its Environments and values match (§3.2.2) is V53. Whether two
 Steps with equal values share a Session is not observable as a requirement (item 3 of

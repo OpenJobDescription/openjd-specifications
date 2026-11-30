@@ -1,0 +1,19 @@
+# Template Schemas §2.2 (RFC 0010): in a document that lists ENV_PARAMS, a default is an error if it breaks
+# the rules for some directory the Job Template could be in. ../job_templates/x stays inside this file's own
+# directory, job_templates, but is outside any directory with another name.
+specificationVersion: jobtemplate-2023-09
+extensions:
+- ENV_PARAMS
+- EXPR
+name: TestJob
+parameterDefinitions:
+- name: Out
+  type: PATH
+  default: ../job_templates/x
+steps:
+- name: Step1
+  script:
+    actions:
+      onRun:
+        command: echo
+        args: ["{{RawParam.Out}}"]
