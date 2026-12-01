@@ -1,4 +1,4 @@
-# Section 3.2 constraint 2 / Section 9.9 item 9 (RFC 0009): no two entries of
+# Section 3.2 constraint 11 / Section 9.9 item 9 (RFC 0009): no two entries of
 # one `dependencies` list may name the same Service.
 specificationVersion: jobtemplate-2023-09
 extensions:
