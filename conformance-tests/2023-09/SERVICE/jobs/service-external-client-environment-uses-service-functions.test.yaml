@@ -1,6 +1,6 @@
-# Template Schemas §1.2 item 3 (RFC 0010 "Changes that apply without the
-# extension" item 4: "An extension listed here applies to the content of this
-# document only") and Expression Language §2.2.4 (join_host_port /
+# Template Schemas §1.2 item 3 ("An extension listed here applies to the
+# content of this document only"; RFC 0010 "Changes that apply without the
+# extension" item 4) and Expression Language §2.2.4 (join_host_port /
 # split_host_port are added by SERVICE): the Job Template declares no
 # `extensions` at all, while the attached Environment Template declares
 # [SERVICE, ENV_PARAMS, EXPR], defines an external Service, and publishes its
