@@ -53,9 +53,9 @@ CONFORMANCE_DIR = Path(__file__).parent
 # they opt in. Name the folder (2023-09/<EXTENSION>) or pass --include-unreleased
 # to run them. An extension comes out of this list when an implementation
 # supports it. A job test can also list extensions in `requiresUnreleased`; it
-# is skipped while any of them is in this list. The list is empty: openjd-rs
-# main supports every extension that has tests here.
-UNRELEASED_EXTENSIONS: list[str] = []
+# is skipped while any of them is in this list. openjd-rs main supports every
+# extension that has tests here except SERVICE.
+UNRELEASED_EXTENSIONS: list[str] = ["SERVICE"]
 
 
 # Test files are UTF-8, and every file the runner reads or writes names the

@@ -176,7 +176,7 @@ The `requiresUnreleased` field lists unreleased extensions (see [Unreleased Exte
 
 ### Unreleased Extensions
 
-An extension can have tests here before any implementation supports it. Those extensions are listed in `UNRELEASED_EXTENSIONS` in `run_openjd_cli_tests.py`, which is empty now: openjd-rs `main`, which the Rust workflow builds, supports every extension that has tests here, including `ENV_PARAMS`, so the default run includes them all. By default the example runner skips their folders, and the tests that list them in `requiresUnreleased`, and prints one line for each. That way an implementation's CI keeps passing when such tests are added, until it opts in. An extension comes out of the list once an implementation supports it.
+An extension can have tests here before any implementation supports it. Those extensions are listed in `UNRELEASED_EXTENSIONS` in `run_openjd_cli_tests.py`, currently `SERVICE`. openjd-rs `main`, which the Rust workflow builds, supports every other extension that has tests here, including `ENV_PARAMS`, so the default run includes them. By default the example runner skips their folders, and the tests that list them in `requiresUnreleased`, and prints one line for each. That way an implementation's CI keeps passing when such tests are added, until it opts in. An extension comes out of the list once an implementation supports it.
 
 To run them, name the extension's folder in the pattern, or pass `--include-unreleased`:
 
