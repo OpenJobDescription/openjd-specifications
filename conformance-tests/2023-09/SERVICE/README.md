@@ -137,7 +137,7 @@ values. The rule has no exceptions.
   Environment Template's Environment that references `Service.X.*` without
   listing `service: X` is rejected, whether `X` is an inline or a required
   Service; the reference is not an implicit dependency.
-- **Environment `dependencies`** (§4 item 3, §9.9 item 14): a Job Environment or an Environment Template's Environment may list
+- **Environment `dependencies`** (§4 item 8, §9.9 item 14): a Job Environment or an Environment Template's Environment may list
   Services in `dependencies`, every entry a `service` key naming a Service of
   the same document's `services` or the Job Template's
   `externalServices`, with no duplicates; a Step name, an unknown Service, a
@@ -146,7 +146,7 @@ values. The rule has no exceptions.
   listed Service's own Sessions out of the Environment with an `ON_REQUEST`
   client Environment that the Step requests, or with a disabled entry on the
   Service.
-- **One acyclic graph** (§3.2 constraint 3, §9.9 item 10): cycles through
+- **One acyclic graph** (§3.2 constraint 12, §9.9 item 10): cycles through
   Services only (two and three), through a Step and a Service (Step → Service
   X → Step), through a Step and two Services, and a Service that lists itself
   are rejected; so is a Service that a Job Environment lists, directly or
@@ -767,7 +767,7 @@ SERVICE/
   on a Step is not started until the Step has completed, and then serves the
   Step's output to the Step that depends on it
   (`service-dependencies-starts-after-step`).
-- **The listed Service stays out** (§4 item 3): a Service that declines its
+- **The listed Service stays out** (§4 item 8): a Service that declines its
   `BY_DEFAULT` client Environment with a disabled entry runs without it, while
   Task Sessions enter it and an Environment that lists nothing is entered in
   the Service Session too

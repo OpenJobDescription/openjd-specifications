@@ -1,4 +1,4 @@
-# Section 9.8 item 2 / Section 4 item 3 (RFC 0009): a required Service's
+# Section 9.8 item 2 / Section 4 item 8 (RFC 0009): a required Service's
 # `port` and `connectAddress` are in scope in a Job Environment that lists
 # `service: Ext` in its `dependencies`, and in a Step Environment, which
 # follows its Step's `service: Ext`.

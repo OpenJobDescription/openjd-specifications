@@ -1,4 +1,4 @@
-# Template Schemas §4 item 3 / How Jobs Are Run § Services: a Service declines
+# Template Schemas §4 item 8 / How Jobs Are Run § Services: a Service declines
 # its BY_DEFAULT client Environment, which lists it, with a disabled
 # `environment:` entry, as a Step declines one. The client Environment is then
 # entered in Task Sessions but not in the Service's Session, while an

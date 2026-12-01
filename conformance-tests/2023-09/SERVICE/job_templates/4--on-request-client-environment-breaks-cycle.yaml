@@ -1,4 +1,4 @@
-# Section 3.2 constraint 3 (RFC 0009): the remedy for the cycle in
+# Section 3.2 constraint 12 (RFC 0009): the remedy for the cycle in
 # 4--environment-edge-cycle.invalid is to make the client Environment
 # `activation: ON_REQUEST`, so that Back's Session does not enter it. Only the
 # Step requests it, so the graph has no Back -> Front edge and is acyclic.

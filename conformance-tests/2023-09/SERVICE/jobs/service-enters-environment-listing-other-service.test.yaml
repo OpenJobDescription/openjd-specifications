@@ -1,4 +1,4 @@
-# RFC 0009 §4 item 3 / How Jobs Are Run § Services: Back's Session enters the
+# RFC 0009 §4 item 8 / How Jobs Are Run § Services: Back's Session enters the
 # BY_DEFAULT Environment FrontClient, which lists Front, so Back depends on
 # Front and starts once Front is READY, with FRONT_PORT set from Front's
 # endpoint. Front declines FrontClient, so its own Session does not enter it.

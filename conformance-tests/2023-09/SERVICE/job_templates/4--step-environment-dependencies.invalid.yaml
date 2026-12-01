@@ -1,4 +1,4 @@
-# Section 4 item 3 constraint 4 / Section 3 item 5 constraint 3 / Section 9.9
+# Section 4 item 8 constraint 4 / Section 3 item 5 constraint 3 / Section 9.9
 # item 14: a Step Environment follows its Step's `dependencies` and must not
 # give a `dependencies` list of its own, even one that names a Service the
 # Step itself lists.
