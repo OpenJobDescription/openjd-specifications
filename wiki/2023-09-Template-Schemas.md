@@ -244,8 +244,8 @@ declares a requirement for it in `externalServices` (see [&lt;ServiceRequirement
 
 When a submission combines a Job Template with one or more Environment Templates:
 
-1. Every attached Service is part of the combined Job, and the attached Environments are placed in `jobEnvironments` as
-   today, ahead of the Job Template's own (see [Job Template](#11-job-template) *jobEnvironments*). The limit of 10
+1. Every attached Service is part of the combined Job, and the attached Environments come first in the Job's Environment
+   order, before the Job Template's own (see [Job Template](#11-job-template) *jobEnvironments*). The limit of 10
    applies to each document's list; the scheduler bounds the total through how many Environment Templates it attaches.
 2. Each entry of `externalServices` must match exactly one Service with the same `name` among the attached Environment
    Templates' *services*, and that Service must declare every port the requirement lists, with the same `protocol`. If
@@ -262,12 +262,12 @@ When a submission combines a Job Template with one or more Environment Templates
    [&lt;EnvironmentActions&gt;](#43-environmentactions) `WRAP_ACTIONS` constraint 6), so one that a Service Session
    enters must define the `onWrapService*` hooks. Whether a Service Session enters an attached Environment is known only
    for the combined Job, so if the Sessions of any Service with a non-empty scope enter a wrapping Environment of the
-   combined Job's `jobEnvironments` that does not define all four `onWrapService*` hooks, the submission must be
-   rejected, identifying the Environment, the document that defines it, and the Service. A document that does not
-   declare `SERVICE` cannot define those hooks, so a wrapping Environment from such a document is rejected in any Job
-   that has a Service whose Sessions enter it. The remedies are for that document to declare `SERVICE` and define the
-   hooks, or to declare `ENV_PARAMS` and `EXPR` and either make the wrapper `ON_REQUEST` for the Steps that request it
-   or leave it `BY_DEFAULT` so that any Service may decline it with a disabled entry (for an Environment Template's
+   combined Job, other than a Step Environment, that does not define all four `onWrapService*` hooks, the submission
+   must be rejected, identifying the Environment, the document that defines it, and the Service. A document that does
+   not declare `SERVICE` cannot define those hooks, so a wrapping Environment from such a document is rejected in any
+   Job that has a Service whose Sessions enter it. The remedies are for that document to declare `SERVICE` and define
+   the hooks, or to declare `ENV_PARAMS` and `EXPR` and either make the wrapper `ON_REQUEST` for the Steps that request
+   it or leave it `BY_DEFAULT` so that any Service may decline it with a disabled entry (for an Environment Template's
    Service, the one [§1.2](#12-environment-template) item 6 constraint 5 permits). A document that declares `SERVICE`
    also lists `ENV_PARAMS`, so its wrapper defaults to `BY_DEFAULT` too. Only a wrapper that defines the hooks and sets
    `activation: ALWAYS` is entered by every Session that may enter it, that is every Task Session and the Sessions of
@@ -1106,7 +1106,7 @@ Where:
     * Minimum number of elements: If provided, then this list must contain at least one element.
     * Maximum number of elements: There is no maximum defined, though implementations may choose to constrain the number of
     dependencies. With the `ENV_PARAMS` extension, an implementation that constrains it must accept a Step with at
-    least 50 *environment* entries, besides its entries that name Steps.
+    least 50 *environment* entries, besides its entries that name Steps or, with the `SERVICE` extension, Services.
 5. *stepEnvironments* — An ordered list of the environments that are required to run Tasks in this Step.
   These are entered in the order provided at the start of every Session for Tasks in the Step, and exited in the reverse
   order at the end of those Sessions. With the `ENV_PARAMS` extension, one whose *enableIf* is `false` for the Step is
@@ -1278,10 +1278,11 @@ Constraints:
 8. *required* must not be `false` on an entry that names a *jobEnvironments* entry.
 9. *enableIf* is an expression field of type `bool` (see [§7.6](#76-expression-fields)).
 
-Constraints 1–4, 8, and 9 are checked at template validation. Constraint 3 applies to entries as written, enabled or
-not, so two entries for one Environment with complementary *enableIf* conditions are an error. Constraints 5 and 6 apply
-only to an enabled entry, and constraint 6 only where the Environment is not disabled for the Step
-([§3.2.2](#322-effective-environment-parameter-values) items 1 and 3). They are checked:
+Constraints 1–4, 8, and 9, and with the `SERVICE` extension constraints 10 and 11, are checked at template validation.
+Constraint 3 applies to entries as written, enabled or not, so two entries for one Environment with complementary
+*enableIf* conditions are an error. Constraints 5 and 6 apply only to an enabled entry, and constraint 6 only where the
+Environment is not disabled for the Step ([§3.2.2](#322-effective-environment-parameter-values) items 1 and 3). They are
+checked:
 
 1. At template validation, for an entry that names a *jobEnvironments* entry and whose *enableIf* is absent or known
    there to be `true` ([§7.6](#76-expression-fields) rule 5), and, for constraint 6, where
