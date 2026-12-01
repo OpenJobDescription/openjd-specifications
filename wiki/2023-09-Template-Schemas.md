@@ -1521,9 +1521,9 @@ Where:
 With the constraints:
 
 1. If this object is provided in a Job Template, then at least one of the *amounts* or *attributes* properties must be
-   defined. In a document that lists the `ENV_PARAMS` extension, this constraint does not apply: on a Step or an
-   Environment, an empty object, or one whose *amounts* and *attributes* are empty lists, is valid and means no
-   requirements.
+   defined. In a document that lists the `ENV_PARAMS` extension, this constraint does not apply: on a Step, an
+   Environment, or, with the `SERVICE` extension, a Service, an empty object, or one whose *amounts* and *attributes*
+   are empty lists, is valid and means no requirements.
 2. The sum of the lengths of the *amounts* and *attributes* arrays must not exceed 50 elements.
 3. No two elements in the *amounts* array may have the same value for the *name* property, after the *name* format
    strings have been resolved.
@@ -1539,7 +1539,8 @@ source apply to them, the one for the Job reports an error only where it holds w
 their results are then discarded.
 
 With the `ENV_PARAMS` extension, a requirement that resolves to nothing when the Job is created is discarded. This
-applies to the *hostRequirements* of a Step and of an Environment alike, in a document that lists `ENV_PARAMS`. A
+applies to the *hostRequirements* of a Step, of an Environment, and, with the `SERVICE` extension, of a Service alike,
+in a document that lists `ENV_PARAMS`. A
 Step's own requirements in a Job Template that does not list it keep the base rules, even when an Environment its
 Sessions enter comes from a document that does:
 
@@ -1553,7 +1554,7 @@ Sessions enter comes from a document that does:
 3. An *anyOf* or *allOf* that has no values after resolution is an error when the Job is created, as an empty list is
    under §3.3.2. This holds for one written as one expression whose result is an empty list. It also holds for one
    written as a list whose items all resolve to `null`, once each `null` item is skipped and each list result is
-   flattened (Expression Language §1.3.2). The error names the Step or Environment and the attribute.
+   flattened (Expression Language §1.3.2). The error names the Step, Environment, or Service and the attribute.
 4. A *hostRequirements* left with no requirements once its requirements are discarded means no requirements.
 
 Constraints 3 and 4 apply to the requirements left after discarding. A discarded requirement takes no part in the
@@ -3627,14 +3628,12 @@ Where:
     4. On a Service in an Environment Template, an *environment* entry is permitted only as
        [Environment Template](#12-environment-template) item 6 constraint 5 permits it.
 5. *hostRequirements* — Describes the requirements on the Worker Host's capabilities that must be satisfied for the
-   Service to be placed on the host. RFC 0010's rules for an empty *hostRequirements*, for a requirement that resolves
-   to nothing and is discarded, and for an *anyOf* or *allOf* written as one expression (in
-   [&lt;HostRequirements&gt;](#33-hostrequirements) and [&lt;AttributeRequirement&gt;](#332-attributerequirement), as
-   RFC 0010 extends them) apply to a Service's own *hostRequirements* as they do to a Step's. The Service's *combined
-   host requirements* are these together with the *hostRequirements* of every Environment its Sessions enter, each
-   resolved with the Service's effective values and combined by RFC 0010's rules for a Step's combined host requirements
-   (see
-   [RFC 0010](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md#host-requirements)).
+   Service to be placed on the host. The rules for an empty *hostRequirements*, for a requirement that resolves to
+   nothing and is discarded, and for an *anyOf* or *allOf* written as one expression (in
+   [&lt;HostRequirements&gt;](#33-hostrequirements) and [&lt;AttributeRequirement&gt;](#332-attributerequirement))
+   apply to a Service's own *hostRequirements* as they do to a Step's. The Service's *combined host requirements* are
+   these together with the *hostRequirements* of every Environment its Sessions enter, each resolved with the Service's
+   effective values and combined as a Step's are (see [Combined Host Requirements](#333-combined-host-requirements)).
    A conflict between them rejects the submission, naming the Service. A Service Session is placed only on a host that
    satisfies the combined requirements, and their amount capabilities are allocated to the Service Session for the
    lifetime of the Service. They are independent of the *hostRequirements* of any Step whose Tasks use the Service. See:
