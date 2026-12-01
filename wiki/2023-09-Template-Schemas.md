@@ -181,15 +181,13 @@ services: [ <Service>, ... ] # @optional @extension SERVICE
          with the Service's own document in place of the Job Template and the Environment Templates attached before it
          in place of the attached ones: to the document's own *environment* if it has that name, and otherwise among the
          earlier attachments' Environments, whatever their *activation*. RFC 0010 then gives the entry's effect from the
-         *activation* of the Environment it names, which makes declining an `ALWAYS` one an error. An Environment from a
-         document that does not list `ENV_PARAMS` behaves as `ALWAYS` with no *enableIf*, but a disabled entry for it
-         has no effect and is not an error (see
-         [RFC 0010](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md#environments-from-documents-without-env_params-are-always)),
-         so the Service's Sessions still enter it. A later attachment's
-         Environments and the Job Template's are not among them, so an entry that names only one of those resolves to no
-         Environment and, as RFC 0010 gives for a disabled entry, has no effect. An entry that names the document's own
-         *environment* is checked at template validation, and any other entry when the Job is created, from the combined
-         Job.
+         *activation* of the Environment it names, which makes declining an `ALWAYS` one an error. An Environment
+         without `ENV_PARAMS` active behaves as `ALWAYS` with no *enableIf*, but a disabled entry for it has no effect
+         and is not an error (see [&lt;Environment&gt;](#4-environment) *activation*), so the Service's Sessions still
+         enter it. A later attachment's Environments and the Job Template's are not among them, so an entry that names
+         only one of those resolves to no Environment and, as RFC 0010 gives for a disabled entry, has no effect. An
+         entry that names the document's own *environment* is checked at template validation, and any other entry when
+         the Job is created, from the combined Job.
 
 Subject to the constraint that at least one of *environment* or *services* must be provided.
 
@@ -273,11 +271,9 @@ When a submission combines a Job Template with one or more Environment Templates
    defaults to `BY_DEFAULT` too. Only a wrapper that defines the hooks and sets `activation: ALWAYS` is entered by
    every Session that may enter it, that is every Task Session and the Sessions of every Service of its own or a later
    document, since an `ON_REQUEST` or `BY_DEFAULT` one may also be left out of a Step's Sessions. No Service can
-   decline an `ALWAYS` wrapper, nor one from a document that does not list `ENV_PARAMS`, which behaves as `ALWAYS`
-   with no *enableIf* (see
-   [RFC 0010](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md#environments-from-documents-without-env_params-are-always)): a
-   Service's disabled entry for it has no effect, as a Step's does, so its Sessions still enter it and the submission
-   is rejected. A wrapping Environment in a Step's `stepEnvironments` is never entered by a Service Session and is
+   decline an `ALWAYS` wrapper, nor one without `ENV_PARAMS` active, which behaves as `ALWAYS` with no *enableIf* (see
+   [&lt;Environment&gt;](#4-environment) *activation*): a Service's disabled entry for it has no effect, as a Step's
+   does, so its Sessions still enter it and the submission is rejected. A wrapping Environment in a Step's `stepEnvironments` is never entered by a Service Session and is
    not subject to this check.
 
 Items 2 and 4, the `ENV_PARAMS` checks of RFC 0010 that need the attached Environments (made at the steps of [RFC 0010's
