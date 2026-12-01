@@ -1338,7 +1338,8 @@ these constraints also apply:
 11. No two entries of one *dependencies* list may name the same Step or the same Service. This rule and constraint 3,
     that no two *environment* entries name the same Environment, are separate rules about separate keys: a Step, a
     Service, and an Environment may share a name, and an entry's key says which it means.
-12. The *dependencies* lists of a Job Template's Steps, Services, and Job Environments form one graph whose nodes are
+12. The *dependencies* lists of a Job Template's Steps, Services, and Job Environments and, in the combined Job, those
+    of the attached documents ([§1.2.2](#122-services-from-environment-templates) item 1) form one graph whose nodes are
     the Steps and Services. Its edges run from each entity to each *dependsOn*, *step*, and *service* entry in its list
     (Step to Step, Step to Service, Service to Step, and Service to Service), and from each Step and each Service whose
     Sessions enter a Job Environment to each Service that Environment lists (see [&lt;Environment&gt;](#4-environment)
@@ -3891,13 +3892,13 @@ Where:
 
    A Task returned to the queue by `RERUN` has not failed: the requeue does not use one of the Task's own retries. A
    Task can therefore run again on top of its own retries: once for each restart of this Service, which this Service's
-   *maxRestarts* bounds, and once for each new Service Session that a Service it lists forces on it, which the listed
+   *maxRestarts* bounds, and once for each new Service Session that a Service it depends on forces on it, which that
    Service's *maxRestarts* bounds.
 
    If *maxRestarts* is greater than 0, *completedTasks* must be provided (for a *maxRestarts* given as a format string,
    checked when it is resolved at job creation). When *maxRestarts* is 0 it may be omitted, and then matters in two
-   cases: when a Service this one lists begins a new Service Session, where an omitted value is read as `RERUN` (see
-   [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)), and for suspension, since a Service may be
+   cases: when a Service this one depends on begins a new Service Session, where an omitted value is read as `RERUN`
+   (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)), and for suspension, since a Service may be
    suspended only if its *completedTasks* is `KEEP` (see [How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle)).
 
 #### 9.5.1. Numeric `@fmtstring` fields

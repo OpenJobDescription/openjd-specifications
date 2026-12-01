@@ -587,7 +587,7 @@ and the wiki sections it links, with "Step" read as "Service".
 | **Scheduler** | The system that accepts Job and Environment Templates, creates Jobs from them, and dispatches Sessions and Services to Worker Hosts. |
 | **Service** | An entity declared in a `services` list: a long-lived process that publishes one or more network ports and is kept alive by the scheduler for the lifetime of its scope. |
 | **Scope** | The set of Steps whose Tasks depend on a Service, determined from the `dependencies` lists ([§9.1](../wiki/2023-09-Template-Schemas.md#91-service-scope)). |
-| **Service Session** | The Session on the service host in which a Service's actions run: a working directory, the Job Environments that the Service's Sessions enter (see [Services run inside Environments](#services-run-inside-environments)) entered around the Service's actions, and the Service's actions themselves. It is a Session as described in How Jobs Are Run, containing one Service instead of Tasks. |
+| **Service Session** | The Session on the service host in which a Service's actions run: a working directory, the Environments of the Job that the Service's Sessions enter (see [Services run inside Environments](#services-run-inside-environments)) entered around the Service's actions, and the Service's actions themselves. It is a Session as described in How Jobs Are Run, containing one Service instead of Tasks. |
 | **Service host** | The Worker Host the scheduler places a Service on. It may or may not be a host that also runs Tasks. |
 | **UNREADY / READY / UNHEALTHY / FAILED** | The four Service states the scheduler tracks ([Service lifecycle](../wiki/How-Jobs-Are-Run.md#service-lifecycle)). |
 | **Instance** | One launch of a Service's `onRun` action. A Service has one instance at a time; a restart creates a new instance. |
@@ -687,13 +687,14 @@ required, and the [opening paragraph](../wiki/2023-09-Template-Schemas.md#templa
 Schemas says that an Environment Template may describe Services. Item 6 constraint 4 makes the `dependencies` of an
 Environment Template's Services one acyclic graph, which includes an edge from each of them whose Sessions enter the
 document's own Environment to each Service that Environment lists. Item 6 constraint 5 limits an Environment Template's
-Service to `service:` entries and disabled `environment:` entries (see [Services run inside
-Environments](#services-run-inside-environments)). The new
+Service to `service:` entries and disabled `environment:` entries (see
+[Services run inside Environments](#services-run-inside-environments)). The new
 [§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates) says how the scheduler applies
 such Services to every Job submitted through it, matches each `externalServices` entry to exactly one attached Service,
-keeps same-named Services of different documents apart, and checks attached wrapping Environments. It also says that
-each Job gets its own instance of an external Service and that the limit of 10 Services applies to each document, and it
-lists the only checks that need the combined Job (see [External Services via the Environment Template, not a new
+keeps same-named Services of different documents apart, and checks attached wrapping Environments. It says that wherever
+the `SERVICE` rules speak of a Job Environment, an attached Environment counts as one. It also says that each Job gets
+its own instance of an external Service and that the limit of 10 Services applies to each document, and it lists the
+only checks that need the combined Job (see [External Services via the Environment Template, not a new
 template type](#external-services-via-the-environment-template-not-a-new-template-type) and [Service names are per
 document](#service-names-are-per-document)).
 
@@ -960,7 +961,7 @@ The two motivating examples pull in opposite directions: a cache loses nothing o
 coordinator that loses its state has invalidated every result produced against it. No single behavior is correct, so the
 policy is per-Service, and because neither answer is safe to assume the field has no default: an author who allows a
 relaunch must say what a relaunch means for completed Tasks. When `maxRestarts` is 0 no relaunch can happen and the
-field is needed only when a Service this one lists begins a new Service Session, where an omitted value is read as
+field is needed only when a Service this one depends on begins a new Service Session, where an omitted value is read as
 `RERUN`, or when a scheduler would suspend the Service, which needs `KEEP`.
 
 The same distinction decides what happens to Tasks running at the moment of failure (requeued under
