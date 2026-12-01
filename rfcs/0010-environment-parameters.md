@@ -109,7 +109,9 @@ steps:
 ```
 
 Each Step's Sessions enter `Conda` with that Step's `Packages`. Where the scheduler attaches `Docker` instead, the
-`Docker` entries apply, and where neither is attached, the Job runs unchanged. The complete pipeline is
+`Docker` entries apply, and where neither is attached, the Job runs unchanged. Where the attached `Conda` declares no
+parameters, as one written before this extension does, the Job is rejected (see [Parameters for an Environment that
+declares none are an error](#parameters-for-an-environment-that-declares-none-are-an-error)). The complete pipeline is
 [`video-sfm-composite.yaml`](../samples/v2023-09/job_templates/video-sfm-composite.yaml), and the Environment Templates
 it is written for are [`conda-env-params.yaml`](../samples/v2023-09/environment_templates/conda-env-params.yaml) and
 [`docker-env-params.yaml`](../samples/v2023-09/environment_templates/docker-env-params.yaml).
@@ -341,18 +343,18 @@ This RFC is additive and gated by the `ENV_PARAMS` extension name declared under
 - An Environment Template that does not list `ENV_PARAMS` runs with a Job Template that does. Its Environment is an
   Environment without `ENV_PARAMS` active (see [Terminology](#terminology) and [Environment Templates without
   `ENV_PARAMS` are `ALWAYS`](#environment-templates-without-env_params-are-always)). It has no parameters, so an enabled
-  `environment:` entry that names it and supplies parameters is an error only if it has `required: true`. A
-  `required: false` entry's parameters are ignored, and implementations should warn (see
-  [`<StepDependency>`](../wiki/2023-09-Template-Schemas.md#32-stepdependency) constraint 5 and
-  [§3.2.1](../wiki/2023-09-Template-Schemas.md#321-resolving-external-environments) item 1).
-- An Environment Template that does not list `ENV_PARAMS`, such as one written before this extension,
-  under a [recommended name](#recommended-names-non-normative) accepts Job Templates that supply its recommended
-  parameters with `required: false`, and ignores those parameters. Deadline Cloud's console Conda queue environment
-  (`Conda`) is such a case today. Its Sessions then install what the Job Parameters (`CondaPackages`, `CondaChannels`)
-  say, for the whole Job, as they did before this extension. For each Step to get its own packages, the Environment
-  Template's author adds `ENV_PARAMS` and the recommended `envParameterDefinitions`, with defaults that read the
-  existing Job Parameters, as `conda-env-params.yaml` does; see [Parameters for an Environment that declares none are
-  ignored](#parameters-for-an-environment-that-declares-none-are-ignored).
+  `environment:` entry that names it and supplies parameters is an error, whatever its `required` says, and an entry
+  that names it without parameters is valid (see
+  [`<StepDependency>`](../wiki/2023-09-Template-Schemas.md#32-stepdependency) constraint 5).
+- An Environment Template that does not list `ENV_PARAMS`, such as one written before this extension, under a
+  [recommended name](#recommended-names-non-normative) rejects a Job Template that supplies its recommended parameters,
+  even with `required: false`. Deadline Cloud's console Conda queue environment (`Conda`) is such a case today: a Job
+  Template that supplies `Packages` to `Conda` is rejected on a queue whose `Conda` Environment predates the extension,
+  until the queue upgrades it. To upgrade, the Environment Template's author adds `ENV_PARAMS` and the recommended
+  `envParameterDefinitions`, with defaults that read the existing Job Parameters (`CondaPackages`, `CondaChannels`), as
+  `conda-env-params.yaml` does, so Job Templates that set only those Job Parameters keep working. See
+  [Parameters for an Environment that declares none are an
+  error](#parameters-for-an-environment-that-declares-none-are-an-error).
 - No existing field changes meaning. A Job with no `environment:` entries, no Environment `envParameterDefinitions`, no
   `activation`, and no Environment `enableIf` behaves as today, including which Environments each Session enters and how
   Sessions are shared between Steps. An attached Environment from an Environment Template that does not list
@@ -463,20 +465,19 @@ literal or a format string resolved when the Job is created.
 
 Among other things, the constraints keep an entry to one form and one Environment to one entry, forbid an entry that
 names one of the same Step's `stepEnvironments`, give an entry's `parameters` 1 to 50 values, require each key to be
-declared and each value to be valid (except that an attached Environment that declares no parameters ignores a
-`required: false` entry's values), require every Step that an Environment applies to, by its `activation` and the Step's
-entries, to supply each parameter without a `default` (constraint 7; see *Applies* in [Terminology](#terminology)), and
-forbid `required: false` on an entry that names a Job Environment. The section says at which stage each constraint is
-checked.
+declared, whatever `required` says, and each value to be valid, require every Step that an Environment applies to, by
+its `activation` and the Step's entries, to supply each parameter without a `default` (constraint 7; see *Applies* in
+[Terminology](#terminology)), and forbid `required: false` on an entry that names a Job Environment. The section says at
+which stage each constraint is checked.
 
 ### Resolving external Environments
 
 The new [§3.2.1](../wiki/2023-09-Template-Schemas.md#321-resolving-external-environments) resolves an entry that names
 no Job Environment against the attached Environment Templates when the Job is created. No match is an error only for an
 enabled entry with `required: true`, and two matches are an error for an enabled entry; a disabled entry applies to each
-match. A resolved entry is checked against the Environment, except that a `required: false` entry's parameters are
-ignored by an attached Environment that declares none (see [Parameters for an Environment that declares none are
-ignored](#parameters-for-an-environment-that-declares-none-are-ignored)).
+match. A resolved entry is checked against the Environment whatever its `required` says, so an enabled entry that
+supplies parameters to an attached Environment that declares none is an error (see [Parameters for an Environment that
+declares none are an error](#parameters-for-an-environment-that-declares-none-are-an-error)).
 
 ### Which Sessions enter an Environment
 
@@ -717,11 +718,9 @@ extension still holds after it. A Step can leave out only an Environment whose a
 `BY_DEFAULT` or made it `ON_REQUEST`.
 
 A disabled entry that names such an Environment has no effect, instead of the error it is for an `ALWAYS` Environment.
-The entry's author could not have known whether the attached Environment lists the extension, and a Job Template with
-`required: false` entries is meant to work on every queue (see [Parameters for an Environment that declares none are
-ignored](#parameters-for-an-environment-that-declares-none-are-ignored)). The error for an `ALWAYS` Environment tells
-an author that a Step asked to leave out an Environment whose author chose to forbid it. An Environment written before
-the extension made no such choice.
+The entry's author could not have known whether the attached Environment lists the extension. The error for an `ALWAYS`
+Environment tells an author that a Step asked to leave out an Environment whose author chose to forbid it. An
+Environment written before the extension made no such choice.
 
 In a Job Template that does not list `ENV_PARAMS`, no Step has an entry, and neither its Job Environments nor an
 attached Environment from an Environment Template that does not list `ENV_PARAMS` can have an *activation* or an
@@ -790,29 +789,25 @@ templates. At template validation an expression's value is known when the Expres
 operands give one, so a constant expression such as `"false"` is known there, and implementations agree on which values
 are known at template validation.
 
-### Parameters for an Environment that declares none are ignored
+### Parameters for an Environment that declares none are an error
+
+An enabled `environment:` entry that supplies parameters to an Environment that declares none is an error, whatever its
+`required` says. The Step asked for the Environment with those values, and it would not get them.
 
 A Job Template written for this extension is often submitted to several queues, and their operators upgrade their
 Environment Templates at different times. One queue's `Conda` Environment may declare `Packages`, while another's is
 still the one written before this extension, with the recommended name but no parameters. That older Environment
-installs what the Job Parameters say for the whole Job, so a Job Template that sets `CondaPackages` and gives each Step
-`required: false` entries works on both queues. Rejecting the submission on the older queue would make the author keep
-a second Job Template until every queue is upgraded, and no expression can tell the two apart, because `Job.EnvNames`
-lists names, not parameters.
+installs what the Job Parameters say for the whole Job. If it took the Job while ignoring each Step's `Packages`, the
+Steps would run with the wrong Conda environment. That shows up later, as a missing program or a wrong version in a
+Task's output, and is harder to trace to its cause than a rejected submission. The rejection names the entry, the
+Environment, and the key, which tells the queue's operator to upgrade the Environment Template, for example to
+what `conda-env-params.yaml` shows. A Job Template cannot tell the two queues apart with an *enableIf*, because
+`Job.EnvNames` lists names, not parameters, so the fix belongs to the queue.
 
-Only the entry's *parameters* are ignored. The entry still names the Environment, so it is not treated as matching
-nothing, and it still requests an `ON_REQUEST` Environment. The same entry, when disabled, has no effect on an
-Environment without `ENV_PARAMS` active, which every Session enters, and declines a `BY_DEFAULT` one from an Environment
-Template that lists `ENV_PARAMS`, as any disabled entry does. Ignoring the whole entry would differ only for an
-`ON_REQUEST` Environment from an Environment Template that lists `ENV_PARAMS` but declares no parameters: the Step asked
-for it, and its Sessions would not enter it. Implementations should warn, because the Step does not get the values it
-asked for.
-
-The rule is narrow on purpose. An Environment that declares parameters has adopted this extension, so a key it does not
-declare is a typo, or a parameter of a later version of the Environment. Either is a mistake that the Job Template's
-author should see before anything runs, and ignoring it would run the Step with the wrong software. An entry with
-`required: true` states that the Step needs the Environment as it asks for it, so supplying values to an Environment
-that cannot take them stays an error.
+`required: false` keeps one meaning: the Step can run where no Environment of that name is attached. An entry that names
+an Environment that declares none, without parameters, is valid, and a disabled entry's parameters are not checked. An
+Environment that declares parameters rejects a key it does not declare in the same way, since that key is a typo or a
+parameter of a later version of the Environment, and running the Step without it would run it with the wrong software.
 
 ### A disabled Environment's other fields are resolved
 

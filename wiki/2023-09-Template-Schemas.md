@@ -1049,13 +1049,11 @@ Where:
    extension. The other fields of this form are:
     1. *required* — Whether the Environment must be present. Default `true`. When `false` and the name resolves to no
        Environment when the Job is created, the entry has no effect, and the Step's Sessions run without that
-       Environment. When `false` and the name of an enabled entry resolves to an attached Environment that declares no
-       *envParameterDefinitions*, the entry's *parameters* are ignored (see
-       [§3.2.1](#321-resolving-external-environments) item 1). Otherwise *required* concerns only whether the name
-       resolves to an Environment. An enabled entry with `required: true` whose Environment the Step's Sessions do not
-       enter, because the Environment's own *enableIf* is `false` for the Step or because an earlier Environment of its
-       *exclusiveGroup* supersedes it, is not an error, and the Step runs without it. Implementations may warn when this
-       happens.
+       Environment. Otherwise *required* concerns only whether the name resolves to an Environment. It does not change
+       how constraints 5 and 6 check the entry's *parameters*. An enabled entry with `required: true` whose Environment
+       the Step's Sessions do not enter, because the Environment's own *enableIf* is `false` for the Step or because an
+       earlier Environment of its *exclusiveGroup* supersedes it, is not an error, and the Step runs without it.
+       Implementations may warn when this happens.
     2. *enableIf* — Whether this entry is in effect. An [expression field](#76-expression-fields) of type `bool`. The
        values it may reference are given in the [`ENV_PARAMS` Scope Summary](#732-env_params-scope-summary). It is
        evaluated when the Job is created, before the entry's name is resolved. A `null` result is an error. If omitted,
@@ -1105,9 +1103,8 @@ Constraints:
 4. *parameters*, if provided, must contain at least one entry and at most 50 entries.
 5. Every key of *parameters* must name a parameter declared in the named Environment's *envParameterDefinitions*. An
    Environment that declares none, including an Environment without `ENV_PARAMS` active
-   ([&lt;Environment&gt;](#4-environment) *activation*), accepts an entry with no *parameters* and rejects one with any,
-   except that it ignores the *parameters* of an entry with `required: false` (see
-   [§3.2.1](#321-resolving-external-environments) item 1).
+   ([&lt;Environment&gt;](#4-environment) *activation*), accepts an entry with no *parameters* and rejects one with any.
+   This holds whatever the entry's *required* says. The error names the entry, the Environment, and the key.
 6. Every value must be valid for the parameter it supplies: of its type, within its `allowedValues`, `minLength`,
    `maxLength`, `minValue`, `maxValue`, and `item` constraints, and within the length limit of
    [§4.5](#45-environmentparameterdefinition-extension-env_params) item 5.
@@ -1166,18 +1163,10 @@ are resolved too (see *enableIf* in [&lt;StepDependency&gt;](#32-stepdependency)
 1. If exactly one attached Environment Template's `environment` has the entry's name, the entry refers to it. For an
    enabled entry, constraints 5 and 6 are checked against that Environment's *envParameterDefinitions*, constraint 6
    only where the Environment is not disabled for the Step ([§3.2.2](#322-effective-environment-parameter-values) item
-   3), with one exception. If the Environment declares no *envParameterDefinitions*, such as an Environment without
-   `ENV_PARAMS` active ([&lt;Environment&gt;](#4-environment) *activation*), and the enabled entry has
-   `required: false`, the entry's *parameters* are ignored: the entry supplies no values, its values are not resolved,
-   and constraints 5 and 6 do not apply to them. Each value must still have one of the forms of an
-   `<EnvironmentParameterValue>`, as for any entry, so a `null` or an object is an error. Implementations should warn
-   when they ignore an entry's *parameters*, naming the entry, the Environment, and the ignored keys. The entry still
-   refers to the Environment, and has every other effect of an entry, so it requests an `ON_REQUEST` Environment.
-   Otherwise constraints 5 and 6 apply as usual, whatever *required* says. In particular:
-    * If an enabled entry with `required: true` supplies parameters to an attached Environment that declares none, the
-      submission must be rejected, naming the entry and the parameter.
-    * If an enabled entry supplies a key that an attached Environment with *envParameterDefinitions* does not declare,
-      the submission must be rejected, naming the entry and the key, even with `required: false`.
+   3), whatever *required* says. So an enabled entry that supplies a key the Environment does not declare rejects the
+   submission, naming the entry, the Environment, and the key, even with `required: false`. That includes every key
+   for an Environment that declares no *envParameterDefinitions*, such as an Environment without `ENV_PARAMS` active
+   ([&lt;Environment&gt;](#4-environment) *activation*), as constraint 5 says.
 2. If none does, then for an enabled entry with `required: true`, the submission must be rejected, naming the entry and
    the missing Environment. Any other entry is ignored.
 3. If two or more do, then for an enabled entry, the submission must be rejected, naming the entry and the ambiguous
@@ -2121,13 +2110,14 @@ Where:
    7). Unlike for an `ALWAYS` Environment, a Step's disabled *environment* entry for it has no effect and is not an
    error (see [&lt;StepDependency&gt;](#32-stepdependency) *enableIf*). It declares no *envParameterDefinitions*, since
    that field needs the extension. So a Job Template that lists `ENV_PARAMS` cannot leave out an Environment written
-   before the extension, such as one that a render management system attaches to every Job for licensing or auditing,
-   and its `required: false` entries work whether or not an attached Environment lists the extension. In a Job Template
-   that does not list `ENV_PARAMS`, no Step has an *environment* entry, and neither its Job Environments nor an attached
-   Environment from an Environment Template that does not list `ENV_PARAMS` can have an *activation* or an *enableIf*,
-   so every Session of the Job enters each of them, as without the extension. Each of them applies to every Step and,
-   when Job creation takes the steps of [§7.4.1](#741-job-creation-with-env_params), is in every Step's set (step 4). No
-   other rule is needed for them.
+   before the extension, such as one that a render management system attaches to every Job for licensing or auditing.
+   An entry that names it without *parameters* is valid, and one that supplies *parameters* to it is an error
+   ([&lt;StepDependency&gt;](#32-stepdependency) constraint 5). In a Job Template that does not list `ENV_PARAMS`, no
+   Step has an *environment* entry, and neither its Job Environments nor an attached Environment from an Environment
+   Template that does not list `ENV_PARAMS` can have an *activation* or an *enableIf*, so every Session of the Job
+   enters each of them, as without the extension. Each of them applies to every Step and, when Job creation takes the
+   steps of [§7.4.1](#741-job-creation-with-env_params), is in every Step's set (step 4). No other rule is needed for
+   them.
 
    A Session that does not enter an Environment does not enter or exit it, does not have its *variables* set, and does
    not have it in its Environment stack. The Environments a Session does enter keep their relative order. An Environment
@@ -2865,8 +2855,7 @@ which of them an implementation reports, and in what order, is not specified.
    Job Template that does not list `ENV_PARAMS`, its Job Environments, and every attached Environment from an
    Environment Template that does not list `ENV_PARAMS`, are in every Step's set too
    ([&lt;Environment&gt;](#4-environment) *activation*).
-5. Environment parameter defaults and *environment* entry values are resolved into each Step's effective values. The
-   *parameters* of an entry that [§3.2.1](#321-resolving-external-environments) item 1 ignores are not resolved.
+5. Environment parameter defaults and *environment* entry values are resolved into each Step's effective values.
    Constraint 7 is checked for every Environment in each Step's set, before any *enableIf* of step 6 is evaluated
    ([&lt;StepDependency&gt;](#32-stepdependency) constraint 7).
 6. Each Environment's *enableIf* is evaluated for each such Step, with the Step's effective values, in the Job's

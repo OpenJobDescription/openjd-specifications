@@ -1,22 +1,21 @@
-# RFC 0010 / Template Schemas §3.2.1 item 1, §7.4.1 step 5: the parameters of a
-# required: false entry to an attached Environment that declares none are
-# ignored and not resolved, so a value that would fail to resolve (an index out
-# of range) is not an error, and the Environment is entered.
+# RFC 0010 / Template Schemas §3.2 constraint 5, §3.2.1 item 1 (RFC §Backward
+# compatibility): an attached Environment Template that does not list ENV_PARAMS
+# declares no parameters, so an enabled entry that supplies parameters to it is
+# rejected even with required: false, as for Deadline Cloud's Conda queue
+# environment written before the extension. The error names the entry, the
+# Environment Conda, and a supplied key (Packages or Channels).
 template:
   specificationVersion: jobtemplate-2023-09
   extensions: [ENV_PARAMS, EXPR]
-  name: ExternalWithoutEnvParamsUnresolvableValueIgnored
-  parameterDefinitions:
-  - name: L
-    type: LIST[INT]
-    default: [1]
+  name: ExternalWithoutEnvParamsSupplied
   steps:
   - name: A
     dependencies:
     - environment: Conda
       required: false
       parameters:
-        Packages: "{{ Param.L[5] }}"
+        Packages: ffmpeg=7
+        Channels: conda-forge
     script:
       actions:
         onRun:
@@ -38,7 +37,3 @@ environments:
 parameters:
   CondaPackages: ffmpeg=6
 runOn: [posix, windows]
-expected:
-  output:
-  - ENTER Conda CondaPackages=ffmpeg=6
-  - TASK A

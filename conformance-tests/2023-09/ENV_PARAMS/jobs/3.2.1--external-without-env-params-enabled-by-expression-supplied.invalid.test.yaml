@@ -1,20 +1,20 @@
-# RFC 0010 / Template Schemas §3.2.1 item 1, §3.2 constraint 5 (RFC §Backward
-# compatibility): an attached Environment Template that does not list ENV_PARAMS
-# declares no parameters, so it ignores the parameters of a required: false
-# entry, as for Deadline Cloud's Conda queue environment written before the
-# extension. The Environment is entered, configured by its Job Parameter.
+# RFC 0010 / Template Schemas §3.2 constraint 5, §3.2.1 item 1: the JB-19 entry
+# with an enableIf expression that is true when the Job is created. The entry is
+# enabled, so its parameters are checked: the attached Environment declares
+# none, and the submission is rejected even with required: false, naming the
+# entry, the Environment Conda, and the key Packages.
 template:
   specificationVersion: jobtemplate-2023-09
   extensions: [ENV_PARAMS, EXPR]
-  name: ExternalWithoutEnvParamsSupplied
+  name: ExternalWithoutEnvParamsEnabledByExpression
   steps:
   - name: A
     dependencies:
     - environment: Conda
       required: false
+      enableIf: "'Conda' in Job.EnvNames"
       parameters:
         Packages: ffmpeg=7
-        Channels: conda-forge
     script:
       actions:
         onRun:
@@ -36,7 +36,3 @@ environments:
 parameters:
   CondaPackages: ffmpeg=6
 runOn: [posix, windows]
-expected:
-  output:
-  - ENTER Conda CondaPackages=ffmpeg=6
-  - TASK A

@@ -109,10 +109,11 @@ steps:
 Any parameter the Step leaves out takes its default, which can come from a Job Parameter. The entry can name one of
 the Job's own Job Environments, or an **Environment** that the render management system attaches from an Environment
 Template. An entry with `required: false` lets the Job run where that **Environment** is not attached, so one Job can
-work with a Conda **Environment**, a Docker **Environment**, or neither. It also lets the Job run where the
-**Environment** is attached but declares no parameters, as a Conda **Environment** written before ENV_PARAMS does. The
-entry's values are then ignored, and implementations should warn. Such a Conda **Environment** installs what the Job
-Parameters say, for the whole Job, as before.
+work with a Conda **Environment**, a Docker **Environment**, or neither. It does not let the Job supply values to an
+**Environment** that declares no parameters, as a Conda **Environment** written before ENV_PARAMS does: an entry that
+supplies parameters to it is an error, whatever `required` says, so the Job is rejected rather than run with software
+the Step didn't ask for. The queue's operator then upgrades that **Environment** to declare the parameters
+([Template Schemas §3.2](2023-09-Template-Schemas#32-stepdependency) constraint 5).
 
 With this extension, a **Session** need not enter every **Environment** of the Job. An **Environment**'s `activation`
 decides which **Sessions** enter it:
