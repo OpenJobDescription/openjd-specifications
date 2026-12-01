@@ -2,9 +2,11 @@
 # "Environment Templates without ENV_PARAMS are ALWAYS": the first
 # attachment is an RFC 0008 wrapping Environment from a document that lists
 # neither SERVICE nor ENV_PARAMS, so it cannot define the onWrapService*
-# hooks and behaves as ALWAYS. A later attachment's Service Cache has a
-# disabled entry for it, which, as for a Step, has no effect and is not an
-# error. Cache's Session still enters the wrapper, which cannot wrap Cache's
+# hooks. The Job Template lists no extensions, but for Cache's entries
+# Cache's own document stands in for it, so the wrapper is an Environment
+# without ENV_PARAMS active and behaves as ALWAYS. A later attachment's
+# Service Cache has a disabled entry for it, which has no effect and is not
+# an error. Cache's Session still enters the wrapper, which cannot wrap Cache's
 # actions, so the submission-time wrapper check rejects the Job. The same
 # Job with a wrapper whose document lists ENV_PARAMS is valid
 # (service-external-declines-earlier-attachment-wrapper).

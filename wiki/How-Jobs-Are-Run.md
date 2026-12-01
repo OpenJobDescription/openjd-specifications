@@ -209,11 +209,11 @@ where to connect.
 Unlike an **Environment**, a **Service** is not tied to the host that runs Tasks. It runs in a **Session** of its own,
 the **Service Session**, on a **Service host** chosen by the scheduler subject to the **Service**'s host requirements,
 and it outlives every **Session** that runs Tasks against it. A **Service Session** enters the Job's **Environments**
-around the **Service**'s own actions, chosen exactly as a **Session** for a Step's Tasks chooses them and in the same
-order, so a **Service** is provisioned by the same Conda, Rez, or container **Environments** as the Tasks. It chooses
-among the **Environments** of its own document and of the Environment Templates attached before it: a Job Template's
-**Service** among all of the Job's **Environments**, while a **Service** from an Environment Template enters none of
-the Job Template's or a later attachment's. A **Service** belongs to no Step and enters no Step's **Environments**.
+around the **Service**'s own actions, chosen exactly as a **Session** for a Step's Tasks chooses them (see [Environment
+Parameters](#environment-parameters)) and in the same order, so a **Service** is provisioned by the same Conda, Rez, or
+container **Environments** as the Tasks. It chooses among the **Environments** of its own document and of the
+Environment Templates attached before it: a Job Template's **Service** among all of the Job's **Environments**, while a
+**Service** from an Environment Template enters none of the Job Template's or a later attachment's. A **Service** belongs to no Step and enters no Step's **Environments**.
 Later **Environments** take precedence over earlier ones for environment variables, the **Service**'s own `variables`
 over all of them, and variables the **Service**'s `onEnter` sets with `openjd_env` over its `variables`. An
 **Environment** that configures clients of a **Service** lists `service: <name>` in its `dependencies`, which is what
