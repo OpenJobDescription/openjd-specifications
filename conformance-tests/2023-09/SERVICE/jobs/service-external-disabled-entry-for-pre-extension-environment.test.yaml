@@ -1,5 +1,5 @@
-# Section 1.2 item 6 constraint 5 (RFC 0009) / RFC 0010 "Environments from
-# documents without ENV_PARAMS are ALWAYS": the first attachment's
+# Section 1.2 item 6 constraint 5 (RFC 0009) / RFC 0010 "Environment
+# Templates without ENV_PARAMS are ALWAYS": the first attachment's
 # Environment Earlier comes from a document that does not list ENV_PARAMS,
 # so it behaves as ALWAYS. A later attachment's Service Cache has a disabled
 # entry for Earlier, with `required: true` (the default, written to show it

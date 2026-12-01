@@ -1,5 +1,5 @@
 # Section 1.2 item 6 constraint 5 / Section 1.2.2 item 4 (RFC 0009) / RFC 0010
-# "Environments from documents without ENV_PARAMS are ALWAYS": the first
+# "Environment Templates without ENV_PARAMS are ALWAYS": the first
 # attachment is an RFC 0008 wrapping Environment from a document that lists
 # neither SERVICE nor ENV_PARAMS, so it cannot define the onWrapService*
 # hooks and behaves as ALWAYS. A later attachment's Service Cache has a
