@@ -763,9 +763,9 @@ SERVICE/
   the Task and stopped after it (`service-dependency-without-reference`); a
   Service that no Step, Service, or Job Environment lists is rejected before
   the Job is created (`service-scope-unused-service`).
-- **Service `dependencies`** (§9 item 4, constraint 2): a Service that depends
-  on a Step is not started until the Step has completed, and then serves the
-  Step's output to the Step that depends on it
+- **Service `dependencies`** (§9 item 4; How Jobs Are Run constraint 2): a
+  Service that depends on a Step is not started until the Step has completed,
+  and then serves the Step's output to the Step that depends on it
   (`service-dependencies-starts-after-step`).
 - **The listed Service stays out** (§4 item 8): a Service that declines its
   `BY_DEFAULT` client Environment with a disabled entry runs without it, while
