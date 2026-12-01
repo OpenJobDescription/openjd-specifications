@@ -1,4 +1,4 @@
-# Section 3.2 constraint 3 / Section 4 item 3 (RFC 0009): a Service's Sessions
+# Section 3.2 constraint 12 / Section 4 item 8 (RFC 0009): a Service's Sessions
 # choose their Environments as a Step's do, with no exception for one that
 # lists the Service. Store writes no entry for the BY_DEFAULT Environment
 # Client, so its Sessions enter Client, which lists Store and waits for it to

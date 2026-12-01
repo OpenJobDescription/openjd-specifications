@@ -1,4 +1,4 @@
-# Template Schemas §9.8 item 2, §4 item 3: a required Service's endpoint is in
+# Template Schemas §9.8 item 2, §4 item 8: a required Service's endpoint is in
 # scope in the Job Template's own Job Environment, which lists `service: Ext`
 # in its `dependencies`. The Environment is entered in the Task Session and
 # not in the attached Service's Session, since it lists that Service. The Task

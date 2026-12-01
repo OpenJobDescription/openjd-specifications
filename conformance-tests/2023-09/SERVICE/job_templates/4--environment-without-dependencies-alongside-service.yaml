@@ -1,4 +1,4 @@
-# Section 4 item 3 (RFC 0009): an Environment that lists no Service in
+# Section 4 item 8 (RFC 0009): an Environment that lists no Service in
 # `dependencies` is entered in every Session, a Service's included. It may
 # therefore define nothing that is unavailable in a Service Session, and is
 # valid alongside a Service.

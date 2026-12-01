@@ -1,4 +1,4 @@
-# Section 4 item 3 (RFC 0009): an Environment may list a Service in
+# Section 4 item 8 (RFC 0009): an Environment may list a Service in
 # `dependencies` without referencing its endpoint. Client is ON_REQUEST and
 # requested by Step1, so Store's Sessions do not enter it, and Step1 is in
 # Store's scope through the dependency.
