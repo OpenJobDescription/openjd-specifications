@@ -260,9 +260,9 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
 1. All of a **Service**'s ports are allocated, and its `bindAddress` and `connectAddress` values determined, before any
    **Action** of its **Service Session** runs.
 2. No **Action** of a **Service Session** (including the `onEnter` of an **Environment** it enters) begins until every
-   entry in the **Service**'s `dependencies` is satisfied: every listed Step has completed and every listed **Service**
-   is **READY**, as is every **Service** that an **Environment** the **Service Session** enters lists. **Services**
-   neither of which depends on the other, directly or transitively, may start concurrently.
+   entry in the **Service**'s `dependencies` is satisfied (every listed Step has completed and every listed **Service**
+   is **READY**) and every **Service** that an **Environment** the **Service Session** enters lists is **READY**.
+   **Services** neither of which depends on the other, directly or transitively, may start concurrently.
 3. No Task of a Step is scheduled until every **Service** whose scope includes that Step is **READY**. Once they are,
    Tasks are scheduled exactly as described above, with no change to how **Sessions** are formed.
 4. A **Service** is stopped before any **Service** it depends on; **Services** neither of which depends on the other
@@ -349,16 +349,16 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
    **Service** that had been stopped because its scope completed, and whose scope includes a returned Step, is started
    again, in a new **Service Session**, when that Step next becomes schedulable.
 8. **Dependents of a relaunched Service.** When a **Service** begins a new **Service Session** (after a start failure,
-   host loss, suspected port conflict, suspension, or relocation), every **Service** that lists it, directly or
-   transitively, holds endpoint values that are no longer valid. The scheduler must stop each such dependent in the
-   order of constraint 4 (dependents before the **Services** they list) and start each again in a new **Service
-   Session** once every **Service** it lists is **READY**. This stop does not consume the dependent's restarts,
-   and the dependent's `completedTasks` applies to its own scope exactly as for any instance that is stopped and started
-   again (its Tasks that completed against the old instance are returned under `RERUN`, kept under `KEEP`). A relaunch
-   within the same **Service Session** keeps the same ports and requires nothing of dependents. A dependent whose
-   restart policy gives no `completedTasks` (permitted when its `maxRestarts` is 0) is stopped and started again as a
-   `RERUN` **Service** here; one that wants its completed Tasks kept gives `completedTasks: KEEP` whatever its
-   `maxRestarts`.
+   host loss, suspected port conflict, suspension, or relocation), every **Service** that depends on it, directly or
+   transitively, by listing it or by entering an **Environment** that lists it, holds endpoint values that are no longer
+   valid. The scheduler must stop each such dependent in the order of constraint 4 (dependents before the **Services**
+   they depend on) and start each again in a new **Service Session** once every **Service** it depends on is **READY**.
+   This stop does not consume the dependent's restarts, and the dependent's `completedTasks` applies to its own scope
+   exactly as for any instance that is stopped and started again (its Tasks that completed against the old instance are
+   returned under `RERUN`, kept under `KEEP`). A relaunch within the same **Service Session** keeps the same ports and
+   requires nothing of dependents. A dependent whose restart policy gives no `completedTasks` (permitted when its
+   `maxRestarts` is 0) is stopped and started again as a `RERUN` **Service** here; one that wants its completed Tasks
+   kept gives `completedTasks: KEEP` whatever its `maxRestarts`.
 
 A Task failure never fails a **Service**. Because a lost host takes the **Service**'s state with it, authors of stateful
 **Services** should require non-preemptible capacity with the `attr.worker.preemptible` host requirement, and should
