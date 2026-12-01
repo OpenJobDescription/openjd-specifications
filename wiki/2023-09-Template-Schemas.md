@@ -2663,10 +2663,11 @@ The four lists are parallel: index *i* of each describes the Service's *i*-th de
 `connectAddress` are determined for the service host's network namespace. A wrap script that runs the service process in
 that namespace (a launcher, `ssh`, or a container with host networking) needs no port handling. One that gives the
 process its own network namespace must forward each port in `WrappedService.Ports` with the protocol in
-`WrappedService.Protocols`, so that a connection to `connectAddress`:`port` from any host in the scope reaches the
-process, and must ensure the process can bind `bindAddress` inside that namespace. A wildcard `bindAddress` (`0.0.0.0`,
-`::`) works in either case; a loopback `bindAddress` reaches a forwarded port only with host networking. For example, a
-Docker wrapper without host networking passes
+`WrappedService.Protocols`, so that a connection to `connectAddress`:`port` from any host that must reach the Service
+(see [How Jobs Are Run](How-Jobs-Are-Run#services)) reaches the process, and must ensure the process can bind
+`bindAddress` inside that namespace. A wildcard `bindAddress` (`0.0.0.0`, `::`) works in either case; a loopback
+`bindAddress` reaches a forwarded port only with host networking. For example, a Docker wrapper without host networking
+passes
 `{{ flatten([['-p', string(WrappedService.Ports[i]) + ':' + string(WrappedService.Ports[i]) + '/' + lower(WrappedService.Protocols[i])] for i in range(len(WrappedService.Ports))]) }}`,
 which publishes each port on every interface of the host. A wrapper that restricts the host-side binding to the
 allocated interface writes `join_host_port(WrappedService.BindAddresses[i], WrappedService.Ports[i])` in place
@@ -3109,8 +3110,8 @@ specification for the extended grammar, type system, and evaluation semantics.
 |`Env.RawParam.<ParamName>`|The same value, read as `RawParam.<ParamName>` reads a Job Parameter of its type. Requires the `ENV_PARAMS` extension.|As for `Env.Param.<ParamName>`.|
 |`Service.File.<name>`|The filesystem location to which the Service Embedded File with key `<name>` has been written. Requires the `SERVICE` extension.|Available within the Service Script Actions and Embedded Files of the declaring Service.|
 |`Service.<name>.<port>.port`|The port number allocated (or requested) for port `<port>` of Service `<name>`, in the space of that port's `protocol`. The same number is used for binding and for connecting. This is an `int` type. Requires the `SERVICE` extension.|Available within the declaring Service, and within every Service, Step (its Script and its Step Environments), and Job Environment whose `dependencies` list `service: <name>`, and within an Environment Template's `environment` that lists it. A Service a Job Template requires follows the same rule, minus the declaring Service. See [&lt;Service&gt;](#9-service-extension-service) for the scoping rules.|
-|`Service.<name>.<port>.bindAddress`|The interface address that the service process must bind to so that entities in the Service's scope can reach it: a hostname, an IPv4 literal, or an unbracketed IPv6 literal. This is a `string` type. Requires the `SERVICE` extension.|Available within the declaring Service only; never for a required external Service.|
-|`Service.<name>.<port>.connectAddress`|The hostname or IP address that entities in the Service's scope use to reach port `<port>` of Service `<name>`: a hostname, an IPv4 literal, or an unbracketed IPv6 literal. Join it with a port using `join_host_port` (see [Expression Language](2026-02-Expression-Language#224-string-functions)), which adds the brackets an IPv6 literal needs in a URL. This is a `string` type. Requires the `SERVICE` extension.|As `Service.<name>.<port>.port`.|
+|`Service.<name>.<port>.bindAddress`|The interface address that the service process must bind to so that every host that must reach the Service (see [How Jobs Are Run](How-Jobs-Are-Run#services)) can reach it: a hostname, an IPv4 literal, or an unbracketed IPv6 literal. This is a `string` type. Requires the `SERVICE` extension.|Available within the declaring Service only; never for a required external Service.|
+|`Service.<name>.<port>.connectAddress`|The hostname or IP address that the entities that depend on the Service use to reach port `<port>` of Service `<name>`: a hostname, an IPv4 literal, or an unbracketed IPv6 literal. Join it with a port using `join_host_port` (see [Expression Language](2026-02-Expression-Language#224-string-functions)), which adds the brackets an IPv6 literal needs in a URL. This is a `string` type. Requires the `SERVICE` extension.|As `Service.<name>.<port>.port`.|
 |`Session.WorkingDirectory`|The agent is expected to create a local temporary scratch directory for the duration of a Session. This builtin provides the location of that temporary directory. This is the working directory that the Worker Agent uses when running the task.|This is available within all Environment Script Actions & Embedded Files, all Step Script Actions and Embedded Files, and, with the `SERVICE` extension, all Service Script Actions and Embedded Files.|
 |`Job.Name`|The resolved name of the Job. This is a `string` type. Requires the `EXPR` extension.|Available in every Format String in the Job Template, except the `name` field of the Job Template itself.|
 |`Job.EnvNames`|The `name` of each Environment of the Job, in the order a Session that entered all of them would enter them. This is a `list[string]` type. Requires the `ENV_PARAMS` extension.|See below the table.|
@@ -3767,9 +3768,10 @@ Every port, TCP or UDP, is bound and published on the same service host.
 
 `bindAddress` and `connectAddress` are each a hostname, an IPv4 literal, or an IPv6 literal, in bare form: an IPv6
 literal is never bracketed. Schedulers should provide a hostname for `connectAddress` when one resolves from every host
-in the Service's scope. Wherever an address and a port are joined into one string (a URL authority, a `--listen
-host:port` flag) an IPv6 literal must be bracketed, so templates must compose such strings with `join_host_port` (see
-[Expression Language](2026-02-Expression-Language#224-string-functions)) rather than `{{ addr }}:{{ port }}`.
+that must reach the Service (see [How Jobs Are Run](How-Jobs-Are-Run#services)). Wherever an address and a port are
+joined into one string (a URL authority, a `--listen host:port` flag) an IPv6 literal must be bracketed, so templates
+must compose such strings with `join_host_port` (see [Expression
+Language](2026-02-Expression-Language#224-string-functions)) rather than `{{ addr }}:{{ port }}`.
 
 ### 9.4. `<ServiceHealthCheck>`
 
