@@ -276,9 +276,10 @@ When a submission combines a Job Template with one or more Environment Templates
    for which a disabled entry is an error, or when it is an Environment without `ENV_PARAMS` active
    ([&lt;Environment&gt;](#4-environment) *activation*), for which a disabled entry has no effect, so the Service's
    Sessions still enter it ([&lt;StepDependency&gt;](#32-stepdependency) *enableIf*). For an Environment Template's
-   Service, those are the Environments of the earlier Environment Templates that do not list `ENV_PARAMS`
-   ([§1.2](#12-environment-template) item 6 constraint 5). Either way the submission is rejected. A wrapping Environment
-   in a Step's `stepEnvironments` is never entered by a Service Session and is not subject to this check.
+   Service, the Environments without `ENV_PARAMS` active are those of the earlier Environment Templates that do not list
+   `ENV_PARAMS` ([§1.2](#12-environment-template) item 6 constraint 5). Either way the submission is rejected. A
+   wrapping Environment in a Step's `stepEnvironments` is never entered by a Service Session and is not subject to this
+   check.
 
 Items 2 and 4, the `ENV_PARAMS` checks that need the attached Environments (made at the steps of
 [§7.4.1](#741-job-creation-with-env_params) and applied to Services as to Steps), the cycles of
@@ -1303,10 +1304,10 @@ otherwise an error is reported only as §7.6 rule 6 says. Any other check that d
 an Environment is disabled is made at template validation where §7.4 says, and otherwise when the Job is created; §7.6
 rule 6 says when its error should be reported earlier.
 
-For an entry that names no *jobEnvironments* entry, template validation can check only constraints 1–4, 8, and 9, and
-that each value has one of the forms of an `<EnvironmentParameterValue>`. A validator that is given the Environment
-Templates a scheduler will attach can resolve the entry as [§3.2.1](#321-resolving-external-environments) describes. It
-can then check constraints 5–7 before the Job is created.
+For an *environment* entry that names no *jobEnvironments* entry, template validation can check only constraints 1–4, 8,
+and 9, and that each value has one of the forms of an `<EnvironmentParameterValue>`. A validator that is given the
+Environment Templates a scheduler will attach can resolve the entry as [§3.2.1](#321-resolving-external-environments)
+describes. It can then check constraints 5–7 before the Job is created.
 
 > **NOTE:** Instead of two entries for one Environment with complementary *enableIf* conditions, write one entry whose
 > values are conditional.
@@ -1698,13 +1699,14 @@ allow users to define their own custom capabilities.
 |attr.worker.cpu.arch |x86_64, arm64|The architecture of the CPUs on the host.|
 |attr.worker.preemptible|true, false|Whether the host's capacity may be reclaimed by the infrastructure provider while work is running on it (for example, EC2 Spot Instances). A host that does not advertise this attribute has an unknown value; a requirement of `anyOf: ["false"]` does not match such a host. Not gated by any extension: any Step may require it, and Workers should advertise it. Introduced in [RFC 0009](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0009-service.md).|
 
-A host has exactly one value of each of these two capabilities, so an *allOf* for either of them must have at most one
-element. An *allOf* written as a list of more than one element, none of which contains `{{ }}`, is an error at template
-validation. Otherwise the number of elements is checked after resolution, when the Job is created, and more than one is
-an error. This covers a list in which some element contains `{{ }}`, whose values are not known before then and whose
-elements may resolve to `null` and be skipped ([Expression Language
-§1.3.2](2026-02-Expression-Language#132-evaluation-within-template-schemas)), and, with the `ENV_PARAMS` extension, an
-*allOf* written as a `<ListExpressionString>`. A custom attribute capability may have several values.
+A host has exactly one value of each of `attr.worker.os.family` and `attr.worker.cpu.arch`, so an *allOf* for either of
+them must have at most one element. An *allOf* written as a list of more than one element, none of which contains
+`{{ }}`, is an error at template validation. Otherwise the number of elements is checked after resolution, when the Job
+is created, and more than one is an error. This covers a list in which some element contains `{{ }}`, whose values are
+not known before then and whose elements may resolve to `null` and be skipped
+([Expression Language §1.3.2](2026-02-Expression-Language#132-evaluation-within-template-schemas)), and, with the
+`ENV_PARAMS` extension, an *allOf* written as a `<ListExpressionString>`. A custom attribute capability may have several
+values.
 
 ##### 3.3.2.2. `<AttributeCapabilityValue>`
 
