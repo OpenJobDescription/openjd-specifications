@@ -948,7 +948,8 @@ entry's `parameters` are ignored, is JB-19.
 
 ## Running the tests
 
-From the repo root:
+`ENV_PARAMS` is an unreleased extension, so the runner's default pattern skips this folder (see
+[Unreleased Extensions](../../README.md#unreleased-extensions)). Name the folder to run it. From the repo root:
 
 ```bash
 # Run just the ENV_PARAMS extension tests
@@ -956,6 +957,9 @@ uv run conformance-tests/run_openjd_cli_tests.py 2023-09/ENV_PARAMS
 
 # Run only the job execution tests
 uv run conformance-tests/run_openjd_cli_tests.py 2023-09/ENV_PARAMS/jobs
+
+# Run every test, including those in other folders that require ENV_PARAMS
+uv run conformance-tests/run_openjd_cli_tests.py --include-unreleased
 ```
 
 ## Writing your own runner
