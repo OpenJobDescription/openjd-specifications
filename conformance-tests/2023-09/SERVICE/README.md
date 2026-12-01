@@ -726,15 +726,15 @@ SERVICE/
 
 ## Semantics tested by the execution fixtures
 
-- **Readiness gating** (*How Jobs Are Run* constraint 3): no Task of a Step
-  that lists `service: <name>` in its `dependencies` runs before that Service
-  is READY, under each of the three checks — `TCP_CONNECT` (`service-tcp-connect`), `STDOUT`
-  (`service-stdout-health-check`), and `COMMAND` with `onHealthCheck`
-  running concurrently with `onRun` (`service-command-health-check`).
-  `openjd_service_ready` is honored only from `onRun`
-  (`service-ready-message-only-from-on-run`). A `protocol: UDP` port is bound
-  by a datagram listener that signals readiness through `STDOUT`, and the Task
-  reaches it through the same `connectAddress` and `port` values a TCP port
+- **Readiness gating** (*How Jobs Are Run* Service lifecycle constraint 3): no
+  Task of a Step that lists `service: <name>` in its `dependencies` runs before
+  that Service is READY, under each of the three checks — `TCP_CONNECT`
+  (`service-tcp-connect`), `STDOUT` (`service-stdout-health-check`), and
+  `COMMAND` with `onHealthCheck` running concurrently with `onRun`
+  (`service-command-health-check`). `openjd_service_ready` is honored only from
+  `onRun` (`service-ready-message-only-from-on-run`). A `protocol: UDP` port is
+  bound by a datagram listener that signals readiness through `STDOUT`, and the
+  Task reaches it through the same `connectAddress` and `port` values a TCP port
   carries (`service-udp-port-echo`).
 - **Start ordering** (constraint 2): a Service that depends on another
   (`service: Back`) starts only once that Service is READY, and may
