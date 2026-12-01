@@ -1,4 +1,4 @@
-# Section 1.2 item 5 / Section 4 item 3 (RFC 0009): an Environment Template's
+# Section 1.2 item 5 / Section 4 item 8 (RFC 0009): an Environment Template's
 # Environment may list the document's Services in `dependencies`, in the
 # `service: <name>` form, and may then reference the listed Service's `port` and
 # `connectAddress`. The listed Service declines it with a disabled entry, so

@@ -1,4 +1,4 @@
-# Section 3.2 constraint 4 (RFC 0009): exactly one of dependsOn, step, service,
+# Section 3.2 constraint 1 (RFC 0009): exactly one of dependsOn, step, service,
 # or environment is present in a <StepDependency>; an entry that gives both
 # `service` and `environment` is rejected. Other lists Store, so Store is not
 # unused.

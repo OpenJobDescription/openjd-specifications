@@ -705,10 +705,8 @@ files.
 
 ### Depending on a Service
 
-RFC 0010's pull request also adds numbered constraints to §3.2 and numbered items to the §4 item list, starting from the
-same numbers this pull request uses. RFC 0010 merges first. When this pull request is rebased onto it, this pull
-request's §3.2 constraints and its §4 item 3, `dependencies`, will be numbered after RFC 0010's, and every reference to
-them in this RFC and the wiki, such as "§3.2 constraint 3" and "§4 item 3", will be updated to match.
+RFC 0010 also adds numbered constraints to §3.2 and numbered items to the §4 item list. This RFC's §3.2 constraints and
+its §4 item, `dependencies`, are numbered after RFC 0010's: §3.2 constraints 10–12 and §4 item 8.
 
 A Step, a Service, or a Job Environment that uses a Service lists it in its `dependencies`, in the same list as the
 Steps it depends on (see [Dependencies are declared, and one list names both
@@ -716,16 +714,16 @@ kinds](#dependencies-are-declared-and-one-list-names-both-kinds)).
 
 * [§3.2](../wiki/2023-09-Template-Schemas.md#32-stepdependency) adds the `service` key to `<StepDependency>`, satisfied
   when the Service is READY, and lets a Service list a Step, satisfied when the Step completes. It says how the key
-  combines with RFC 0010's `step` and `environment` forms, which an `ENV_PARAMS` document may use, and gives the
-  constraints: what each key may name, no two entries naming one Step or one Service, exactly one key per entry
-  (replacing RFC 0010's constraint 1), and, in constraint 3, the one acyclic graph over a Job Template's Steps and
-  Services. That graph has an edge from each entity to each Step and Service entry it lists, and from each Step and
-  Service whose Sessions enter a Job Environment to each Service that Environment lists, with no exception. Constraint 3
-  also says at which stage a cycle is reported.
+  combines with RFC 0010's `step` and `environment` forms, which an `ENV_PARAMS` document may use. It adds `service` to
+  the keys of which constraint 1 allows exactly one per entry, and gives constraints 10–12: what each key may name, no
+  two entries naming one Step or one Service, and, in constraint 12, the one acyclic graph over a Job Template's Steps
+  and Services. That graph has an edge from each entity to each Step and Service entry it lists, and from each Step and
+  Service whose Sessions enter a Job Environment to each Service that Environment lists, with no exception. Constraint
+  12 also says at which stage a cycle is reported.
 * [§3](../wiki/2023-09-Template-Schemas.md#3-steptemplate) item 4 says that a Step's `dependencies` may name Services,
   and the paragraph after the item list that a Step need not repeat a Step dependency that a Service it lists already
   carries. *stepEnvironments* constraint 3 points to the rule that a Step Environment has no `dependencies` of its own.
-* [§4](../wiki/2023-09-Template-Schemas.md#4-environment) item 3 adds `dependencies` to an Environment: the Services
+* [§4](../wiki/2023-09-Template-Schemas.md#4-environment) item 8 adds `dependencies` to an Environment: the Services
   whose clients it configures. Every entity whose Sessions enter the Environment depends on each Service it lists.
 * [§9](../wiki/2023-09-Template-Schemas.md#9-service-extension-service) item 4 gives a Service's own `dependencies`: the
   Steps it waits for, the Services whose endpoints it reads, and the Environments it requests or declines, and which
@@ -742,7 +740,7 @@ A Service Session enters Environments by RFC 0010's rules for a Step's Sessions,
 Environments that provision a Job's Tasks provision its Services too. A Service that needs different software, or none
 of an Environment, says so with `environment:` entries as a Step does (see [Service Sessions enter the Job's
 Environments by the Steps' rule](#service-sessions-enter-the-jobs-environments-by-the-steps-rule)).
-[§4](../wiki/2023-09-Template-Schemas.md#4-environment) item 3 and the [Services](../wiki/How-Jobs-Are-Run.md#services)
+[§4](../wiki/2023-09-Template-Schemas.md#4-environment) item 8 and the [Services](../wiki/How-Jobs-Are-Run.md#services)
 section of How Jobs Are Run state this, with one difference from a Step: a Service chooses among the Environments of
 its own document and of the Environment Templates attached before it. A Job Template's Service chooses among all of the
 Job's Environments, and an Environment Template's Service among none of the Job Template's or a later attachment's. A
@@ -751,7 +749,7 @@ variables in a Service's actions: the Environments' in order, then the Service's
 `onEnter` sets.
 
 An Environment that lists a Service waits for that Service to be READY, so the Service's own Sessions must not enter it.
-There is no exception for this: a template in which they would is rejected as a cycle by §3.2 constraint 3 (see [An
+There is no exception for this: a template in which they would is rejected as a cycle by §3.2 constraint 12 (see [An
 exception for an Environment that lists the Service](#an-exception-for-an-environment-that-lists-the-service)). The
 author keeps the Service out with RFC 0010's means: an `ON_REQUEST` client Environment that the Steps request, or a
 disabled entry by which the Service declines a `BY_DEFAULT` one.
@@ -1129,8 +1127,8 @@ These parts of the proposal changed while the prototype was developed alongside 
 2. **No exception for a client Environment.** Earlier drafts, and the prototype until it was brought up to date, kept a
    Service's Sessions out of an Environment that lists the Service. Each later rule about which Sessions enter an
    Environment needed its own text for that exception: RFC 0010's split of `ALWAYS` from `BY_DEFAULT`, a disabled entry,
-   an `exclusiveGroup`. The RFC dropped the exception, so entering such an Environment is a cycle that §3.2 constraint 3
-   rejects, naming the Environment, and the template says how the Service stays out (see [An exception for an
+   an `exclusiveGroup`. The RFC dropped the exception, so entering such an Environment is a cycle that §3.2 constraint
+   12 rejects, naming the Environment, and the template says how the Service stays out (see [An exception for an
    Environment that lists the Service](#an-exception-for-an-environment-that-lists-the-service)).
 3. **Services follow RFC 0010 exactly as Steps do.** Rebasing the prototype onto newer ENV_PARAMS prototypes kept
    raising the same question for each new ENV_PARAMS rule: does it apply to a Service? The RFC now defers to RFC 0010
@@ -1247,7 +1245,7 @@ every kind otherwise. This RFC replaced it with RFC 0010's `activation` and `ena
 asked: an Environment "for Services only" is one that each Service requests and no Step does. A list of kinds would also
 grow with every extension that adds a kind of Session. The one rule that was about kinds, that an Environment reading a
 Service's endpoint cannot run in that Service's Session, is not a rule of its own either: it is the cycle check of
-[`<StepDependency>`](../wiki/2023-09-Template-Schemas.md#32-stepdependency) constraint 3. RFC 0010 rejects a list of
+[`<StepDependency>`](../wiki/2023-09-Template-Schemas.md#32-stepdependency) constraint 12. RFC 0010 rejects a list of
 Session kinds for `activation` for the same reason; see its [`activation` as a list of Session
 kinds](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md#activation-as-a-list-of-session-kinds).
 

@@ -1,4 +1,4 @@
-# Section 4 item 3 / Section 3.2 constraint 3 (RFC 0009): every entity whose
+# Section 4 item 8 / Section 3.2 constraint 12 (RFC 0009): every entity whose
 # Sessions enter an Environment that lists Service Front depends on Front.
 # Back's Session enters the BY_DEFAULT Environment FrontClient, which lists
 # Front and not Back, so Back gains the edge Back -> Front and starts after

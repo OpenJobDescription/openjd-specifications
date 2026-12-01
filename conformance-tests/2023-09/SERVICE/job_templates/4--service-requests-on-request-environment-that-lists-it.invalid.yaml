@@ -1,4 +1,4 @@
-# Section 3.2 constraint 3 (RFC 0009): an `environment:` entry by Service Store
+# Section 3.2 constraint 12 (RFC 0009): an `environment:` entry by Service Store
 # for an Environment that lists Store in its `dependencies` is the edge
 # Store -> Store in the dependency graph, a cycle: it says that Store's
 # Sessions enter an Environment that waits for Store to be READY. Here the

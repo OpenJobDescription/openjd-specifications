@@ -1,4 +1,4 @@
-# Section 3.2 constraint 3 / Section 9 item 4 constraint 3 / Section 9.9 item
+# Section 3.2 constraint 12 / Section 9 item 4 constraint 3 / Section 9.9 item
 # 10 (RFC 0009): when a Job Environment lists Service X, every Step is in X's
 # scope, so the dependency graph gains an edge from every Step to X. Here the
 # Job Environment Client lists Indexer and Indexer depends on Step Prepare:

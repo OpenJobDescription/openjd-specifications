@@ -1,4 +1,4 @@
-# Section 4 item 3 constraint 2 (RFC 0009): an Environment's `dependencies`
+# Section 4 item 8 constraint 2 (RFC 0009): an Environment's `dependencies`
 # holds only `service` entries. An Environment does not request another
 # Environment, so an `environment:` entry there is rejected. Client is
 # ON_REQUEST and requested by Step1, so Store's Sessions do not enter it.

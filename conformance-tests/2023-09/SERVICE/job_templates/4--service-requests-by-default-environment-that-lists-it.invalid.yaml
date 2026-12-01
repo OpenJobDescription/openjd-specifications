@@ -1,4 +1,4 @@
-# Section 3.2 constraint 3 / Section 4 item 3 (RFC 0009): Store's enabled
+# Section 3.2 constraint 12 / Section 4 item 8 (RFC 0009): Store's enabled
 # `environment: Client` entry for the BY_DEFAULT Environment Client, which
 # lists Store, is the edge Store -> Store, a cycle, and is rejected: an
 # explicit entry is not ignored. The entry asks for nothing the default does

@@ -1,4 +1,4 @@
-# Section 3.2 constraint 3 (RFC 0009): two Services whose Sessions each enter
+# Section 3.2 constraint 12 (RFC 0009): two Services whose Sessions each enter
 # a client Environment of the other are a cycle. A's Sessions enter the
 # BY_DEFAULT Environment BClient, which lists B (A -> B), and B's enter
 # AClient, which lists A (B -> A). Each declines its own client Environment,

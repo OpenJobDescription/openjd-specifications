@@ -1,4 +1,4 @@
-# Section 4 item 3 / Section 9 scope rule 4 (RFC 0009): a Job Environment
+# Section 4 item 8 / Section 9 scope rule 4 (RFC 0009): a Job Environment
 # may reference the `port` and `connectAddress` of a Service it lists in
 # `dependencies`, in its variables, actions, and embedded files. Client is
 # ON_REQUEST and requested by Step1, so the listed Service's own Sessions do

@@ -1,4 +1,4 @@
-# Section 1.2 item 5 / Section 4 item 3 (RFC 0009): the Environment may list
+# Section 1.2 item 5 / Section 4 item 8 (RFC 0009): the Environment may list
 # the document's Services in `dependencies` and reference their endpoints.
 # The listed Service declines it with a disabled entry, since the Environment
 # waits for that Service to be READY.
