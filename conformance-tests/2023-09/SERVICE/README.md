@@ -960,7 +960,8 @@ SERVICE/
 
 ## Running the tests
 
-From the repo root:
+`SERVICE` is an unreleased extension, so the runner's default pattern skips this folder (see
+[Unreleased Extensions](../../README.md#unreleased-extensions)). Name the folder to run it. From the repo root:
 
 ```bash
 # Run just the SERVICE extension tests
@@ -969,8 +970,11 @@ uv run conformance-tests/run_openjd_cli_tests.py 2023-09/SERVICE
 # Run only the job execution tests
 uv run conformance-tests/run_openjd_cli_tests.py 2023-09/SERVICE/jobs
 
-# Pattern-match a single scenario
-uv run conformance-tests/run_openjd_cli_tests.py '*service*relaunch*'
+# Pattern-match scenarios
+uv run conformance-tests/run_openjd_cli_tests.py '2023-09/SERVICE/jobs/*relaunch*'
+
+# Run every 2023-09 test, including ENV_PARAMS and SERVICE
+uv run conformance-tests/run_openjd_cli_tests.py --include-unreleased '2023-09/*'
 ```
 
 ## Writing your own runner
