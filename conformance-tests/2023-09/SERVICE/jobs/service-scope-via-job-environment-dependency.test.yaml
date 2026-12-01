@@ -1,8 +1,8 @@
-# Template Schemas §9.1 rule 3 / How Jobs Are Run Service lifecycle constraint
-# 6: a Service listed only by a Job Environment's `dependencies` has every Step
-# in its scope, with no Step listing it. The Service is up for every Step
-# through the Environment's dependency alone: neither Step's script mentions
-# the Service; both Tasks read the variables the Environment set from
+# Template Schemas §9.1 rule 3 / How Jobs Are Run Service lifecycle constraints
+# 6 and 7: a Service listed only by a Job Environment's `dependencies` has
+# every Step in its scope, with no Step listing it. The Service is up for every
+# Step through the Environment's dependency alone: neither Step's script
+# mentions the Service; both Tasks read the variables the Environment set from
 # Service.Store.*, and the second, which depends on the first, still finds it
 # up. onExit runs once, after both. Store declines Client, since its own
 # Session cannot wait for it to be READY.
