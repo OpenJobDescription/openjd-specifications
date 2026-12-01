@@ -720,15 +720,15 @@ A Step, a Service, a Job Environment, or an Environment Template's `environment`
   Service whose Sessions enter a Job Environment to each Service that Environment lists, with no exception. Constraint
   12 also says at which stage a cycle is reported. The paragraph before constraint 10 says that every `ENV_PARAMS` rule
   that speaks of a Step's entries, effective values, set of Environments, or Sessions applies in the same way to a
-  Service, for example §3.2.1, §3.2.2, §4 items 3–7 and the bullets after them, §4.5, §7.4, and §7.4.1.
+  Service, for example §3.2.1, §3.2.2, §4 items 3–7 and the bullets after §4's item list, §4.5, §7.4, and §7.4.1.
 * [§3](../wiki/2023-09-Template-Schemas.md#3-steptemplate) item 4 says that a Step's `dependencies` may name Services,
   and the paragraph after the item list that a Step need not repeat a Step dependency that a Service it lists already
   carries. *stepEnvironments* constraint 3 points to the rule that a Step Environment has no `dependencies` of its own.
 * [§4](../wiki/2023-09-Template-Schemas.md#4-environment) item 8 adds `dependencies` to an Environment: the Services
   whose clients it configures. Every entity whose Sessions enter the Environment depends on each Service it lists.
 * [§9](../wiki/2023-09-Template-Schemas.md#9-service-extension-service) item 4 gives a Service's own `dependencies`: the
-  Steps it waits for, the Services whose endpoints it reads, and the Environments it requests or declines, and which
-  values its `environment:` entries may read.
+  Steps it waits for, the Services whose endpoints it reads, and the Environments it requests, declines, or supplies
+  values to, and which values its `environment:` entries may read.
 * [§9.1](../wiki/2023-09-Template-Schemas.md#91-service-scope) defines a Service's scope from these lists, says when it
   is determined, and rejects an inline Service whose scope is empty and an `externalServices` entry that nothing in the
   Job Template lists. A scope is normally determined at template validation, and when the Job is created only where it
