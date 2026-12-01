@@ -1,14 +1,14 @@
-# Template Schemas §1.2 item 3 / RFC 0009 "Environment Template" ("An
-# extension listed here applies to the content of this document only") and
-# Expression Language §2.2.4 (join_host_port / split_host_port are added by
-# SERVICE): the Job Template declares no `extensions` at all, while the
-# attached Environment Template declares [SERVICE, ENV_PARAMS, EXPR], defines
-# an external Service, and publishes its endpoint through a client Environment
-# that lists the Service in `dependencies` and whose `variables` compose the
-# address with join_host_port and take it apart again with split_host_port.
-# The Task connects using the joined address and never mentions Service.*
-# itself. The extension gating of the string functions is per document, so
-# the Job Template needs nothing.
+# Template Schemas §1.2 item 3 (RFC 0010 "Changes that apply without the
+# extension" item 4: "An extension listed here applies to the content of this
+# document only") and Expression Language §2.2.4 (join_host_port /
+# split_host_port are added by SERVICE): the Job Template declares no
+# `extensions` at all, while the attached Environment Template declares
+# [SERVICE, ENV_PARAMS, EXPR], defines an external Service, and publishes its
+# endpoint through a client Environment that lists the Service in
+# `dependencies` and whose `variables` compose the address with join_host_port
+# and take it apart again with split_host_port. The Task connects using the
+# joined address and never mentions Service.* itself. The extension gating of
+# the string functions is per document, so the Job Template needs nothing.
 template:
   specificationVersion: jobtemplate-2023-09
   name: ExternalClientUsesServiceFunctions
