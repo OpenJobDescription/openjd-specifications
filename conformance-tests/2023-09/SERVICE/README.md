@@ -239,6 +239,12 @@ values. The rule has no exceptions.
   functions while the Job Template it is applied to declares no extensions.
 - **Expression Language §2.2.4**: `join_host_port`, `split_host_port`,
   `is_ipv4`, `is_ipv6` and their signatures.
+- **Host-context paths in a Service** (Expression Language, Path Format): a
+  Service's actions, `variables`, embedded files and `<ServiceScript>.let` use
+  the service host's path format, which check doesn't know, so a Service whose
+  `onRun` uses a literal Windows path, and Windows-only `path()` expressions in
+  those fields or on a path its `<Service>.let` computes, passes check
+  (`9.6--service-host-context-windows-path`).
 - **Service names are per document** (§1.2.2 item 3): an attached
   Service may share its name with a Service in the Job Template's `services`
   or in another attached Environment Template; the submission is not rejected
@@ -494,6 +500,7 @@ SERVICE/
 │   ├── 9.5--restart-policy-keep.yaml
 │   ├── 9.5--restart-policy-max-restarts-zero-explicit.yaml
 │   ├── 9.6--script-let-requires-expr.yaml
+│   ├── 9.6--service-host-context-windows-path.yaml
 │   ├── 9.7--service-actions-all-four.yaml
 │   ├── 9.2--service-name-file.invalid.yaml
 │   ├── 9.2--service-name-leading-digit.invalid.yaml
