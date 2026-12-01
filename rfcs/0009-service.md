@@ -760,13 +760,13 @@ disabled `environment:` entries, each with a literal `enableIf: false` and no *p
 the document's own `BY_DEFAULT` Environment, which would otherwise be a cycle when it lists the Service, or an earlier
 attachment's `BY_DEFAULT` Environment that the Service does not need. Its name resolves by RFC 0010's rules for a Step's
 entry, with the Service's own document in place of the Job Template and the earlier attachments in place of the attached
-ones. Declining an `ALWAYS` Environment is an error, and an entry for an Environment from a document that does not list
-`ENV_PARAMS` has no effect, as RFC 0010 gives for a Step, whatever the Job Template lists. Requesting an earlier
-attachment's Environment, or supplying values to it, is not provided for: a request would make the Service depend on
-another document's Environment being attached, and values would depend on its parameter definitions, while a decline
-depends only on the Environment's name and `activation`. The [Services from Environment
-Templates](../wiki/How-Jobs-Are-Run.md#services-from-environment-templates) section of How Jobs Are Run explains these
-rules for queue administrators.
+ones. Declining an `ALWAYS` Environment is an error, and an entry for an earlier attachment's Environment without
+`ENV_PARAMS` active, with the Service's own document standing in for the Job Template, has no effect, as RFC 0010 gives
+for a Step. Requesting an earlier attachment's Environment, or supplying values to it, is not provided for: a request
+would make the Service depend on another document's Environment being attached, and values would depend on its parameter
+definitions, while a decline depends only on the Environment's name and `activation`. The
+[Services from Environment Templates](../wiki/How-Jobs-Are-Run.md#services-from-environment-templates) section of How
+Jobs Are Run explains these rules for queue administrators.
 
 [§9](../wiki/2023-09-Template-Schemas.md#9-service-extension-service) item 5 combines a Service's `hostRequirements`
 with those of the Environments its Sessions enter, by RFC 0010's rules for a Step's combined host requirements
@@ -825,8 +825,8 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
   before task execution, evaluates `<Service>.let` at job creation, and adds a paragraph on service execution, the stage
   at which a Service's own actions are resolved on the service host.
 * RFC 0010's rows that name a Step's Environment parameter values name a Service's too: the `Env.Param` rows of
-  [§7.3.1](../wiki/2023-09-Template-Schemas.md#731-value-references) and the Expression Language, the
-  [§7.4](../wiki/2023-09-Template-Schemas.md#74-template-processing-stages) Job creation row, and a new
+  [§7.3.1](../wiki/2023-09-Template-Schemas.md#731-value-references) and the Expression Language, and the
+  [§7.4](../wiki/2023-09-Template-Schemas.md#74-template-processing-stages) Job creation row. This RFC also adds a
   [§7.3.2](../wiki/2023-09-Template-Schemas.md#732-env_params-scope-summary) row for a Service's `environment:` entries,
   which §9 item 4 links.
 * The Expression Language adds `Service.File.<name>` and a [Service

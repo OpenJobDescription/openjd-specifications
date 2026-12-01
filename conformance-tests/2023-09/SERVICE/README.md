@@ -763,10 +763,10 @@ SERVICE/
   the Task and stopped after it (`service-dependency-without-reference`); a
   Service that no Step, Service, or Job Environment lists is rejected before
   the Job is created (`service-scope-unused-service`).
-- **Service `dependencies`** (§9 item 4; How Jobs Are Run constraint 2): a
-  Service that depends on a Step is not started until the Step has completed,
-  and then serves the Step's output to the Step that depends on it
-  (`service-dependencies-starts-after-step`).
+- **Service `dependencies`** (§9 item 4; How Jobs Are Run Service lifecycle
+  constraint 2): a Service that depends on a Step is not started until the Step
+  has completed, and then serves the Step's output to the Step that depends on
+  it (`service-dependencies-starts-after-step`).
 - **The listed Service stays out** (§4 item 8): a Service that declines its
   `BY_DEFAULT` client Environment with a disabled entry runs without it, while
   Task Sessions enter it and an Environment that lists nothing is entered in
@@ -920,22 +920,22 @@ SERVICE/
   ran as many times as the upstream's and that the Task served after the
   relaunch reached the upstream's new instance through the dependent
   (`service-dependent-restarts-when-upstream-gets-new-session`).
-- **Health after READY** (§9.4, *How Jobs Are Run* constraint 11): the probe
-  that proved readiness keeps running every `healthIntervalSeconds`, and
-  `failureThreshold` consecutive failures make the instance UNHEALTHY, an
+- **Health after READY** (§9.4, *How Jobs Are Run* Service failure and restart):
+  the probe that proved readiness keeps running every `healthIntervalSeconds`,
+  and `failureThreshold` consecutive failures make the instance UNHEALTHY, an
   instance failure that takes the ordinary restart decision. A `COMMAND` probe
   that starts exiting non-zero after Task 1 gets instance 1 canceled and, under
   `maxRestarts: 1` and `KEEP`, a second instance that serves the remaining Tasks
   (`service-health-command-fails-after-ready-relaunches`); a probe that fails
   twice and recovers under `failureThreshold: 3` changes nothing
-  (`service-health-threshold-tolerates-blips`); a `TCP_CONNECT` probe refused
-  by a process that closed its listener but is still running makes the
-  instance UNHEALTHY, and with no restarts left the Job fails and `onExit` runs
+  (`service-health-threshold-tolerates-blips`); a `TCP_CONNECT` probe refused by
+  a process that closed its listener but is still running makes the instance
+  UNHEALTHY, and with no restarts left the Job fails and `onExit` runs
   (`service-health-tcp-port-closed-while-process-hangs`); a `STDOUT` check with
-  `healthIntervalSeconds` treats `openjd_service_ready` as a heartbeat and
-  fails the instance when it stops (`service-health-stdout-heartbeat-missed`),
-  while one without expects no heartbeat and a single ready line serves the
-  whole Job (`service-health-stdout-no-heartbeat-configured`).
+  `healthIntervalSeconds` treats `openjd_service_ready` as a heartbeat and fails
+  the instance when it stops (`service-health-stdout-heartbeat-missed`), while
+  one without expects no heartbeat and a single ready line serves the whole Job
+  (`service-health-stdout-no-heartbeat-configured`).
 - **Wrap hooks** (§4.3 `WRAP_ACTIONS` constraint 6, §4.3.1): the four
   `onWrapService*` hooks of a wrapping Environment the Service requests run in place of the
   Service's actions with `WrappedAction.*` and the parallel `WrappedService.*`
