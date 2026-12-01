@@ -1,5 +1,6 @@
-# Section 3.2 (RFC 0009): a <StepDependency> is exactly one of `dependsOn` (a
-# Step) or `service` (a Service). An entry that gives neither key is rejected.
+# Section 3.2 constraint 1 (RFC 0010, RFC 0009): a <StepDependency> gives
+# exactly one of `dependsOn`, `step`, `environment`, or `service`. An entry
+# that gives none of them is rejected.
 specificationVersion: jobtemplate-2023-09
 extensions:
 - SERVICE
