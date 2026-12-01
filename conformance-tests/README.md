@@ -176,7 +176,7 @@ The `requiresUnreleased` field lists unreleased extensions (see [Unreleased Exte
 
 ### Unreleased Extensions
 
-An extension can have tests here before any implementation has released it. Those extensions are listed in `UNRELEASED_EXTENSIONS` in `run_openjd_cli_tests.py`, currently `ENV_PARAMS`. By default the example runner skips their folders, and the tests that list them in `requiresUnreleased`, and prints one line for each. That way an implementation's CI keeps passing when such tests are added, until it opts in. An extension comes out of the list once an implementation ships it.
+An extension can have tests here before any implementation has released it. Those extensions are listed in `UNRELEASED_EXTENSIONS` in `run_openjd_cli_tests.py`, currently `ENV_PARAMS` and `SERVICE`. By default the example runner skips their folders, and the tests that list them in `requiresUnreleased`, and prints one line for each. That way an implementation's CI keeps passing when such tests are added, until it opts in. An extension comes out of the list once an implementation ships it.
 
 To run them, name the extension's folder in the pattern, or pass `--include-unreleased`:
 
