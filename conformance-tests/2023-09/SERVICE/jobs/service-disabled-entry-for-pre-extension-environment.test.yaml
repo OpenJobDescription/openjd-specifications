@@ -1,5 +1,5 @@
-# RFC 0009 "Services run inside Environments" / RFC 0010 "Environments from
-# documents without ENV_PARAMS are ALWAYS": a Job Template's Service selects
+# RFC 0009 "Services run inside Environments" / RFC 0010 "Environment
+# Templates without ENV_PARAMS are ALWAYS": a Job Template's Service selects
 # its Environments exactly as a Step does. The attached Environment Queue
 # comes from a document that does not list ENV_PARAMS, so it behaves as
 # ALWAYS. The Service Store has a disabled entry for Queue, which, as a

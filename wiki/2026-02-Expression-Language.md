@@ -1057,7 +1057,7 @@ values within that Environment only:
 
 | Symbol | Type | Description |
 |--------|------|-------------|
-| `Env.Param.<name>` | As `Param.<name>` for a Job Parameter of its type (table above) | The value with which the Session entered the Environment, or at Job creation the Step's effective value, or `unresolved[T]` where [Template Schemas §4](2023-09-Template-Schemas#4-environment) *enableIf* and *exclusiveGroup* say |
+| `Env.Param.<name>` | As `Param.<name>` for a Job Parameter of its type (table above) | The value with which the Session entered the Environment, or at Job creation the Step's effective value or, with `SERVICE`, the Service's, or `unresolved[T]` where [Template Schemas §4](2023-09-Template-Schemas#4-environment) *enableIf* and *exclusiveGroup* say |
 | `Env.RawParam.<name>` | As `RawParam.<name>` for a Job Parameter of its type (table above) | The same value, read as `RawParam.<name>` reads a Job Parameter |
 
 #### 1.2.3. Implicit Type Coercion

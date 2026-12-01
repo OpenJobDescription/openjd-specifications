@@ -177,7 +177,7 @@ values. The rule has no exceptions.
   `environment:` entry may read `RawParam.*`, `Param.*`, `Job.Name`,
   `Job.EnvNames`, and the Service's `let`, not `Step.Name`; a Service supplies
   every parameter without a `default` of each Environment that applies to it
-  by its `activation` and the Service's entries, as a Step does (RFC 0010
+  by its `activation` and the Service's entries, as a Step does (§3.2
   constraint 7).
 - **`externalServices`** (§1.1 item 9, §9.8, §9.8.1): a requirement makes the
   listed ports' `port` and `connectAddress` available under the inline rule:
