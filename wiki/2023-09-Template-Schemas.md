@@ -1320,7 +1320,8 @@ Environments, and the Service is held to the same rules. Which Environments a Se
 [&lt;Environment&gt;](#4-environment) item 8, the values they may read in
 [&lt;Service&gt;](#9-service-extension-service) item 4, and the entries a Service of an Environment Template may have in
 [Environment Template](#12-environment-template) item 6 constraint 5. Wherever the `ENV_PARAMS` rules speak of a Step's
-entries, effective values, set of Environments, or Sessions, as [§3.2.1](#321-resolving-external-environments),
+entries, effective values, set of Environments, or Sessions, as [§3](#3-steptemplate) item 4 on how many *environment*
+entries an implementation must accept, [§3.2.1](#321-resolving-external-environments),
 [§3.2.2](#322-effective-environment-parameter-values), [&lt;Environment&gt;](#4-environment) items 3–7 and the bullets
 after its item list on what is known before the Job is created,
 [§4.5](#45-environmentparameterdefinition-extension-env_params), [§7.4](#74-template-processing-stages), and
@@ -1697,7 +1698,7 @@ allow users to define their own custom capabilities.
 |---|---|---|
 |attr.worker.os.family|linux, windows, macos|The family of operating system on the host.|
 |attr.worker.cpu.arch |x86_64, arm64|The architecture of the CPUs on the host.|
-|attr.worker.preemptible|true, false|Whether the host's capacity may be reclaimed by the infrastructure provider while work is running on it (for example, EC2 Spot Instances). A host that does not advertise this attribute has an unknown value; a requirement of `anyOf: ["false"]` does not match such a host. Not gated by any extension: any Step, or with the `SERVICE` extension any Service, may require it, and Workers should advertise it. Introduced in [RFC 0009](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0009-service.md).|
+|attr.worker.preemptible|true, false|Whether the host's capacity may be reclaimed by the infrastructure provider while work is running on it (for example, EC2 Spot Instances). A host that does not advertise this attribute has an unknown value; a requirement of `anyOf: ["false"]` does not match such a host. Not gated by any extension: any *hostRequirements* may require it, and Workers should advertise it. Introduced in [RFC 0009](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0009-service.md).|
 
 A host has exactly one value of each of `attr.worker.os.family` and `attr.worker.cpu.arch`, so an *allOf* for either of
 them must have at most one element. An *allOf* written as a list of more than one element, none of which contains
@@ -3642,10 +3643,11 @@ Where:
    own *hostRequirements*, including an empty one and requirements that resolve to nothing. The Service's *combined host
    requirements* are these together with the *hostRequirements* of every Environment its Sessions enter, each resolved
    with the Service's effective values and combined as a Step's are (see
-   [Combined Host Requirements](#333-combined-host-requirements)). A conflict between them rejects the submission,
-   naming the Service. A Service Session is placed only on a host that satisfies the combined requirements, and their
-   amount capabilities are allocated to the Service Session for the lifetime of the Service. They are independent of the
-   *hostRequirements* of any Step whose Tasks use the Service. See: [&lt;HostRequirements&gt;](#33-hostrequirements).
+   [Combined Host Requirements](#333-combined-host-requirements)). A conflict between them rejects the submission as
+   §3.3.3 says, naming the Service in place of the Step. A Service Session is placed only on a host that satisfies the
+   combined requirements, and their amount capabilities are allocated to the Service Session for its lifetime. They are
+   independent of the *hostRequirements* of any Step whose Tasks use the Service. See:
+   [&lt;HostRequirements&gt;](#33-hostrequirements).
 6. *ports* — The named ports that the Service exposes. See: [&lt;ServicePort&gt;](#93-serviceport).
     1. Minimum number of elements: 1.
     2. Maximum number of elements: 10.
