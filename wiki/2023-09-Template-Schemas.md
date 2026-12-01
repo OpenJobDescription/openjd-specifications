@@ -165,29 +165,27 @@ services: [ <Service>, ... ] # @optional @extension SERVICE
          edge from each of these Services whose Sessions enter the document's *environment* to each Service that
          Environment lists (see [&lt;StepDependency&gt;](#32-stepdependency) constraint 12).
       5. Every entry of a Service's `dependencies` in this list uses the `service` key and names a Service in this list,
-         or is a disabled *environment* entry
-         ([RFC 0010](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md),
-         `ENV_PARAMS`): one whose *enableIf* is the literal `false` and that has no *parameters*. The document has no
-         Steps, and its author can give its *environment* values directly. Requesting an earlier attachment's
-         Environment, or supplying values to it, is not provided for: a request would make the Service depend on another
-         document's Environment being attached, and values would depend on its parameter definitions, while a decline
-         depends only on the Environment's name and *activation*. A disabled entry requests nothing and supplies no
-         values; for a `BY_DEFAULT` Environment it is RFC 0010's decline, which keeps the Service's Sessions out of it.
-         It serves both for the document's own *environment*, which would otherwise be a cycle when it lists the
-         Service (see [&lt;Environment&gt;](#4-environment) item 8), and for an Environment of an Environment Template
-         attached earlier that the Service does not need. The entry's name resolves by RFC 0010's rules for a Step's
-         entry (see
-         [Resolving external Environments](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md#resolving-external-environments)),
-         with the Service's own document in place of the Job Template and the Environment Templates attached before it
-         in place of the attached ones: to the document's own *environment* if it has that name, and otherwise among the
-         earlier attachments' Environments, whatever their *activation*. RFC 0010 then gives the entry's effect from the
+         or is a disabled *environment* entry ([&lt;StepDependency&gt;](#32-stepdependency) *enableIf*): one whose
+         *enableIf* is the literal `false` and that has no *parameters*. The document has no Steps, and its author can
+         give its *environment* values directly. Requesting an earlier attachment's Environment, or supplying values to
+         it, is not provided for: a request would make the Service depend on another document's Environment being
+         attached, and values would depend on its parameter definitions, while a decline depends only on the
+         Environment's name and *activation*. A disabled entry requests nothing and supplies no values; for a
+         `BY_DEFAULT` Environment it declines the Environment, which keeps the Service's Sessions out of it. It serves
+         both for the document's own *environment*, which would otherwise be a cycle when it lists the Service (see
+         [&lt;Environment&gt;](#4-environment) item 8), and for an Environment of an Environment Template attached
+         earlier that the Service does not need. The entry's name resolves by the rules for a Step's entry (see
+         [§3.2.1](#321-resolving-external-environments)), with the Service's own document in place of the Job Template
+         and the Environment Templates attached before it in place of the attached ones: to the document's own
+         *environment* if it has that name, and otherwise among the earlier attachments' Environments, whatever their
+         *activation*. [&lt;StepDependency&gt;](#32-stepdependency) *enableIf* then gives the entry's effect from the
          *activation* of the Environment it names, which makes declining an `ALWAYS` one an error. An Environment
          without `ENV_PARAMS` active behaves as `ALWAYS` with no *enableIf*, but a disabled entry for it has no effect
          and is not an error (see [&lt;Environment&gt;](#4-environment) *activation*), so the Service's Sessions still
          enter it. A later attachment's Environments and the Job Template's are not among them, so an entry that names
-         only one of those resolves to no Environment and, as RFC 0010 gives for a disabled entry, has no effect. An
-         entry that names the document's own *environment* is checked at template validation, and any other entry when
-         the Job is created, from the combined Job.
+         only one of those resolves to no Environment and, as any such disabled entry does, has no effect. An entry that
+         names the document's own *environment* is checked at template validation, and any other entry when the Job is
+         created, from the combined Job.
 
 Subject to the constraint that at least one of *environment* or *services* must be provided.
 
@@ -244,7 +242,7 @@ declares a requirement for it in `externalServices` (see [&lt;ServiceRequirement
 When a submission combines a Job Template with one or more Environment Templates:
 
 1. Every attached Service is part of the combined Job, and the attached Environments are placed in `jobEnvironments` as
-   today (see [Job Template](#11-job-template) *jobEnvironments*, as RFC 0010 states their order). The limit of 10
+   today, ahead of the Job Template's own (see [Job Template](#11-job-template) *jobEnvironments*). The limit of 10
    applies to each document's list; the scheduler bounds the total through how many Environment Templates it attaches.
 2. Each entry of `externalServices` must match exactly one Service with the same `name` among the attached Environment
    Templates' *services*, and that Service must declare every port the requirement lists, with the same `protocol`. If
@@ -261,29 +259,28 @@ When a submission combines a Job Template with one or more Environment Templates
    [&lt;EnvironmentActions&gt;](#43-environmentactions) `WRAP_ACTIONS` constraint 6), so one that a Service Session
    enters must define the `onWrapService*` hooks. Whether a Service Session enters an attached Environment is known only
    for the combined Job, so if the Sessions of any Service with a non-empty scope enter a wrapping Environment of the
-   combined Job's `jobEnvironments` that does not define all four `onWrapService*` hooks, the submission must be rejected, identifying
-   the Environment, the document that defines it, and the Service. A document that does not declare `SERVICE` cannot
-   define those hooks, so a wrapping Environment from such a document is rejected in any Job that has a Service whose
-   Sessions enter it. The remedies are for that document to declare `SERVICE` and define the hooks, or to declare
-   `ENV_PARAMS` and `EXPR` and either make the wrapper `ON_REQUEST` for the Steps that request it or leave it
-   `BY_DEFAULT` so that any Service may decline it with a disabled entry (for an Environment Template's Service, the
-   one item 6 constraint 5 permits). A document that declares `SERVICE` also lists `ENV_PARAMS`, so its wrapper
-   defaults to `BY_DEFAULT` too. Only a wrapper that defines the hooks and sets `activation: ALWAYS` is entered by
-   every Session that may enter it, that is every Task Session and the Sessions of every Service of its own or a later
-   document, since an `ON_REQUEST` or `BY_DEFAULT` one may also be left out of a Step's Sessions. No Service can
+   combined Job's `jobEnvironments` that does not define all four `onWrapService*` hooks, the submission must be
+   rejected, identifying the Environment, the document that defines it, and the Service. A document that does not
+   declare `SERVICE` cannot define those hooks, so a wrapping Environment from such a document is rejected in any Job
+   that has a Service whose Sessions enter it. The remedies are for that document to declare `SERVICE` and define the
+   hooks, or to declare `ENV_PARAMS` and `EXPR` and either make the wrapper `ON_REQUEST` for the Steps that request it
+   or leave it `BY_DEFAULT` so that any Service may decline it with a disabled entry (for an Environment Template's
+   Service, the one item 6 constraint 5 permits). A document that declares `SERVICE` also lists `ENV_PARAMS`, so its
+   wrapper defaults to `BY_DEFAULT` too. Only a wrapper that defines the hooks and sets `activation: ALWAYS` is entered
+   by every Session that may enter it, that is every Task Session and the Sessions of every Service of its own or a
+   later document, since an `ON_REQUEST` or `BY_DEFAULT` one may also be left out of a Step's Sessions. No Service can
    decline an `ALWAYS` wrapper, nor one without `ENV_PARAMS` active, which behaves as `ALWAYS` with no *enableIf* (see
    [&lt;Environment&gt;](#4-environment) *activation*): a Service's disabled entry for it has no effect, as a Step's
-   does, so its Sessions still enter it and the submission is rejected. A wrapping Environment in a Step's `stepEnvironments` is never entered by a Service Session and is
-   not subject to this check.
+   does, so its Sessions still enter it and the submission is rejected. A wrapping Environment in a Step's
+   `stepEnvironments` is never entered by a Service Session and is not subject to this check.
 
-Items 2 and 4, the `ENV_PARAMS` checks of RFC 0010 that need the attached Environments (made at the steps of [RFC 0010's
-Template Schemas §7.4.1](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md#processing-stages-and-expression-fields)
-and applied to Services as to Steps), the cycles of [&lt;StepDependency&gt;](#32-stepdependency) constraint 12 whose
-edges depend on the attached Environments, [&lt;EnvironmentActions&gt;](#43-environmentactions) `WRAP_ACTIONS`
-constraint 6 for an attached wrapping Environment, a Service's scope where it depends on the attached Environments, and
-resolving a Service's disabled entries against the Environment Templates attached before its own (item 6 constraint 5)
-are the only checks that require the combined Job; everything else is checked when each document is validated on its
-own.
+Items 2 and 4, the `ENV_PARAMS` checks that need the attached Environments (made at the steps of
+[§7.4.1](#741-job-creation-with-env_params) and applied to Services as to Steps), the cycles of
+[&lt;StepDependency&gt;](#32-stepdependency) constraint 12 whose edges depend on the attached Environments,
+[&lt;EnvironmentActions&gt;](#43-environmentactions) `WRAP_ACTIONS` constraint 6 for an attached wrapping Environment, a
+Service's scope where it depends on the attached Environments, and resolving a Service's disabled entries against the
+Environment Templates attached before its own (item 6 constraint 5) are the only checks that require the combined Job;
+everything else is checked when each document is validated on its own.
 
 ## 2. `<JobParameterDefinition>`
 
@@ -1306,22 +1303,21 @@ can then check constraints 5–7 before the Job is created.
 > **NOTE:** Instead of two entries for one Environment with complementary *enableIf* conditions, write one entry whose
 > values are conditional.
 
-`SERVICE` requires `ENV_PARAMS`, so a document that lists `SERVICE` may also use the `step` and `environment` forms
-that [RFC 0010](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md) (`ENV_PARAMS`) adds. A *step* entry is a synonym of *dependsOn*, and every rule here for a
-*dependsOn* entry applies to it. An *environment* entry, with its *required*, *enableIf*, and *parameters*, is
-permitted in the *dependencies* of a Step and of a Service, and not in those of an Environment, which does not request
-another Environment. A Service's *environment* entries work exactly as a Step's do under RFC 0010, with "Step" read as
-"Service": they request, decline, and supply values to Environments, and the Service is held to the same rules. Which
-Environments a Service's entries can name is given in [&lt;Environment&gt;](#4-environment) item 8, the values they may
-read in [&lt;Service&gt;](#9-service-extension-service) item 4, and the entries a Service of an Environment Template may
-have in [Environment Template](#12-environment-template) item 6 constraint 5.
+`SERVICE` requires `ENV_PARAMS`, so every document that lists `SERVICE` may use the *step* and *environment* forms. An
+*environment* entry, with its *required*, *enableIf*, and *parameters*, is permitted in the *dependencies* of a Step and
+of a Service, and not in those of an Environment, which does not request another Environment. A Service's *environment*
+entries work exactly as a Step's do, with "Step" read as "Service": they request, decline, and supply values to
+Environments, and the Service is held to the same rules. Which Environments a Service's entries can name is given in
+[&lt;Environment&gt;](#4-environment) item 8, the values they may read in
+[&lt;Service&gt;](#9-service-extension-service) item 4, and the entries a Service of an Environment Template may have in
+[Environment Template](#12-environment-template) item 6 constraint 5.
 
 With the `SERVICE` extension, these constraints also apply:
 
 10. *dependsOn* must name a Step of the same Job Template, and *service* a Service of the same document's `services` or,
     in a Job Template, of its `externalServices`; neither may name the entity listing it.
-11. No two entries of one *dependencies* list may name the same Step or the same Service. This rule and RFC 0010's rule
-    that no two *environment* entries name the same Environment are separate rules about separate keys: a Step, a
+11. No two entries of one *dependencies* list may name the same Step or the same Service. This rule and constraint 3,
+    that no two *environment* entries name the same Environment, are separate rules about separate keys: a Step, a
     Service, and an Environment may share a name, and an entry's key says which it means.
 12. The *dependencies* lists of a Job Template's Steps, Services, and Job Environments form one graph whose nodes are
     the Steps and Services. Its edges run from each entity to each *dependsOn*, *step*, and *service* entry in its list
@@ -1333,12 +1329,11 @@ With the `SERVICE` extension, these constraints also apply:
     Environment's *activation* or through `X`'s own *environment* entry, is the cycle `X` → `X`, and so are two Services
     whose Sessions each enter a client Environment of the other. Keeping the graph acyclic is the template author's
     responsibility. A cycle is rejected naming it, and naming the Environment for an edge that comes from entering one:
-    at template validation when every edge in it is known then by RFC 0010's rules for which Sessions enter an
-    Environment before the Job is created (see
-    [RFC 0010](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md#which-sessions-enter-an-environment)),
-    under which a Job Environment with an `exclusiveGroup` is not known to be entered without the Environment Templates,
-    and otherwise when the Job is created. A Service enters only the Environments of its own document and of earlier
-    ones, so no edge points from a document to a later one and a cycle never spans documents.
+    at template validation when every edge in it is known then, by the bullets of [&lt;Environment&gt;](#4-environment)
+    on what is known before the Job is created, under which a Job Environment with an `exclusiveGroup` is not known to
+    be entered without the Environment Templates, and otherwise when the Job is created. A Service enters only the
+    Environments of its own document and of earlier ones, so no edge points from a document to a later one and a cycle
+    never spans documents.
 
 #### 3.2.1. Resolving External Environments
 
@@ -2394,17 +2389,15 @@ Where:
    a Step for which the first is disabled uses the next. Available with the `ENV_PARAMS` extension. Constraints:
     1. An Environment whose *activation* is `ALWAYS` must not have an *exclusiveGroup*.
 8. *dependencies* — The Services this Environment depends on, each a [&lt;StepDependency&gt;](#32-stepdependency) with
-   the `service` key. Available only when using the `SERVICE` extension. An Environment lists the Services whose
-   clients it configures, and listing one makes its endpoint visible to the Environment. Every entity whose Sessions
-   enter the Environment depends on each Service it lists: a Step is in the Service's scope
-   ([Service scope](#91-service-scope) rule 3), and a Service gains an edge to it in the dependency graph
-   ([&lt;StepDependency&gt;](#32-stepdependency) constraint 12), so it starts only once the listed Service is READY.
-   A Service's Sessions choose the Environments they enter exactly as a Step's do under
-   [RFC 0010](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md)
-   (`ENV_PARAMS`), among the Environments of the Service's own document and of the Environment Templates attached
-   before it (see
-   [How Jobs Are Run](How-Jobs-Are-Run#services)). There is no exception for an Environment that lists the Service: a
-   Service whose Sessions would enter such an Environment is a cycle and is rejected. The template author keeps the
+   the `service` key. Available only when using the `SERVICE` extension. An Environment lists the Services whose clients
+   it configures, and listing one makes its endpoint visible to the Environment. Every entity whose Sessions enter the
+   Environment depends on each Service it lists: a Step is in the Service's scope ([Service scope](#91-service-scope)
+   rule 3), and a Service gains an edge to it in the dependency graph ([&lt;StepDependency&gt;](#32-stepdependency)
+   constraint 12), so it starts only once the listed Service is READY. A Service's Sessions choose the Environments they
+   enter exactly as a Step's do, by *activation*, *enableIf*, and *exclusiveGroup* and the Service's own *environment*
+   entries, among the Environments of the Service's own document and of the Environment Templates attached before it
+   (see [How Jobs Are Run](How-Jobs-Are-Run#services)). There is no exception for an Environment that lists the Service:
+   a Service whose Sessions would enter such an Environment is a cycle and is rejected. The template author keeps the
    Service out, for example with an `activation: ON_REQUEST` client Environment that the Steps request, or with a
    disabled *environment* entry on the Service that declines a `BY_DEFAULT` one. Constraints:
       1. Minimum number of elements: If provided, then this list must contain at least one element.
@@ -3139,6 +3132,7 @@ contains the field, with their merged values (see [§1.2.1](#121-merging-environ
 | Location | Can Reference |
 |----------|---------------|
 | `<StepDependency>` *environment* entry: the *parameters* values and *enableIf* | `RawParam.*` of any type, `Param.*` other than PATH and LIST[PATH], `Job.Name`, `Job.EnvNames`, `Step.Name`, and the names bound by the Step's `let` |
+| `<StepDependency>` *environment* entry of a `<Service>` (`SERVICE` extension): the *parameters* values and *enableIf* | `RawParam.*` of any type, `Param.*` other than PATH and LIST[PATH], `Job.Name`, `Job.EnvNames`, and the names bound by the Service's `let` |
 | `<Environment>` *hostRequirements*, and the *enableIf* of a *jobEnvironments* entry or of an Environment Template's *environment* | `RawParam.*` of any type, `Param.*` other than PATH and LIST[PATH], `Job.Name`, `Job.EnvNames`, and this Environment's own `Env.RawParam.*` of any type and `Env.Param.*` other than PATH and LIST[PATH] |
 | `<Environment>` *enableIf* of a *stepEnvironments* entry | `RawParam.*` of any type, `Param.*` other than PATH and LIST[PATH], `Job.Name`, `Job.EnvNames`, `Step.Name`, and the names bound by the Step's `let` |
 | `<EnvironmentParameterDefinition>` *default* | `RawParam.*` of any type, `Param.*` other than PATH and LIST[PATH], and `Job.Name` |
@@ -3612,8 +3606,9 @@ Where:
    parameters for the Service's Sessions, requests an `ON_REQUEST` Environment for software the Service needs and the
    Steps do not, or, with an *enableIf* that is `false`, declines a `BY_DEFAULT` one, such as a client Environment of
    this Service. The *parameters* values and *enableIf* of an *environment* entry may reference `RawParam.*`, `Param.*`
-   other than PATH and LIST[PATH], `Job.Name`, `Job.EnvNames`, and the names bound by the Service's *let*. `Step.Name`,
-   which RFC 0010 makes available to a Step's entries, is not available, since a Service belongs to no Step.
+   other than PATH and LIST[PATH], `Job.Name`, `Job.EnvNames`, and the names bound by the Service's *let* (see
+   [`ENV_PARAMS` Scope Summary](#732-env_params-scope-summary)). `Step.Name`, which a Step's entries may reference, is
+   not available, since a Service belongs to no Step.
    Constraints:
     1. Minimum number of elements: If provided, then this list must contain at least one element.
     2. Each entry satisfies [&lt;StepDependency&gt;](#32-stepdependency) constraints 1, 10, and 11.
@@ -3704,18 +3699,17 @@ neither declares nor requires, is invalid and must be rejected before the Job is
 
 The scope of a Service is the set of Steps whose Tasks depend on it. For a Service declared in a Job Template it is
 determined at template validation from the template's `dependencies` lists, except where it depends on which
-Environments a Step's Sessions enter and that is not known before the Job is created by RFC 0010's rules for which
-Sessions enter an Environment (see
-[RFC 0010](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md#which-sessions-enter-an-environment)), when it is determined
-then. The order of the `services` list carries no meaning:
+Environments a Step's Sessions enter and that is not known before the Job is created (see the bullets of
+[&lt;Environment&gt;](#4-environment) on what is known before the Job is created), when it is determined then. The order
+of the `services` list carries no meaning:
 
 1. A Step that lists Service `X` in its `dependencies` is in the scope of `X`.
 2. When Service `Y` depends on Service `X`, every Step in `Y`'s scope is in `X`'s scope. `Y` depends on `X` when it lists
    `X`, and when `Y`'s Sessions enter a Job Environment that lists `X` (see [&lt;Environment&gt;](#4-environment) item
    8). This applies transitively: a Step is in `X`'s scope when it depends on `X` through any chain of Services.
 3. When a `jobEnvironments` entry lists Service `X` in its `dependencies`, every Step whose Sessions enter that
-   Environment, as RFC 0010 decides for each Step, is in `X`'s scope. A Step Environment has no `dependencies` of its
-   own; it follows its Step's.
+   Environment, as its *activation*, *enableIf*, and *exclusiveGroup* and the Steps' *environment* entries decide for
+   each Step, is in `X`'s scope. A Step Environment has no `dependencies` of its own; it follows its Step's.
 4. A Service in whose scope no Step falls is unused, and the template must be rejected, naming the Service: at template
    validation, or when the Job is created if the scope is determined only then. A Service listed only by Services that
    are themselves unused is unused.
