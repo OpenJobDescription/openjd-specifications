@@ -604,14 +604,14 @@ also list `EXPR` and `ENV_PARAMS`: a Service requests and configures Environment
 entries, and its host requirements combine with theirs by RFC 0010's rules.
 
 An Environment Template needs the `extensions` key to list `SERVICE`. RFC 0010 adds `$schema` and `extensions` to it in
-[§1.2](../wiki/2023-09-Template-Schemas.md#12-environment-template) items 2 and 3 (its [Changes that apply without the
-extension](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md#changes-that-apply-without-the-extension)
-item 4), and this RFC relies on them. An extension listed there applies to that document only,
-so a Job Template need not list `SERVICE` for its Steps to enter an attached Environment that lists an attached Service.
-This pull request also relies on the Job's Environment order that RFC 0010 states in §1.1 *jobEnvironments* (its Changes
-that apply without the extension, item 3): the attached Environments come first, in the order they are attached, then
-the Job Template's. "Attached before" in this RFC and its wiki edits refers to that order. Reading the endpoint itself
-needs `externalServices`, which requires `SERVICE`.
+[§1.2](../wiki/2023-09-Template-Schemas.md#12-environment-template) items 2 and 3 (its
+[Changes that apply without the extension](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md#changes-that-apply-without-the-extension)
+item 4), and this RFC relies on them. An extension listed there applies to that document only, so a Job Template need
+not list `SERVICE` for its Steps to enter an attached Environment that lists an attached Service. This RFC also relies
+on the Job's Environment order that RFC 0010 states in §1.1 *jobEnvironments* (its Changes that apply without the
+extension, item 3): the attached Environments come first, in the order they are attached, then the Job Template's.
+"Attached before" in this RFC and its wiki edits refers to that order. Reading the endpoint itself needs
+`externalServices`, which requires `SERVICE`.
 
 ### Backward compatibility
 
@@ -704,12 +704,12 @@ files.
 
 ### Depending on a Service
 
-RFC 0010 also adds numbered items and constraints to §3.2 and numbered items to the §4 item list. This RFC's are
+RFC 0010 adds numbered items and constraints to §3.2 and numbered items to the §4 item list. This RFC's are
 numbered after RFC 0010's: §3.2 item 4, `service`, §3.2 constraints 10–12, and §4 item 8, `dependencies`.
 
-A Step, a Service, or a Job Environment that uses a Service lists it in its `dependencies`, in the same list as the
-Steps it depends on (see [Dependencies are declared, and one list names both
-kinds](#dependencies-are-declared-and-one-list-names-both-kinds)).
+A Step, a Service, a Job Environment, or an Environment Template's `environment` that uses a Service lists it in its
+`dependencies`, in the same list as the Steps it depends on (see
+[Dependencies are declared, and one list names both kinds](#dependencies-are-declared-and-one-list-names-both-kinds)).
 
 * [§3.2](../wiki/2023-09-Template-Schemas.md#32-stepdependency) adds the `service` key to `<StepDependency>`, satisfied
   when the Service is READY, and lets a Service list a Step, satisfied when the Step completes. It says how the key
@@ -718,7 +718,8 @@ kinds](#dependencies-are-declared-and-one-list-names-both-kinds)).
   two entries naming one Step or one Service, and, in constraint 12, the one acyclic graph over a Job Template's Steps
   and Services. That graph has an edge from each entity to each Step and Service entry it lists, and from each Step and
   Service whose Sessions enter a Job Environment to each Service that Environment lists, with no exception. Constraint
-  12 also says at which stage a cycle is reported.
+  12 also says at which stage a cycle is reported. The paragraph before constraint 10 says that §3.2.1, §3.2.2, §7.4,
+  §7.4.1, and §4's bullets on what is known before the Job is created apply to a Service as they do to a Step.
 * [§3](../wiki/2023-09-Template-Schemas.md#3-steptemplate) item 4 says that a Step's `dependencies` may name Services,
   and the paragraph after the item list that a Step need not repeat a Step dependency that a Service it lists already
   carries. *stepEnvironments* constraint 3 points to the rule that a Step Environment has no `dependencies` of its own.
@@ -773,8 +774,9 @@ with those of the Environments its Sessions enter, by RFC 0010's rules for a Ste
 host that satisfies them. For a Service's own `hostRequirements`, item 5 links §3.3, so that implementations read them
 as they read a Step's. [§3.3](../wiki/2023-09-Template-Schemas.md#33-hostrequirements) now describes requirements for a
 Service as well as a Step. It adds a Service to RFC 0010's exception to constraint 1, that at least one of *amounts* or
-*attributes* is given, and to the Steps and Environments whose requirements that resolve to nothing are discarded. Every
-document that lists `SERVICE` also lists `ENV_PARAMS`, so the exception always applies to a Service.
+*attributes* is given, and to the Steps and Environments whose requirements that resolve to nothing are discarded, and
+the error for an *anyOf* or *allOf* with no values names a Service too. Every document that lists `SERVICE` also lists
+`ENV_PARAMS`, so the exception always applies to a Service.
 
 ### Wrap hooks
 
@@ -822,6 +824,11 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
 * [§7.4](../wiki/2023-09-Template-Schemas.md#74-template-processing-stages) adds `Service.*` to the values unknown
   before task execution, evaluates `<Service>.let` at job creation, and adds a paragraph on service execution, the stage
   at which a Service's own actions are resolved on the service host.
+* RFC 0010's rows that name a Step's Environment parameter values name a Service's too: the `Env.Param` rows of
+  [§7.3.1](../wiki/2023-09-Template-Schemas.md#731-value-references) and the Expression Language, the
+  [§7.4](../wiki/2023-09-Template-Schemas.md#74-template-processing-stages) Job creation row, and a new
+  [§7.3.2](../wiki/2023-09-Template-Schemas.md#732-env_params-scope-summary) row for a Service's `environment:` entries,
+  which §9 item 4 links.
 * The Expression Language adds `Service.File.<name>` and a [Service
   Symbols](../wiki/2026-02-Expression-Language.md#service-symbols) table to
   [§1.2.2](../wiki/2026-02-Expression-Language.md#122-built-in-symbol-types).
