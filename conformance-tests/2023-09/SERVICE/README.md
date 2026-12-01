@@ -127,11 +127,11 @@ values. The rule has no exceptions.
   `name` may contain `:` as in the base specification; nothing is reserved
   (`Layer: Beauty` is a valid Step name beside a Service dependency).
 - **Scope from dependencies** (§9.1): a Service listed by one Step, by two
-  Steps, transitively through a Service that lists it, or by a Job
-  Environment (every Step) is valid, as is a Step that lists a Service it
-  never references; a Service that no Step, Service, or Job Environment lists
-  is unused and rejected, whether or not it has dependencies of its own; list
-  order carries no meaning, so a Service may depend on one listed after it.
+  Steps, transitively through a Service that lists it, or by a Job Environment
+  (every Step) is valid, as is a Step that lists a Service it never references;
+  a Service that no Step, Service, or Job Environment lists is unused and
+  rejected, whether or not it has dependencies of its own; list order carries no
+  meaning, so a Service may depend on one listed after it.
 - **Reference without dependency** (§9 scope rules 2–5, §9.9 item 1): a
   Step script, a Step Environment, a Service, a Job Environment, or an
   Environment Template's Environment that references `Service.X.*` without
@@ -742,7 +742,8 @@ SERVICE/
 - **Stop ordering** (constraint 4): a Service that depends on another is
   stopped first, so its `onExit` can still reach the upstream Service
   (`service-stop-order-dependent-service-stopped-first`).
-- **Scope from dependencies** (§9.1, constraints 3, 4, 6, and 7): a Service
+- **Scope from dependencies** (§9.1; How Jobs Are Run Service lifecycle
+  constraints 3, 4, 6, and 7): a Service
   that one Step lists is stopped, and its `onExit` run, once that Step
   completes, while a dependent Step outside the scope runs without the
   Service and is not ordered after its `onExit`
