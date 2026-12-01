@@ -718,8 +718,10 @@ A Step, a Service, a Job Environment, or an Environment Template's `environment`
   two entries naming one Step or one Service, and, in constraint 12, the one acyclic graph over a Job Template's Steps
   and Services. That graph has an edge from each entity to each Step and Service entry it lists, and from each Step and
   Service whose Sessions enter a Job Environment to each Service that Environment lists, with no exception. Constraint
-  12 also says at which stage a cycle is reported. The paragraph before constraint 10 says that §3.2.1, §3.2.2, §7.4,
-  §7.4.1, and §4's bullets on what is known before the Job is created apply to a Service as they do to a Step.
+  12 also says at which stage a cycle is reported. The paragraph before constraint 10 says that every `ENV_PARAMS` rule
+  that speaks of a Step's entries, effective values, set of Environments, or Sessions applies in the same way to a
+  Service, for example §3.2.1, §3.2.2, §4 items 3–7, §4.5, §7.4, §7.4.1, and §4's bullets on what is known before the
+  Job is created.
 * [§3](../wiki/2023-09-Template-Schemas.md#3-steptemplate) item 4 says that a Step's `dependencies` may name Services,
   and the paragraph after the item list that a Step need not repeat a Step dependency that a Service it lists already
   carries. *stepEnvironments* constraint 3 points to the rule that a Step Environment has no `dependencies` of its own.
