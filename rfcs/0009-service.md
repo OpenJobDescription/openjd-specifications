@@ -575,10 +575,10 @@ Jobs Are Run](../wiki/How-Jobs-Are-Run.md). This section summarizes each change 
 the formal text; where the two differ, the wiki governs. A section number (§) in this RFC refers to Template Schemas
 unless another page is named.
 
-`SERVICE` builds on RFC 0010 (`ENV_PARAMS`), whose wiki edits are in its own pull request. Where this RFC says that a
-Service follows RFC 0010 as a Step does, it means the rules of
-[RFC 0010](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md)
-and the wiki sections it links, with "Step" read as "Service".
+`SERVICE` builds on RFC 0010 (`ENV_PARAMS`), which is already part of the wiki. Where this RFC says that a Service
+follows RFC 0010 as a Step does, it means the rules of [RFC
+0010](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md) and
+the wiki sections it links, with "Step" read as "Service".
 
 ### Terminology
 
