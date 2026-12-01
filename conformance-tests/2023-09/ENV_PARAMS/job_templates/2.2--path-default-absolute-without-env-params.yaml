@@ -1,0 +1,21 @@
+# Template Schemas §2.2 (RFC 0010 Backward compatibility): without ENV_PARAMS, template validation does not
+# apply the PATH default rules, so a document that lists only EXPR with an absolute PATH default and a
+# walk-up LIST[PATH] element is valid, as before the extension. Job creation still rejects the defaults.
+specificationVersion: jobtemplate-2023-09
+extensions:
+- EXPR
+name: TestJob
+parameterDefinitions:
+- name: Out
+  type: PATH
+  default: /tmp/output
+- name: Paths
+  type: LIST[PATH]
+  default: ["../out"]
+steps:
+- name: Step1
+  script:
+    actions:
+      onRun:
+        command: echo
+        args: ["{{RawParam.Out}}"]

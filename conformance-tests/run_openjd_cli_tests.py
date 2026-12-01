@@ -15,6 +15,8 @@ Examples:
   uv run run_openjd_cli_tests.py 2023-09/*/jobs           # run all job tests
   uv run run_openjd_cli_tests.py '*/*/jobs/*param*'       # pattern match test names
   uv run run_openjd_cli_tests.py 2023-09/base/jobs/1.1--basic-job-creation.test.yaml  # run single test
+  uv run run_openjd_cli_tests.py 2023-09/ENV_PARAMS       # run an unreleased extension's tests
+  uv run run_openjd_cli_tests.py --include-unreleased     # run all tests, unreleased ones too
 """
 
 import argparse
@@ -36,6 +38,14 @@ sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8')
 OPERATING_SYSTEM = "windows" if sys.platform == "win32" else "posix"
 
 CONFORMANCE_DIR = Path(__file__).parent
+
+# Extension folders that no released implementation supports yet. A pattern with
+# a wildcard component skips them, so implementations' CI keeps passing until
+# they opt in. Name the folder (2023-09/ENV_PARAMS) or pass --include-unreleased
+# to run them. An extension comes out of this list when an implementation ships
+# it. A job test can also list extensions in `requiresUnreleased`; it is skipped
+# while any of them is in this list.
+UNRELEASED_EXTENSIONS = ["ENV_PARAMS"]
 
 
 # Test files are UTF-8, and every file the runner reads or writes names the
@@ -80,19 +90,25 @@ def extract_failure_exit_code(output: str) -> int | None:
     return None
 
 
-def should_skip_test(test: dict) -> bool:
-    """Check if a job test should be skipped on the current platform."""
+def skip_reason(test: dict, include_unreleased: bool) -> str | None:
+    """Return why a job test should be skipped, or None to run it."""
     run_on = test.get("runOn")
-    if run_on is None:
-        return False
-    return OPERATING_SYSTEM not in run_on
+    if run_on is not None and OPERATING_SYSTEM not in run_on:
+        return f"not for {OPERATING_SYSTEM}"
+    if not include_unreleased:
+        unreleased = [e for e in test.get("requiresUnreleased", []) if e in UNRELEASED_EXTENSIONS]
+        if unreleased:
+            return f"requires unreleased {', '.join(unreleased)}"
+    return None
 
 
-def run_job(test_path: Path) -> tuple[bool, str] | None:
+def run_job(test_path: Path, include_unreleased: bool) -> tuple[bool, str] | str:
+    """Run a job test. Returns (success, output), or the reason it was skipped."""
     test = load_yaml_or_json(test_path)
 
-    if should_skip_test(test):
-        return None
+    reason = skip_reason(test, include_unreleased)
+    if reason is not None:
+        return reason
 
     expect_failure = ".invalid." in test_path.name
 
@@ -208,7 +224,7 @@ def run_template_tests(directory: Path, pattern: str = None) -> tuple[int, int, 
     return passed, failed, failed_tests
 
 
-def run_job_tests(directory: Path, pattern: str = None) -> tuple[int, int, list[str]]:
+def run_job_tests(directory: Path, pattern: str, include_unreleased: bool) -> tuple[int, int, list[str]]:
     passed = failed = 0
     failed_tests = []
 
@@ -216,9 +232,9 @@ def run_job_tests(directory: Path, pattern: str = None) -> tuple[int, int, list[
         name = test_path.name.replace(".invalid.test.yaml", "").replace(".test.yaml", "")
         if pattern and not fnmatch.fnmatch(test_path.name, pattern):
             continue
-        result = run_job(test_path)
-        if result is None:
-            print(f"  ⊘ {name} (skipped, not for {OPERATING_SYSTEM})", flush=True)
+        result = run_job(test_path, include_unreleased)
+        if isinstance(result, str):
+            print(f"  ⊘ {name} (skipped, {result})", flush=True)
             continue
         expect_failure = ".invalid." in test_path.name
         success, output = result
@@ -245,9 +261,10 @@ def run_single_file(file_path: Path) -> tuple[int, int, list[str]]:
 
     name = file_path.name
     if ".test.yaml" in name:
-        result = run_job(file_path)
-        if result is None:
-            print(f"  ⊘ {name} (skipped, not for {OPERATING_SYSTEM})")
+        # A file named directly runs even if it requires an unreleased extension.
+        result = run_job(file_path, include_unreleased=True)
+        if isinstance(result, str):
+            print(f"  ⊘ {name} (skipped, {result})")
             return 0, 0, []
         expect_failure = ".invalid." in name
         success, output = result
@@ -288,6 +305,9 @@ def main():
     parser = argparse.ArgumentParser(description="Run OpenJD conformance tests")
     parser.add_argument("pattern", nargs="?", default="*/*/*",
                         help="Pattern: {version}/{component}/{type}/{test} or file path")
+    parser.add_argument("--include-unreleased", action="store_true",
+                        help=f"Also run unreleased extensions ({', '.join(UNRELEASED_EXTENSIONS)}) "
+                             "and the tests that require them")
     args = parser.parse_args()
 
     # Check if it's a direct file path
@@ -306,6 +326,7 @@ def main():
 
     total_passed = total_failed = 0
     all_failed_tests = []
+    skipped_folders = set()
 
     for test_dir, test_type in discover_test_dirs(CONFORMANCE_DIR):
         rel_path = test_dir.relative_to(CONFORMANCE_DIR)
@@ -317,11 +338,20 @@ def main():
             continue
         if not fnmatch.fnmatch(test_type, type_pat):
             continue
+        # Skip an unreleased extension unless the pattern names it or the run opts in.
+        if (component in UNRELEASED_EXTENSIONS and component != component_pat
+                and not args.include_unreleased):
+            folder = f"{version}/{component}"
+            if folder not in skipped_folders:
+                skipped_folders.add(folder)
+                print(f"\n⊘ {folder} (skipped, unreleased extension; name it or pass --include-unreleased)",
+                      flush=True)
+            continue
 
         print(f"\n{rel_path}:", flush=True)
 
         if test_type == "jobs":
-            passed, failed, failed_tests = run_job_tests(test_dir, test_pat)
+            passed, failed, failed_tests = run_job_tests(test_dir, test_pat, args.include_unreleased)
         else:
             passed, failed, failed_tests = run_template_tests(test_dir, test_pat)
 

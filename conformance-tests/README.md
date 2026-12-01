@@ -162,6 +162,21 @@ Use `taskFailure` instead of the `.invalid.test.yaml` suffix when you also want 
 
 The `runOn` field restricts a test to run only on the listed operating systems. If omitted, the test runs on all platforms. Use this when a test requires a platform-specific command (e.g., `cmd` or `powershell` on Windows, `bash` on POSIX).
 
+The `requiresUnreleased` field lists unreleased extensions (see [Unreleased Extensions](#unreleased-extensions)) whose spec changes the test depends on, for a test outside those extensions' folders. For example, `requiresUnreleased: [ENV_PARAMS]` marks a base or `EXPR` test that the `ENV_PARAMS` RFC changed. The example runner skips the test while any listed extension is unreleased.
+
+### Unreleased Extensions
+
+An extension can have tests here before any implementation has released it. Those extensions are listed in `UNRELEASED_EXTENSIONS` in `run_openjd_cli_tests.py`, currently `ENV_PARAMS`. By default the example runner skips their folders, and the tests that list them in `requiresUnreleased`, and prints one line for each. That way an implementation's CI keeps passing when such tests are added, until it opts in. An extension comes out of the list once an implementation ships it.
+
+To run them, name the extension's folder in the pattern, or pass `--include-unreleased`:
+
+```bash
+uv run run_openjd_cli_tests.py 2023-09/ENV_PARAMS               # Run one unreleased extension's tests
+uv run run_openjd_cli_tests.py --include-unreleased '2023-09/*' # Run every 2023-09 test
+```
+
+A pattern with a wildcard in the extension part, such as the default `*/*/*` or `2023-09/*`, skips them. A test file given directly always runs.
+
 ## Writing Your Own Test Runner
 
 To validate your OpenJD library against these tests:
@@ -182,4 +197,5 @@ uv run run_openjd_cli_tests.py 2023-09/base             # Run base spec tests on
 uv run run_openjd_cli_tests.py 2023-09/TASK_CHUNKING    # Run TASK_CHUNKING extension tests
 uv run run_openjd_cli_tests.py 2023-09/*/jobs           # Run all job execution tests
 uv run run_openjd_cli_tests.py '*/*/jobs/*param*'       # Pattern match test names
+uv run run_openjd_cli_tests.py --include-unreleased     # Also run unreleased extensions
 ```

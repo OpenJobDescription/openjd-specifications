@@ -1,0 +1,19 @@
+# Template Schemas §2.2 (RFC 0010): in a document that lists ENV_PARAMS, a PATH default that walks up out of
+# the Job Template's directory with Windows paths, a\..\..\b, is an error at template validation on every
+# operating system. With POSIX paths it is one file name and stays inside.
+specificationVersion: jobtemplate-2023-09
+extensions:
+- ENV_PARAMS
+- EXPR
+name: TestJob
+parameterDefinitions:
+- name: Out
+  type: PATH
+  default: "a\\..\\..\\b"
+steps:
+- name: Step1
+  script:
+    actions:
+      onRun:
+        command: echo
+        args: ["{{RawParam.Out}}"]
