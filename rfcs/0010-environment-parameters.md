@@ -721,8 +721,9 @@ A disabled entry that names such an Environment has no effect, instead of the er
 The entry's author could not have known whether the attached Environment lists the extension. The error for an `ALWAYS`
 Environment tells an author that a Step asked to leave out an Environment whose author chose to forbid it. An
 Environment written before the extension made no such choice. An enabled entry that supplies parameters to such an
-Environment is still an error: entering an Environment the Step tried to decline does not change the software the Step
-asked for, while ignoring its values would (see [Parameters for an Environment that declares none are an
+Environment is still an error: a disabled entry asks for nothing, so entering the Environment anyway gives the Step what
+every Step got before the extension, while ignoring an enabled entry's values would run the Step without the software
+it asked for (see [Parameters for an Environment that declares none are an
 error](#parameters-for-an-environment-that-declares-none-are-an-error)).
 
 In a Job Template that does not list `ENV_PARAMS`, no Step has an entry, and neither its Job Environments nor an

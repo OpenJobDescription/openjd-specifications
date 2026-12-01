@@ -2111,7 +2111,7 @@ Where:
    error (see [&lt;StepDependency&gt;](#32-stepdependency) *enableIf*). It declares no *envParameterDefinitions*, since
    that field needs the extension. So a Job Template that lists `ENV_PARAMS` cannot leave out an Environment written
    before the extension, such as one that a render management system attaches to every Job for licensing or auditing.
-   An entry that names it without *parameters* is valid, and one that supplies *parameters* to it is an error
+   An entry that names it without *parameters* is valid, and an enabled one that supplies *parameters* to it is an error
    ([&lt;StepDependency&gt;](#32-stepdependency) constraint 5). In a Job Template that does not list `ENV_PARAMS`, no
    Step has an *environment* entry, and neither its Job Environments nor an attached Environment from an Environment
    Template that does not list `ENV_PARAMS` can have an *activation* or an *enableIf*, so every Session of the Job

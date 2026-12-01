@@ -25,9 +25,9 @@ Three kinds of names connect a Job Template to an attached **Environment**:
   [RFC 0010](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md),
   a Step asks for an **Environment** by name, with an `environment:` entry in its `dependencies`. An entry for `Conda`
   doesn't find an **Environment** named `CondaQueueEnv`.
-* **Environment parameter names.** With ENV_PARAMS, the entry gives values for the **Environment**'s parameters by
-  name, such as `Packages`. A name that the **Environment** doesn't declare is an error, so both sides have to agree on
-  it. That includes an **Environment** that declares no parameters at all, such as one written before ENV_PARAMS: an
+* **Environment parameter names.** With ENV_PARAMS, the entry gives values for the **Environment**'s parameters by name,
+  such as `Packages`. A name that the **Environment** doesn't declare is an error, so both sides have to agree on it.
+  That includes an **Environment** that declares no parameters at all, such as one written before ENV_PARAMS: an enabled
   entry that gives it values is an error, even with `required: false`. A Job Template that gives `Packages` to `Conda`
   is rejected where the queue's Conda **Environment** doesn't declare it.
 
