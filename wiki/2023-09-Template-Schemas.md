@@ -245,9 +245,11 @@ declares a requirement for it in `externalServices` (see [&lt;ServiceRequirement
 When a submission combines a Job Template with one or more Environment Templates:
 
 1. Every attached Service is part of the combined Job, and the attached Environments come first in the Job's Environment
-   order, before the Job Template's own (see [Job Template](#11-job-template) *jobEnvironments*). The limit of 10
-   Services applies to each document's *services* list; the scheduler bounds the total through how many Environment
-   Templates it attaches.
+   order, before the Job Template's own (see [Job Template](#11-job-template) *jobEnvironments*). Wherever the `SERVICE`
+   rules speak of a Job Environment, as [Service scope](#91-service-scope) and
+   [&lt;StepDependency&gt;](#32-stepdependency) constraint 12 do, an attached Environment of the combined Job counts as
+   one. The limit of 10 Services applies to each document's *services* list; the scheduler bounds the total through how
+   many Environment Templates it attaches.
 2. Each entry of `externalServices` must match exactly one Service with the same `name` among the attached Environment
    Templates' *services*, and that Service must declare every port the requirement lists, with the same `protocol`. If
    no attached Service has the name, if two or more do, if the matched Service lacks a listed port, or if a port's
@@ -2409,13 +2411,13 @@ Where:
    the `service` key. Available only when using the `SERVICE` extension. An Environment lists the Services whose clients
    it configures, and listing one makes its endpoint visible to the Environment. Every entity whose Sessions enter the
    Environment depends on each Service it lists: a Step is in the Service's scope ([Service scope](#91-service-scope)
-   rule 3), and a Service gains an edge to it in the dependency graph ([&lt;StepDependency&gt;](#32-stepdependency)
-   constraint 12), so it starts only once the listed Service is READY. A Service's Sessions choose the Environments they
-   enter exactly as a Step's do, by the rules of this section and the Service's own *environment* entries, among the
-   Environments of the Service's own document and of the Environment Templates attached before it (see
-   [How Jobs Are Run](How-Jobs-Are-Run#services)). For a Service of an Environment Template, the Environments of a later
-   document are not among them: the rules that say every Session of the Job enters an Environment, such as *activation*
-   `ALWAYS`, and the rules that decide which Environments apply to a Step, such as
+   rule 3), and a Service gains an edge to each listed Service in the dependency graph
+   ([&lt;StepDependency&gt;](#32-stepdependency) constraint 12), so it starts only once the listed Service is READY. A
+   Service's Sessions choose the Environments they enter exactly as a Step's do, by the rules of this section and the
+   Service's own *environment* entries, among the Environments of the Service's own document and of the Environment
+   Templates attached before it (see [How Jobs Are Run](How-Jobs-Are-Run#services)). For a Service of an Environment
+   Template, the Environments of a later document are not among them: the rules that say every Session of the Job enters
+   an Environment, such as *activation* `ALWAYS`, and the rules that decide which Environments apply to a Step, such as
    [&lt;StepDependency&gt;](#32-stepdependency) constraint 7 and [§7.4.1](#741-job-creation-with-env_params) step 4,
    cover only these Environments for the Service, and its Sessions not entering a later document's Environment is not an
    error. There is no exception for an Environment that lists the Service: a Service whose Sessions would enter such an
@@ -3728,9 +3730,10 @@ of the `services` list carries no meaning:
 2. When Service `Y` depends on Service `X`, every Step in `Y`'s scope is in `X`'s scope. `Y` depends on `X` when it lists
    `X`, and when `Y`'s Sessions enter a Job Environment that lists `X` (see [&lt;Environment&gt;](#4-environment) item
    8). This applies transitively: a Step is in `X`'s scope when it depends on `X` through any chain of Services.
-3. When a `jobEnvironments` entry lists Service `X` in its `dependencies`, every Step whose Sessions enter that
-   Environment, as [&lt;Environment&gt;](#4-environment) and the Steps' *environment* entries decide for each Step, is
-   in `X`'s scope. A Step Environment has no `dependencies` of its own; it follows its Step's.
+3. When a Job Environment, including an attached Environment ([§1.2.2](#122-services-from-environment-templates) item
+   1), lists Service `X` in its `dependencies`, every Step whose Sessions enter that Environment, as
+   [&lt;Environment&gt;](#4-environment) and the Steps' *environment* entries decide for each Step, is in `X`'s scope. A
+   Step Environment has no `dependencies` of its own; it follows its Step's.
 4. A Service in whose scope no Step falls is unused, and the template must be rejected, naming the Service: at template
    validation, or when the Job is created if the scope is determined only then. A Service listed only by Services that
    are themselves unused is unused.
