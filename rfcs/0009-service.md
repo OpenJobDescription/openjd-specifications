@@ -716,13 +716,13 @@ A Step, a Service, a Job Environment, or an Environment Template's `environment`
   when the Service is READY, and lets a Service list a Step, satisfied when the Step completes. It says how the key
   combines with RFC 0010's `step` and `environment` forms, which an `ENV_PARAMS` document may use. It adds `service` to
   the keys of which constraint 1 allows exactly one per entry, and gives constraints 10–12: what each key may name, no
-  two entries naming one Step or one Service, and, in constraint 12, the one acyclic graph over a Job Template's Steps
-  and Services. That graph has an edge from each entity to each Step and Service entry it lists, and from each Step and
-  Service whose Sessions enter a Job Environment, or an attached Environment, to each Service that Environment lists,
-  with no exception. Constraint 12 also says at which stage a cycle is reported. The paragraph before constraint 10 says
-  that every `ENV_PARAMS` rule that speaks of a Step's entries, effective values, set of Environments, or Sessions
-  applies in the same way to a Service, for example §3 item 4, §3.2.1, §3.2.2, §4 items 3–7 and the bullets after §4's
-  item list, §4.5, §7.4, and §7.4.1.
+  two entries naming one Step or one Service, and, in constraint 12, the one acyclic graph over the Steps and Services
+  of a Job Template and, in the combined Job, of the attached documents. That graph has an edge from each entity to each
+  Step and Service entry it lists, and from each Step and Service whose Sessions enter a Job Environment, or an attached
+  Environment, to each Service that Environment lists, with no exception. Constraint 12 also says at which stage a cycle
+  is reported. The paragraph before constraint 10 says that every `ENV_PARAMS` rule that speaks of a Step's entries,
+  effective values, set of Environments, or Sessions applies in the same way to a Service, for example §3 item 4,
+  §3.2.1, §3.2.2, §4 items 3–7 and the bullets after §4's item list, §4.5, §7.4, and §7.4.1.
 * [§3](../wiki/2023-09-Template-Schemas.md#3-steptemplate) item 4 says that a Step's `dependencies` may name Services,
   and the paragraph after the item list that a Step need not repeat a Step dependency that a Service it lists already
   carries. *stepEnvironments* constraint 3 points to the rule that a Step Environment has no `dependencies` of its own.
@@ -863,10 +863,10 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
   probes in flight when `onRun` exits. The Basic Example [Execution order](#execution-order) shows the order.
 * [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) defines instance failures and
   start failures and the scheduler's steps after one: canceling or keeping running Tasks, relaunching under the restart
-  policy, FAILED, relocation, host loss, `RERUN` and Step dependencies, and the Services that list a relaunched one. It
-  ends with advice for authors of stateful Services (see [`onRun` exiting is always a
-  failure](#onrun-exiting-is-always-a-failure) and [Start failures consume a
-  restart](#start-failures-consume-a-restart)).
+  policy, FAILED, relocation, host loss, `RERUN` and Step dependencies, and the Services that depend on a relaunched
+  one. It ends with advice for authors of stateful Services (see
+  [`onRun` exiting is always a failure](#onrun-exiting-is-always-a-failure) and
+  [Start failures consume a restart](#start-failures-consume-a-restart)).
 * [Services from Environment Templates](../wiki/How-Jobs-Are-Run.md#services-from-environment-templates) describes
   queue-supplied Services and their client Environments, as in the [queue-supplied
   cache](#a-queue-supplied-cache-with-client-configuration) example.
@@ -1158,9 +1158,9 @@ These parts of the proposal changed while the prototype was developed alongside 
 6. **Smaller rules the prototype made explicit.** `openjd_fail` from `onRun` is itself an instance failure; every
    `Wrapped*` group is in scope in a hook's `timeout` and `cancelation`; a Step's Environments are exited before a
    Service whose scope ends with the Step is stopped; a Service's embedded files stay in place until its Session ends;
-   the `STDOUT` heartbeat deadline is re-armed by each line; the Services that list a Service that begins a new Service
-   Session are stopped and restarted in dependency order; `repr_sh` accepts `int` and `list[int]`; and RFC 0010's rules
-   for empty, discarded, and one-expression host requirements apply to a Service's own `hostRequirements`.
+   the `STDOUT` heartbeat deadline is re-armed by each line; the Services that depend on a Service that begins a new
+   Service Session are stopped and restarted in dependency order; `repr_sh` accepts `int` and `list[int]`; and RFC
+   0010's rules for empty, discarded, and one-expression host requirements apply to a Service's own `hostRequirements`.
 
 These were hard to implement or are left open:
 
