@@ -364,9 +364,10 @@ This RFC is additive and gated by the `ENV_PARAMS` extension name declared under
   values are equal.
 - Adding `ENV_PARAMS` to a document changes how the *minLength* and *maxLength* of its existing RANGE_EXPR Job
   Parameters are checked: both the value as written and its canonical form must satisfy them
-  ([§2.10](../wiki/2023-09-Template-Schemas.md#210-jobrangeexprparameterdefinition-extension-expr)). So a value that a
-  Job Template accepted before can be rejected after (see [Lengths of a RANGE_EXPR
-  value](#lengths-of-a-range_expr-value)).
+  ([§2.10](../wiki/2023-09-Template-Schemas.md#210-jobrangeexprparameterdefinition-extension-expr)). The rule applies
+  only to a document that lists `ENV_PARAMS`, including where definitions are merged, so a document that does not list
+  it keeps today's checks. A value that a Job Template accepted before can be rejected after (see [Lengths of a
+  RANGE_EXPR value](#lengths-of-a-range_expr-value)).
 - Adding `ENV_PARAMS` to a document makes template validation check the literal default of each of its PATH Job
   Parameters, and each element of a LIST[PATH] one, against the default rules of
   [§2.2](../wiki/2023-09-Template-Schemas.md#22-jobpathparameterdefinition), with both POSIX and Windows path rules. So a

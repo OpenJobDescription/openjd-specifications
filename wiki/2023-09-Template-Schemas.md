@@ -603,11 +603,13 @@ In a document that lists the `ENV_PARAMS` extension, *minLength* and *maxLength*
 both must satisfy them. The strings are the value as written (the string submitted for the parameter, or the
 `default`), and its [canonical form](#34111-intrangeexpr). So with `maxLength: 3`, the value `1,2,3` is rejected
 although its canonical form `1-3` fits. With `minLength: 4`, the value `1-3:2` is rejected because its canonical form
-`1,3` is too short. In any other document, they are checked against the value as written. When a Job Parameter's
-definitions in several templates are merged ([§1.2.1](#121-merging-environment-template-parameter-definitions)), each
-definition's *minLength* and *maxLength* are checked under the rule of the document that contains it. So adding
-`ENV_PARAMS` to a document changes how the *minLength* and *maxLength* of that document's existing RANGE_EXPR Job
-Parameters are checked, and a value that the document accepted before can be rejected after.
+`1,3` is too short. This rule applies only to a document that lists `ENV_PARAMS`, so templates that do not list it
+keep their meaning. When a Job Parameter's definitions in several templates are merged
+([§1.2.1](#121-merging-environment-template-parameter-definitions)), it applies to the *minLength* and *maxLength* of
+each definition whose document lists `ENV_PARAMS`, and not to those of a definition in a Job Template or Environment
+Template that does not list it. So adding `ENV_PARAMS` to a document changes how the *minLength* and
+*maxLength* of that document's existing RANGE_EXPR Job Parameters are checked, and a value that the document accepted
+before can be rejected after.
 
 The value of a Job Parameter of this type is referenced in format strings as:
 
