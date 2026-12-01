@@ -845,7 +845,8 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
 * [Services](../wiki/How-Jobs-Are-Run.md#services) explains what a Service and its Service Session are, how a Service
   Session enters Environments, that an Environment's `onEnter` also runs once per Service Session, that a Service
   Session receives path mapping rules for the service host, and that placement is up to the scheduler, provided that
-  `connectAddress` and `port` reach the service process from every host in the scope.
+  `connectAddress` and `port` reach the service process from every host in the scope and from the host of every Service
+  that depends on it.
 * [Service lifecycle](../wiki/How-Jobs-Are-Run.md#service-lifecycle) defines the four states and the constraints a
   scheduler must satisfy: ports and addresses fixed before any action runs, ordering against `dependencies`, Tasks held
   until their Services are READY, stop order, one Session and one `onRun` at a time, when a Service Session ends and
@@ -1283,8 +1284,9 @@ could return as future work if a per-Service *external* wrapper is ever needed.
   them, for which hosts must be available before any launches, allocated all-or-nothing); a gang
   failure policy (cancel the sibling Tasks when one fails, and retry as a group); and a way to
   require network connectivity between the Tasks' hosts, since ranks talk peer-to-peer once they
-  have found each other and this RFC guarantees reachability only from a Task's host to a Service
-  host. That primitive is useful independently of Services, so it is not part of this RFC.
+  have found each other and this RFC guarantees reachability only to a Service host, from the
+  host of a Task or of another Service that depends on it. That primitive is useful independently
+  of Services, so it is not part of this RFC.
 * **Replicated Services.** A `replicas:` count producing `Service.<name>.<port>.connectAddresses`
   as a `list[string]`, for a pool of identical daemons serving a single driver (a distributed
   cache, for example). Deferred until the single-instance model has been exercised; the
