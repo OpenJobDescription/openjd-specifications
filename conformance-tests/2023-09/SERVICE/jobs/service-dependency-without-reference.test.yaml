@@ -1,12 +1,12 @@
-# Template Schemas §9.1 rule 1 / How Jobs Are Run constraints 3 and 6: a Step
-# that lists `service: Sidecar` in its `dependencies` without referencing
-# Service.Sidecar.* is in the Sidecar's scope. The Sidecar is READY before the
-# Step's Task runs, and is stopped, with onExit run, once the Task completes;
-# the dependency alone, not a format-string reference, is what puts the Step
-# in scope. The Service's onRun records its presence in a file in the host's
-# temp directory keyed by Job.Name (assuming the Service Session and the Task
-# Session share a host, as the reference runner's do), and its onExit removes
-# it; the Task checks the file exists and leaves it for onExit.
+# Template Schemas §9.1 rule 1 / How Jobs Are Run Service lifecycle constraints
+# 3 and 6: a Step that lists `service: Sidecar` in its `dependencies` without
+# referencing Service.Sidecar.* is in the Sidecar's scope. The Sidecar is READY
+# before the Step's Task runs, and is stopped, with onExit run, once the Task
+# completes; the dependency alone, not a format-string reference, is what puts
+# the Step in scope. The Service's onRun records its presence in a file in the
+# host's temp directory keyed by Job.Name (assuming the Service Session and the
+# Task Session share a host, as the reference runner's do), and its onExit
+# removes it; the Task checks the file exists and leaves it for onExit.
 template:
   specificationVersion: jobtemplate-2023-09
   extensions: [SERVICE, ENV_PARAMS, EXPR]
