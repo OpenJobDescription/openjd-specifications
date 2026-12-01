@@ -743,27 +743,25 @@ SERVICE/
   stopped first, so its `onExit` can still reach the upstream Service
   (`service-stop-order-dependent-service-stopped-first`).
 - **Scope from dependencies** (§9.1; How Jobs Are Run Service lifecycle
-  constraints 3, 4, 6, and 7): a Service
-  that one Step lists is stopped, and its `onExit` run, once that Step
-  completes, while a dependent Step outside the scope runs without the
-  Service and is not ordered after its `onExit`
-  (`service-scope-stopped-before-dependent-step`); two Services each listed
-  by one Step are each scoped to their Step (`service-scope-one-step-each`);
-  a Service listed by two of three Steps persists across them, holding state
+  constraints 3, 4, 6, and 7): a Service that one Step lists is stopped, and its
+  `onExit` run, once that Step completes, while a dependent Step outside the
+  scope runs without the Service and is not ordered after its `onExit`
+  (`service-scope-stopped-before-dependent-step`); two Services each listed by
+  one Step are each scoped to their Step (`service-scope-one-step-each`); a
+  Service listed by two of three Steps persists across them, holding state
   written by one for the other to read, and is stopped before the third Step,
   which does not list it, runs
-  (`service-scope-two-of-three-steps-state-persists`); a Service listed only
-  by a Job Environment's `dependencies` is up for every Step through that
+  (`service-scope-two-of-three-steps-state-persists`); a Service listed only by
+  a Job Environment's `dependencies` is up for every Step through that
   dependency alone, with the Tasks reading the variables the Environment set,
   and outlives them all (`service-scope-via-job-environment-dependency`); a
-  Service listed
-  only by another Service has that Service's scope, is READY before it
-  starts, and is stopped after it
+  Service listed only by another Service has that Service's scope, is READY
+  before it starts, and is stopped after it
   (`service-scope-transitive-via-dependent-service`); a Step that lists a
   Service it never references is in its scope, so the Service is READY before
   the Task and stopped after it (`service-dependency-without-reference`); a
-  Service that no Step, Service, or Job Environment lists is rejected before
-  the Job is created (`service-scope-unused-service`).
+  Service that no Step, Service, or Job Environment lists is rejected before the
+  Job is created (`service-scope-unused-service`).
 - **Service `dependencies`** (§9 item 4; How Jobs Are Run Service lifecycle
   constraint 2): a Service that depends on a Step is not started until the Step
   has completed, and then serves the Step's output to the Step that depends on
