@@ -634,8 +634,8 @@ This RFC is additive and gated by the `SERVICE` extension name declared under RF
   default, `BY_DEFAULT`, for each Service to decline. Each of these lists `ENV_PARAMS`: the hooks need `SERVICE`, which
   requires it, and `activation` is part of it. So a wrapper that must still be entered by every Session that may enter
   it also sets `activation: ALWAYS`.
-- `attr.worker.preemptible` is a new standard attribute name that any Step may require, with or without the extension
-  (see [`attr.worker.preemptible`](#attrworkerpreemptible)).
+- `attr.worker.preemptible` is a new standard attribute name that any *hostRequirements* may require, with or without
+  the extension (see [`attr.worker.preemptible`](#attrworkerpreemptible)).
 
 ### Declaring a Service
 
@@ -720,7 +720,8 @@ A Step, a Service, a Job Environment, or an Environment Template's `environment`
   Service whose Sessions enter a Job Environment to each Service that Environment lists, with no exception. Constraint
   12 also says at which stage a cycle is reported. The paragraph before constraint 10 says that every `ENV_PARAMS` rule
   that speaks of a Step's entries, effective values, set of Environments, or Sessions applies in the same way to a
-  Service, for example §3.2.1, §3.2.2, §4 items 3–7 and the bullets after §4's item list, §4.5, §7.4, and §7.4.1.
+  Service, for example §3 item 4, §3.2.1, §3.2.2, §4 items 3–7 and the bullets after §4's item list, §4.5, §7.4, and
+  §7.4.1.
 * [§3](../wiki/2023-09-Template-Schemas.md#3-steptemplate) item 4 says that a Step's `dependencies` may name Services,
   and the paragraph after the item list that a Step need not repeat a Step dependency that a Service it lists already
   carries. *stepEnvironments* constraint 3 points to the rule that a Step Environment has no `dependencies` of its own.
@@ -879,10 +880,10 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
 ### `attr.worker.preemptible`
 
 [§3.3.2.1](../wiki/2023-09-Template-Schemas.md#3321-attributecapabilityname) adds the standard attribute
-`attr.worker.preemptible`, `true` or `false`. It is not gated by any extension: any Step may require it, and Workers
-should advertise it. A host that does not advertise it does not match `anyOf: ["false"]`. This RFC introduces it
-because a long-lived Service is the first entity in the specification whose correctness depends on not being preempted
-mid-scope, and How Jobs Are Run advises authors of stateful Services to require it.
+`attr.worker.preemptible`, `true` or `false`. It is not gated by any extension: any *hostRequirements* may require it,
+and Workers should advertise it. A host that does not advertise it does not match `anyOf: ["false"]`. This RFC
+introduces it because a long-lived Service is the first entity in the specification whose correctness depends on not
+being preempted mid-scope, and How Jobs Are Run advises authors of stateful Services to require it.
 
 ### Validation
 
