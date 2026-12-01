@@ -836,7 +836,11 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
   `int` and of a `list[int]`, so that a port number or `WrappedService.Ports` can be passed to a shell command without a
   `string()` conversion. Their results are exact: an `int`'s decimal form, or a `list[int]`'s decimal forms joined by
   single spaces, because a decimal integer needs no quoting for a shell to read it back as one word. These functions
-  and signatures are available only in a document that lists `SERVICE`.
+  and signatures are available only in a document that lists `SERVICE`. [Path
+  Format](../wiki/2026-02-Expression-Language.md#path-format) adds that a Service's actions, *variables*, embedded
+  files, and `<ServiceScript>` `let` bindings are host-context expressions with the service host's path format, so a
+  `path()` of a literal in them, and a path a `<Service>` `let` binding computes when one of them uses it, are
+  `unresolved[path]` until the service host is known.
 
 ### Running a Service
 

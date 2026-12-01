@@ -591,6 +591,13 @@ using the other format runs. For the same reason, a `path` value computed in TEM
 `unresolved[path]` when a host-context expression uses it before the host is known. See
 [Progressive Expression Evaluation](#progressive-expression-evaluation).
 
+With the `SERVICE` extension, a Service's actions, *variables*, embedded files, and
+`<ServiceScript>` `let` bindings are host-context expressions too, evaluated at service
+execution on the service host with that host's path format (see [Template Processing
+Stages](2023-09-Template-Schemas#74-template-processing-stages)), so the rule above applies to
+them until the service host is known, and a `path` that a `<Service>` `let` binding computes in
+TEMPLATE scope is `unresolved[path]` when one of them uses it.
+
 The `path_format` setting only affects filesystem paths. URI paths (those with a `scheme://`
 prefix) always use URI-aware parsing with forward-slash separators and no normalization,
 regardless of the `path_format` setting. See the [path type description](#121-types) for
