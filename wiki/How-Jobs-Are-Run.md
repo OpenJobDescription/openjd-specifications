@@ -376,9 +376,9 @@ for themselves. A disabled entry can also decline a `BY_DEFAULT` **Environment**
 earlier that the **Service** does not need; declining an `ALWAYS` one is an error. An entry whose name matches no
 **Environment** of its own document or an earlier attachment has no effect. Nor does one for the **Environment** of an
 earlier Environment Template that does not list ENV_PARAMS, and unlike one for an `ALWAYS` **Environment** it is not
-an error: such an **Environment**, written without ENV_PARAMS, cannot be left out, and every **Session** of the
-**Service** enters it (see [Environment Parameters](#environment-parameters) and [Template Schemas
-§1.2](2023-09-Template-Schemas#12-environment-template) item 6 constraint 5).
+an error, since the **Service**'s author cannot tell whether an attached Environment Template lists ENV_PARAMS. Every
+**Session** of the **Service** enters such an **Environment** (see [Environment Parameters](#environment-parameters)
+and [Template Schemas §1.2](2023-09-Template-Schemas#12-environment-template) item 6 constraint 5).
 A Job Template that reads the endpoint itself declares the **Service** and the ports it uses in `externalServices` (see
 [Section 9.8](2023-09-Template-Schemas#98-servicerequirement)) and lists it in `dependencies` as it would an inline
 **Service**; at submission the scheduler matches each requirement to exactly one attached **Service** of that name
