@@ -9,7 +9,7 @@
 # Both client Environments are ON_REQUEST and requested by the Step. Were
 # they BY_DEFAULT with no decline, each Cache's Sessions would enter its own
 # document's client Environment, which lists it, a cycle (`<StepDependency>`
-# constraint 3). The second Cache's would also enter the first document's,
+# constraint 12). The second Cache's would also enter the first document's,
 # an acyclic edge to the first Cache.
 template:
   specificationVersion: jobtemplate-2023-09
