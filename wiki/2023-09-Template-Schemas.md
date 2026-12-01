@@ -272,13 +272,14 @@ When a submission combines a Job Template with one or more Environment Templates
    also lists `ENV_PARAMS`, so its wrapper defaults to `BY_DEFAULT` too. Only a wrapper that defines the hooks and sets
    `activation: ALWAYS` is entered by every Session that may enter it, that is every Task Session and the Sessions of
    every Service of its own or a later document, since an `ON_REQUEST` or `BY_DEFAULT` one may also be left out of a
-   Step's Sessions. No Service can decline an `ALWAYS` wrapper, for which a disabled entry is an error, nor an
-   Environment without `ENV_PARAMS` active ([&lt;Environment&gt;](#4-environment) *activation*), which for an
-   Environment Template's Service includes the Environment of an earlier Environment Template that does not list
-   `ENV_PARAMS` ([§1.2](#12-environment-template) item 6 constraint 5), and for which a disabled entry has no effect
-   ([&lt;StepDependency&gt;](#32-stepdependency) *enableIf*). Either way the Service's Sessions enter the wrapper and
-   the submission is rejected. A wrapping Environment in a Step's `stepEnvironments` is never entered by a Service
-   Session and is not subject to this check.
+   Step's Sessions. A Service cannot avoid a wrapper that lacks the hooks by declining it when the wrapper is `ALWAYS`,
+   for which a disabled entry is an error, or when it is an Environment without `ENV_PARAMS` active
+   ([&lt;Environment&gt;](#4-environment) *activation*), for which a disabled entry has no effect
+   ([&lt;StepDependency&gt;](#32-stepdependency) *enableIf*), so the Service's Sessions still enter it. For an
+   Environment Template's Service the latter includes the Environment of an earlier Environment Template that does not
+   list `ENV_PARAMS` ([§1.2](#12-environment-template) item 6 constraint 5). Either way the submission is rejected. A
+   wrapping Environment in a Step's `stepEnvironments` is never entered by a Service Session and is not subject to this
+   check.
 
 Items 2 and 4, the `ENV_PARAMS` checks that need the attached Environments (made at the steps of
 [§7.4.1](#741-job-creation-with-env_params) and applied to Services as to Steps), the cycles of
@@ -1144,10 +1145,11 @@ A string subject to the following constraints:
 This entity is used by the template author to specify a Step in the same Job that a Step depends upon. With the
 `ENV_PARAMS` extension, it may instead specify an Environment that the Step requests, with values that the Step supplies
 for the Environment's parameters. With the `SERVICE` extension, it may also specify a Step that a Service depends upon,
-or a Service that a Step, a Service, a Job Environment, or an Environment Template's *environment* depends upon, and an
-Environment that a Service requests. It appears in the *dependencies* of a [&lt;StepTemplate&gt;](#3-steptemplate) and,
-with the `SERVICE` extension, of a [&lt;Service&gt;](#9-service-extension-service) and of an
-[&lt;Environment&gt;](#4-environment) other than a Step Environment.
+or a Service that a Step, a Service, a Job Environment, or an Environment Template's *environment* depends upon or an
+Environment that a Service requests, declines, or supplies values to. It appears in the *dependencies* of a
+[&lt;StepTemplate&gt;](#3-steptemplate) and, with the `SERVICE` extension, of a
+[&lt;Service&gt;](#9-service-extension-service) and of an [&lt;Environment&gt;](#4-environment) other than a Step
+Environment.
 
 A `<StepDependency>` is one of the objects:
 
@@ -1319,8 +1321,8 @@ Environments, and the Service is held to the same rules. Which Environments a Se
 [&lt;Service&gt;](#9-service-extension-service) item 4, and the entries a Service of an Environment Template may have in
 [Environment Template](#12-environment-template) item 6 constraint 5. Wherever the `ENV_PARAMS` rules speak of a Step's
 entries, effective values, set of Environments, or Sessions, as [§3.2.1](#321-resolving-external-environments),
-[§3.2.2](#322-effective-environment-parameter-values), [&lt;Environment&gt;](#4-environment) item 3 and its bullets on
-what is known before the Job is created, [§4.5](#45-environmentparameterdefinition-extension-env_params),
+[§3.2.2](#322-effective-environment-parameter-values), [&lt;Environment&gt;](#4-environment) items 3–7 and its bullets
+on what is known before the Job is created, [§4.5](#45-environmentparameterdefinition-extension-env_params),
 [§7.4](#74-template-processing-stages), and [§7.4.1](#741-job-creation-with-env_params) do, they apply in the same way
 to a Service and its Sessions, over the Environments that [&lt;Environment&gt;](#4-environment) item 8 makes available
 to it. With the `SERVICE` extension, these constraints also apply:
