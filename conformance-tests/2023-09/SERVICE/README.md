@@ -260,29 +260,28 @@ values. The rule has no exceptions.
   document that does not declare `SERVICE`, is rejected; and a Service's
   combined host requirements, its own with those of the Environments its
   Session enters, must not conflict.
-- **Lifecycle** (*How Jobs Are Run* § Services): READY before any Task of a
-  Step in the scope, a Service READY before any Service that depends on it
-  starts its Session and stopped after that Service is stopped, a Service
-  that depends on Steps started only after they complete, a Service's Session
-  spans exactly the Steps in its scope and ends when the last of them
-  completes, a Service that lists another is stopped and started again in a
-  new Service Session when that Service begins a new Service Session, Service
-  Sessions
-  enter the Job Environments a Task Session would (by RFC 0010's rules, with
-  the Service's own `environment:` requests, declines, and values), among
-  those of the Service's own document and earlier attachments, and a
-  Service whose Session enters an Environment that lists another Service
-  starts after it, `onEnter` once
-  per Session, `openjd_env` and `openjd_redacted_env` from `onEnter` reach
-  `onRun`, `onHealthCheck`, and `onExit` (the latter setting the variable
-  only with `REDACTED_ENV_VARS`, masked in the log regardless),
-  `openjd_service_ready` honored only from `onRun`, `completedTasks: RERUN` vs
-  `KEEP` on an instance failure, a ready timeout is an instance failure that
-  cancels an in-flight `onHealthCheck`, the health check keeps probing after
-  READY and `failureThreshold` consecutive failures (a `COMMAND` exiting
-  non-zero, a `TCP_CONNECT` refused, a `STDOUT` heartbeat missed) make the
-  instance UNHEALTHY, which is an instance failure taking the ordinary restart
-  decision, while fewer failures change nothing and a `STDOUT` check without
+- **Lifecycle** (*How Jobs Are Run* § Services): READY before any Task of a Step
+  in the scope, a Service READY before any Service that depends on it starts its
+  Session and stopped after that Service is stopped, a Service that depends on
+  Steps started only after they complete, a Service's Session spans exactly the
+  Steps in its scope and ends when the last of them completes, a Service that
+  depends on another (by listing it or by entering an Environment that lists it)
+  is stopped and started again in a new Service Session when that Service begins
+  a new Service Session, Service Sessions enter the Job Environments a Task
+  Session would (by RFC 0010's rules, with the Service's own `environment:`
+  requests, declines, and values), among those of the Service's own document and
+  earlier attachments, and a Service whose Session enters an Environment that
+  lists another Service starts after it, `onEnter` once per Session,
+  `openjd_env` and `openjd_redacted_env` from `onEnter` reach `onRun`,
+  `onHealthCheck`, and `onExit` (the latter setting the variable only with
+  `REDACTED_ENV_VARS`, masked in the log regardless), `openjd_service_ready`
+  honored only from `onRun`, `completedTasks: RERUN` vs `KEEP` on an instance
+  failure, a ready timeout is an instance failure that cancels an in-flight
+  `onHealthCheck`, the health check keeps probing after READY and
+  `failureThreshold` consecutive failures (a `COMMAND` exiting non-zero, a
+  `TCP_CONNECT` refused, a `STDOUT` heartbeat missed) make the instance
+  UNHEALTHY, which is an instance failure taking the ordinary restart decision,
+  while fewer failures change nothing and a `STDOUT` check without
   `healthIntervalSeconds` expects no heartbeat, a start failure consumes a
   restart and relaunches in a new Service Session, `maxRestarts` exhaustion
   fails the scope whether before or after the first Task, a FAILED or
@@ -896,29 +895,29 @@ SERVICE/
   Task without counting a failure, relaunches `onRun`, and reruns completed
   Tasks against the new instance; `KEEP` lets the running Task finish and keeps
   completed results, gating only not-yet-started Tasks on the new instance
-  (`service-rerun-relaunch`, `service-keep-relaunch`). Exhausting
-  `maxRestarts` makes the Service FAILED and fails its scope, whether before
-  any Task runs (`service-max-restarts-exhausted*`) or after some Tasks have
-  completed, in which case the remaining Tasks never start and `onExit` runs
+  (`service-rerun-relaunch`, `service-keep-relaunch`). Exhausting `maxRestarts`
+  makes the Service FAILED and fails its scope, whether before any Task runs
+  (`service-max-restarts-exhausted*`) or after some Tasks have completed, in
+  which case the remaining Tasks never start and `onExit` runs
   (`service-keep-max-restarts-exhausted-mid-scope`). A ready timeout is an
-  instance failure: the in-flight `onHealthCheck` is canceled, no Task runs,
-  and `onExit` runs (`service-readiness-timeout-fails-scope`). An `openjd_fail`
+  instance failure: the in-flight `onHealthCheck` is canceled, no Task runs, and
+  `onExit` runs (`service-readiness-timeout-fails-scope`). An `openjd_fail`
   message from `onRun` is an instance failure in itself: the runtime cancels
   `onRun` — the instance never gets to print past it — and relaunches with the
   message as the reason (`service-on-run-openjd-fail-cancels-and-relaunches`);
   from `onEnter` the message fails the action whatever its exit status, a start
   failure that with `maxRestarts` 0 fails the scope while `onExit` still runs
-  (`service-on-enter-openjd-fail-exit-zero-is-start-failure`). A start failure
-  — the `onEnter` of an Environment only the Service requests exiting non-zero —
-  consumes a restart and the relaunch begins a new Service Session with a new working
-  directory, re-entering the Environments and re-running `onEnter`
-  (`service-start-failure-relaunches-in-new-session`). When an upstream
-  Service begins a new Service Session, every Service that lists it is stopped
-  and started again in a new Service Session once the upstream is READY;
-  whether a relaunch after an instance failure reuses the Session is the
-  scheduler's choice, so the fixture asserts that the dependent's `onEnter`
-  ran as many times as the upstream's and that the Task served after the
-  relaunch reached the upstream's new instance through the dependent
+  (`service-on-enter-openjd-fail-exit-zero-is-start-failure`). A start failure —
+  the `onEnter` of an Environment only the Service requests exiting non-zero —
+  consumes a restart and the relaunch begins a new Service Session with a new
+  working directory, re-entering the Environments and re-running `onEnter`
+  (`service-start-failure-relaunches-in-new-session`). When an upstream Service
+  begins a new Service Session, every Service that lists it, as in this fixture,
+  is stopped and started again in a new Service Session once the upstream is
+  READY; whether a relaunch after an instance failure reuses the Session is the
+  scheduler's choice, so the fixture asserts that the dependent's `onEnter` ran
+  as many times as the upstream's and that the Task served after the relaunch
+  reached the upstream's new instance through the dependent
   (`service-dependent-restarts-when-upstream-gets-new-session`).
 - **Health after READY** (§9.4, *How Jobs Are Run* Service failure and restart):
   the probe that proved readiness keeps running every `healthIntervalSeconds`,
