@@ -704,8 +704,8 @@ files.
 
 ### Depending on a Service
 
-RFC 0010 also adds numbered constraints to §3.2 and numbered items to the §4 item list. This RFC's §3.2 constraints and
-its §4 item, `dependencies`, are numbered after RFC 0010's: §3.2 constraints 10–12 and §4 item 8.
+RFC 0010 also adds numbered items and constraints to §3.2 and numbered items to the §4 item list. This RFC's are
+numbered after RFC 0010's: §3.2 item 4, `service`, §3.2 constraints 10–12, and §4 item 8, `dependencies`.
 
 A Step, a Service, or a Job Environment that uses a Service lists it in its `dependencies`, in the same list as the
 Steps it depends on (see [Dependencies are declared, and one list names both
@@ -730,8 +730,8 @@ kinds](#dependencies-are-declared-and-one-list-names-both-kinds)).
 * [§9.1](../wiki/2023-09-Template-Schemas.md#91-service-scope) defines a Service's scope from these lists, says when it
   is determined, and rejects an inline Service whose scope is empty and an `externalServices` entry that nothing in the
   Job Template lists. A scope is normally determined at template validation, and when the Job is created only where it
-  depends on which Environments a Step's Sessions enter and that is not known before then; an inline Service whose scope
-  is empty is rejected at the same stage. An external Service whose scope is empty is never started.
+  depends on which Environments a Step's or a Service's Sessions enter and that is not known before then; an inline
+  Service whose scope is empty is rejected at the same stage. An external Service whose scope is empty is never started.
 
 ### Services run inside Environments
 
@@ -769,13 +769,12 @@ rules for queue administrators.
 
 [§9](../wiki/2023-09-Template-Schemas.md#9-service-extension-service) item 5 combines a Service's `hostRequirements`
 with those of the Environments its Sessions enter, by RFC 0010's rules for a Step's combined host requirements
-([§3.3.3](../wiki/2023-09-Template-Schemas.md#333-combined-host-requirements)), and places the Service Session only on
-a host that satisfies them. Item 5 also says that RFC 0010's rules for empty, discarded, and one-expression host
-requirements apply to a Service's own `hostRequirements` as they do to a Step's, so that implementations read them the
-same way. [§3.3](../wiki/2023-09-Template-Schemas.md#33-hostrequirements) now describes requirements for a Service as
-well as a Step. It adds a Service to RFC 0010's exception to constraint 1, that at least one of *amounts* or
-*attributes* is given, and to the Steps and Environments whose requirements that resolve to nothing are discarded.
-Every document that lists `SERVICE` also lists `ENV_PARAMS`, so the exception always applies to a Service.
+([§3.3.3](../wiki/2023-09-Template-Schemas.md#333-combined-host-requirements)), and places the Service Session only on a
+host that satisfies them. For a Service's own `hostRequirements`, item 5 links §3.3, so that implementations read them
+as they read a Step's. [§3.3](../wiki/2023-09-Template-Schemas.md#33-hostrequirements) now describes requirements for a
+Service as well as a Step. It adds a Service to RFC 0010's exception to constraint 1, that at least one of *amounts* or
+*attributes* is given, and to the Steps and Environments whose requirements that resolve to nothing are discarded. Every
+document that lists `SERVICE` also lists `ENV_PARAMS`, so the exception always applies to a Service.
 
 ### Wrap hooks
 
