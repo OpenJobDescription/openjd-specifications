@@ -128,10 +128,11 @@ values. The rule has no exceptions.
   (`Layer: Beauty` is a valid Step name beside a Service dependency).
 - **Scope from dependencies** (§9.1): a Service listed by one Step, by two
   Steps, transitively through a Service that lists it, or by a Job Environment
-  (every Step) is valid, as is a Step that lists a Service it never references;
-  a Service that no Step, Service, or Job Environment lists is unused and
-  rejected, whether or not it has dependencies of its own; list order carries no
-  meaning, so a Service may depend on one listed after it.
+  (every Step whose Sessions enter it) is valid, as is a Step that lists a
+  Service it never references; a Service that no Step, Service, or Job
+  Environment lists is unused and rejected, whether or not it has dependencies
+  of its own; list order carries no meaning, so a Service may depend on one
+  listed after it.
 - **Reference without dependency** (§9 scope rules 2–5, §9.9 item 1): a
   Step script, a Step Environment, a Service, a Job Environment, or an
   Environment Template's Environment that references `Service.X.*` without

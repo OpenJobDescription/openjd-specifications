@@ -261,7 +261,8 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
    **Action** of its **Service Session** runs.
 2. No **Action** of a **Service Session** (including the `onEnter` of an **Environment** it enters) begins until every
    entry in the **Service**'s `dependencies` is satisfied: every listed Step has completed and every listed **Service**
-   is **READY**. **Services** neither of which depends on the other, directly or transitively, may start concurrently.
+   is **READY**, as is every **Service** that an **Environment** the **Service Session** enters lists. **Services**
+   neither of which depends on the other, directly or transitively, may start concurrently.
 3. No Task of a Step is scheduled until every **Service** whose scope includes that Step is **READY**. Once they are,
    Tasks are scheduled exactly as described above, with no change to how **Sessions** are formed.
 4. A **Service** is stopped before any **Service** it depends on; **Services** neither of which depends on the other
