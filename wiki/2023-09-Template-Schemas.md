@@ -246,7 +246,8 @@ When a submission combines a Job Template with one or more Environment Templates
 
 1. Every attached Service is part of the combined Job, and the attached Environments come first in the Job's Environment
    order, before the Job Template's own (see [Job Template](#11-job-template) *jobEnvironments*). The limit of 10
-   applies to each document's list; the scheduler bounds the total through how many Environment Templates it attaches.
+   Services applies to each document's *services* list; the scheduler bounds the total through how many Environment
+   Templates it attaches.
 2. Each entry of `externalServices` must match exactly one Service with the same `name` among the attached Environment
    Templates' *services*, and that Service must declare every port the requirement lists, with the same `protocol`. If
    no attached Service has the name, if two or more do, if the matched Service lacks a listed port, or if a port's
