@@ -1117,12 +1117,16 @@ Treating it as terminal while retrying an *onRun* crash would fail a Job for exa
 
 ## Prototype
 
-The prototype is commit `e856d80a`, the head of the `service-extension` branch of
-[mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed alongside this RFC and built
-on RFC 0010's `env-params-prototype` branch at commit `23ba98f`. With that base the prototype passes the ENV_PARAMS
-conformance tests of RFC 0010 at `74f8733`. It implements the extension in `openjd-model`, `openjd-expr`,
-`openjd-sessions`, and `openjd-cli`, where `openjd run` is a single-host scheduler for Services. Its `openjd check` and
-`openjd run` pass all 374 tests under `conformance-tests/2023-09/SERVICE` at this RFC's head.
+The prototype is commit `cbc0f6a2`, the head of the `service-extension` branch of
+[mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed alongside this RFC. It is
+built on the [`env-params-full`](https://github.com/mwiebe/openjd-rs/tree/env-params-full) branch of mwiebe/openjd-rs,
+which implements RFC 0010, at commit `b0e72a58`. It implements the extension in `openjd-model`, `openjd-expr`,
+`openjd-sessions`, and `openjd-cli`, where `openjd run` is a single-host scheduler for Services. At this RFC's head, on
+Linux, its `openjd check` and `openjd run` pass all 375 tests under `conformance-tests/2023-09/SERVICE` and 462 of the
+466 under `conformance-tests/2023-09/ENV_PARAMS` that run there (3 more run only on Windows). The four it fails test
+RFC 0010's rule that an enabled `environment:` entry must not supply *parameters* to an Environment that declares none,
+even with `required: false` ([§3.2](../wiki/2023-09-Template-Schemas.md#32-stepdependency) constraint 5), which its
+base predates. That rule applies to a Service's entries as to a Step's.
 
 These parts of the proposal changed while the prototype was developed alongside it:
 
