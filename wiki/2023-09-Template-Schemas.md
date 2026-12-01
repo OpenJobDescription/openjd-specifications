@@ -3624,7 +3624,8 @@ Where:
    values and *enableIf* of the Service's *dependencies* entries. See: [&lt;LetBindings&gt;](#36-letbindings).
 4. *dependencies* — The Steps and Services this Service depends on and the Environments it requests, declines, or
    supplies values to, each a [&lt;StepDependency&gt;](#32-stepdependency). The Service is started only once every
-   *dependsOn*, *step*, and *service* entry is satisfied and is stopped before any Service it lists (see
+   *dependsOn*, *step*, and *service* entry is satisfied and every Service listed by an Environment its Sessions enter
+   is READY ([&lt;Environment&gt;](#4-environment) item 8), and is stopped before any Service it depends on (see
    [How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle)). A Step dependency orders the Service after the Step and
    nothing more; the Step's output reaches the service host as it reaches any later Step, through a `PATH` Job Parameter
    or other shared storage the scheduler provides. An *environment* entry supplies an Environment's parameters for the
@@ -3892,8 +3893,8 @@ Where:
 
    A Task returned to the queue by `RERUN` has not failed: the requeue does not use one of the Task's own retries. A
    Task can therefore run again on top of its own retries: once for each restart of this Service, which this Service's
-   *maxRestarts* bounds, and once for each new Service Session that a Service it depends on forces on it, which that
-   Service's *maxRestarts* bounds.
+   *maxRestarts* bounds, and once for each new Service Session that a Service it depends on, directly or transitively,
+   forces on it, which that Service's *maxRestarts* bounds.
 
    If *maxRestarts* is greater than 0, *completedTasks* must be provided (for a *maxRestarts* given as a format string,
    checked when it is resolved at job creation). When *maxRestarts* is 0 it may be omitted, and then matters in two
