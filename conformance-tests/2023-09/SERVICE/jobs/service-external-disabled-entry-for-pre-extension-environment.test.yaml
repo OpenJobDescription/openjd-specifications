@@ -1,11 +1,13 @@
-# Section 1.2 item 6 constraint 5 (RFC 0009) / RFC 0010 "Environment
-# Templates without ENV_PARAMS are ALWAYS": the first attachment's
-# Environment Earlier comes from a document that does not list ENV_PARAMS,
-# so it behaves as ALWAYS. A later attachment's Service Cache has a disabled
-# entry for Earlier, with `required: true` (the default, written to show it
-# changes nothing for a disabled entry). As for a Step, the entry has no
-# effect and is not an error, unlike one for an Environment that is ALWAYS
-# by its own `activation`
+# Section 1.2 item 6 constraint 5 (RFC 0009) / RFC 0010 "Environment Templates
+# without ENV_PARAMS are ALWAYS": the first attachment's Environment Earlier
+# comes from a document that does not list ENV_PARAMS. The Job Template does
+# not list ENV_PARAMS either, but for Cache's entries Cache's own document
+# stands in for the Job Template, so Earlier is an Environment without
+# ENV_PARAMS active and behaves as ALWAYS. A later attachment's Service Cache
+# has a disabled entry for Earlier, with `required: true` (the default, written
+# to show it changes nothing for a disabled entry). The entry has no effect and
+# is not an error, unlike one for an Environment that is ALWAYS by its own
+# `activation`
 # (service-external-declines-earlier-attachment-always-environment.invalid).
 # Cache's Session still enters Earlier.
 template:

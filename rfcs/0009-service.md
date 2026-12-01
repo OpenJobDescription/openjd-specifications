@@ -757,13 +757,13 @@ An Environment Template has no Steps, and its author writes its Environment dire
 [§1.2](../wiki/2023-09-Template-Schemas.md#12-environment-template) item 6 constraint 5 allows its Services only
 disabled `environment:` entries, each with a literal `enableIf: false` and no *parameters*. A disabled entry declines
 the document's own `BY_DEFAULT` Environment, which would otherwise be a cycle when it lists the Service, or an earlier
-attachment's `BY_DEFAULT` Environment that the Service does not need. Its name resolves by RFC 0010's rules for a
-Step's entry, with the Service's own document in place of the Job Template and the earlier attachments in place of the
-attached ones. Declining an `ALWAYS` Environment is an error, and an entry for an Environment from a document that does
-not list `ENV_PARAMS` has no effect, as RFC 0010 gives for a Step. Requesting an earlier attachment's Environment, or
-supplying values to it, is not provided for: a request would make the Service depend on another document's Environment
-being attached, and values would depend on its parameter definitions, while a decline depends only on the
-Environment's name and `activation`. The [Services from Environment
+attachment's `BY_DEFAULT` Environment that the Service does not need. Its name resolves by RFC 0010's rules for a Step's
+entry, with the Service's own document in place of the Job Template and the earlier attachments in place of the attached
+ones. Declining an `ALWAYS` Environment is an error, and an entry for an Environment from a document that does not list
+`ENV_PARAMS` has no effect, as RFC 0010 gives for a Step, whatever the Job Template lists. Requesting an earlier
+attachment's Environment, or supplying values to it, is not provided for: a request would make the Service depend on
+another document's Environment being attached, and values would depend on its parameter definitions, while a decline
+depends only on the Environment's name and `activation`. The [Services from Environment
 Templates](../wiki/How-Jobs-Are-Run.md#services-from-environment-templates) section of How Jobs Are Run explains these
 rules for queue administrators.
 
