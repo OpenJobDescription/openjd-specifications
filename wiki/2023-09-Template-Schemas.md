@@ -182,11 +182,11 @@ services: [ <Service>, ... ] # @optional @extension SERVICE
          error. For these entries the Service's own document, which lists `ENV_PARAMS`, stands in for the Job Template
          in the definition of an Environment without `ENV_PARAMS` active ([&lt;Environment&gt;](#4-environment)
          *activation*), so the Environment of an earlier Environment Template that does not list `ENV_PARAMS` is one,
-         whatever the Job Template lists: it behaves as `ALWAYS` with no *enableIf*, but a disabled entry for it has no
-         effect and is not an error, so the Service's Sessions still enter it. A later attachment's Environments and the
-         Job Template's are not among them, so an entry that names only one of those resolves to no Environment and has
-         no effect. An entry that names the document's own *environment* is checked at template validation, and any
-         other entry when the Job is created, from the combined Job. [&lt;StepDependency&gt;](#32-stepdependency)
+         whatever the Job Template lists, so a disabled entry for it has no effect and the Service's Sessions still
+         enter it ([&lt;StepDependency&gt;](#32-stepdependency) *enableIf*). A later attachment's Environments and the
+         Job Template's are not among them, so an entry that names only one of those resolves to no Environment (see
+         §3.2 *enableIf*). An entry that names the document's own *environment* is checked at template validation, and
+         any other entry when the Job is created, from the combined Job. [&lt;StepDependency&gt;](#32-stepdependency)
          constraint 7 applies to the Service as to a Step, and the Service supplies no values, so every parameter of an
          Environment that applies to it must have a `default`.
 
@@ -1140,11 +1140,12 @@ A string subject to the following constraints:
 ### 3.2. `<StepDependency>`
 
 This entity is used by the template author to specify a Step in the same Job that a Step depends upon. With the
-`ENV_PARAMS` extension, it may instead specify an Environment that the Step requests, with values that the Step
-supplies for the Environment's parameters. With the `SERVICE` extension, it may also specify a Step that a Service
-depends upon, or a Service that a Step, a Service, or a Job Environment depends upon. It appears in the *dependencies*
-of a [&lt;StepTemplate&gt;](#3-steptemplate), of a [&lt;Service&gt;](#9-service-extension-service), and of a Job
-[&lt;Environment&gt;](#4-environment).
+`ENV_PARAMS` extension, it may instead specify an Environment that the Step requests, with values that the Step supplies
+for the Environment's parameters. With the `SERVICE` extension, it may also specify a Step that a Service depends upon,
+or a Service that a Step, a Service, a Job Environment, or an Environment Template's *environment* depends upon. It
+appears in the *dependencies* of a [&lt;StepTemplate&gt;](#3-steptemplate), of a
+[&lt;Service&gt;](#9-service-extension-service), and of an [&lt;Environment&gt;](#4-environment) other than a Step
+Environment.
 
 A `<StepDependency>` is one of the objects:
 
@@ -3623,7 +3624,7 @@ Where:
    Constraints:
     1. Minimum number of elements: If provided, then this list must contain at least one element.
     2. Each entry satisfies [&lt;StepDependency&gt;](#32-stepdependency) constraints 1, 10, and 11, and each
-       *environment* entry the constraints that the paragraph before constraint 10 applies to it.
+       *environment* entry the rules for a Step's entries, as the paragraph before constraint 10 says.
     3. In the graph of [&lt;StepDependency&gt;](#32-stepdependency) constraint 12, a Service that lists a Step in its
        own scope, directly or through other Services, is a cycle; a Service that a Job Environment lists, directly or
        through other Services, has in its scope every Step whose Sessions enter that Environment, and so can list none
