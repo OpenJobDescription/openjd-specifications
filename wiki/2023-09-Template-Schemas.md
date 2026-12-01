@@ -94,8 +94,8 @@ Where:
       1. Minimum number of elements: If provided, then this list must contain at least one element.
       2. Maximum number of elements: The list must not contain more than 10 elements.
       3. No two Services in this list may have the same value for the `name` property.
-      4. The `dependencies` of the Job Template's Steps and Services form one graph, which must be acyclic (see
-         [&lt;StepDependency&gt;](#32-stepdependency)).
+      4. The `dependencies` of the Job Template's Steps, Services, and Job Environments form one graph, which must be
+         acyclic (see [&lt;StepDependency&gt;](#32-stepdependency) constraint 12).
       5. See *externalServices* constraint 4.
       6. Every Service in this list has a non-empty scope (see [Service scope](#91-service-scope)).
 9. *externalServices* — The external Services (see
@@ -272,12 +272,13 @@ When a submission combines a Job Template with one or more Environment Templates
    also lists `ENV_PARAMS`, so its wrapper defaults to `BY_DEFAULT` too. Only a wrapper that defines the hooks and sets
    `activation: ALWAYS` is entered by every Session that may enter it, that is every Task Session and the Sessions of
    every Service of its own or a later document, since an `ON_REQUEST` or `BY_DEFAULT` one may also be left out of a
-   Step's Sessions. No Service can decline an `ALWAYS` wrapper, nor an Environment without `ENV_PARAMS` active, which
-   for an Environment Template's Service includes the Environment of an earlier Environment Template that does not list
-   `ENV_PARAMS` ([§1.2](#12-environment-template) item 6 constraint 5): a disabled entry for it has no effect
-   ([&lt;StepDependency&gt;](#32-stepdependency) *enableIf*), so the Service's Sessions still enter it and the
-   submission is rejected. A wrapping Environment in a Step's `stepEnvironments` is never entered by a Service Session
-   and is not subject to this check.
+   Step's Sessions. No Service can decline an `ALWAYS` wrapper, for which a disabled entry is an error, nor an
+   Environment without `ENV_PARAMS` active ([&lt;Environment&gt;](#4-environment) *activation*), which for an
+   Environment Template's Service includes the Environment of an earlier Environment Template that does not list
+   `ENV_PARAMS` ([§1.2](#12-environment-template) item 6 constraint 5), and for which a disabled entry has no effect
+   ([&lt;StepDependency&gt;](#32-stepdependency) *enableIf*). Either way the Service's Sessions enter the wrapper and
+   the submission is rejected. A wrapping Environment in a Step's `stepEnvironments` is never entered by a Service
+   Session and is not subject to this check.
 
 Items 2 and 4, the `ENV_PARAMS` checks that need the attached Environments (made at the steps of
 [§7.4.1](#741-job-creation-with-env_params) and applied to Services as to Steps), the cycles of
@@ -1143,10 +1144,10 @@ A string subject to the following constraints:
 This entity is used by the template author to specify a Step in the same Job that a Step depends upon. With the
 `ENV_PARAMS` extension, it may instead specify an Environment that the Step requests, with values that the Step supplies
 for the Environment's parameters. With the `SERVICE` extension, it may also specify a Step that a Service depends upon,
-or a Service that a Step, a Service, a Job Environment, or an Environment Template's *environment* depends upon. It
-appears in the *dependencies* of a [&lt;StepTemplate&gt;](#3-steptemplate) and, with the `SERVICE` extension, of a
-[&lt;Service&gt;](#9-service-extension-service) and of an [&lt;Environment&gt;](#4-environment) other than a Step
-Environment.
+or a Service that a Step, a Service, a Job Environment, or an Environment Template's *environment* depends upon, and an
+Environment that a Service requests. It appears in the *dependencies* of a [&lt;StepTemplate&gt;](#3-steptemplate) and,
+with the `SERVICE` extension, of a [&lt;Service&gt;](#9-service-extension-service) and of an
+[&lt;Environment&gt;](#4-environment) other than a Step Environment.
 
 A `<StepDependency>` is one of the objects:
 
@@ -1316,13 +1317,13 @@ entries work exactly as a Step's do, with "Step" read as "Service": they request
 Environments, and the Service is held to the same rules. Which Environments a Service's entries can name is given in
 [&lt;Environment&gt;](#4-environment) item 8, the values they may read in
 [&lt;Service&gt;](#9-service-extension-service) item 4, and the entries a Service of an Environment Template may have in
-[Environment Template](#12-environment-template) item 6 constraint 5. Wherever
-[§3.2.1](#321-resolving-external-environments), [§3.2.2](#322-effective-environment-parameter-values), the bullets of
-[&lt;Environment&gt;](#4-environment) on what is known before the Job is created,
-[§7.4](#74-template-processing-stages), and [§7.4.1](#741-job-creation-with-env_params) speak of a Step's entries,
-effective values, set of Environments, or Sessions, they apply in the same way to a Service and its Sessions, over the
-Environments that [&lt;Environment&gt;](#4-environment) item 8 makes available to it. With the `SERVICE` extension,
-these constraints also apply:
+[Environment Template](#12-environment-template) item 6 constraint 5. Wherever the `ENV_PARAMS` rules speak of a Step's
+entries, effective values, set of Environments, or Sessions, as [§3.2.1](#321-resolving-external-environments),
+[§3.2.2](#322-effective-environment-parameter-values), [&lt;Environment&gt;](#4-environment) item 3 and its bullets on
+what is known before the Job is created, [§4.5](#45-environmentparameterdefinition-extension-env_params),
+[§7.4](#74-template-processing-stages), and [§7.4.1](#741-job-creation-with-env_params) do, they apply in the same way
+to a Service and its Sessions, over the Environments that [&lt;Environment&gt;](#4-environment) item 8 makes available
+to it. With the `SERVICE` extension, these constraints also apply:
 
 10. *dependsOn* must name a Step of the same Job Template, and *service* a Service of the same document's `services` or,
     in a Job Template, of its `externalServices`; neither may name the entity listing it.
