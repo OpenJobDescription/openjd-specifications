@@ -29,7 +29,7 @@ Three kinds of names connect a Job Template to an attached **Environment**:
   name, such as `Packages`. A name that the **Environment** doesn't declare is an error, so both sides have to agree on
   it. That includes an **Environment** that declares no parameters at all, such as one written before ENV_PARAMS: an
   entry that gives it values is an error, even with `required: false`. A Job Template that gives `Packages` to `Conda`
-  runs only where the queue's Conda **Environment** declares it.
+  is rejected where the queue's Conda **Environment** doesn't declare it.
 
 An **Environment** that follows these conventions serves both kinds of Job Template at once. Each of its Environment
 parameters defaults to the matching Job Parameter, so a Job Template written before ENV_PARAMS configures it for the

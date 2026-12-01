@@ -1,6 +1,6 @@
 # RFC 0010 / Template Schemas §3.2 constraint 5 (RFC §Backward compatibility):
 # an entry without parameters may name an attached Environment from a document
-# that does not list ENV_PARAMS; the Environment is entered as a BY_DEFAULT Environment.
+# that does not list ENV_PARAMS; the Environment, which behaves as ALWAYS, is entered.
 template:
   specificationVersion: jobtemplate-2023-09
   extensions: [ENV_PARAMS, EXPR]
