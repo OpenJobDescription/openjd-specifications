@@ -208,7 +208,9 @@ where to connect.
 
 Unlike an **Environment**, a **Service** is not tied to the host that runs Tasks. It runs in a **Session** of its own,
 the **Service Session**, on a **Service host** chosen by the scheduler subject to the **Service**'s host requirements,
-and it outlives every **Session** that runs Tasks against it. A **Service Session** enters the Job's **Environments**
+combined with those of the **Environments** it enters (see [Template
+Schemas §9](2023-09-Template-Schemas#9-service-extension-service) item 5), and it outlives every **Session** that runs
+Tasks against it. A **Service Session** enters the Job's **Environments**
 around the **Service**'s own actions, chosen exactly as a **Session** for a Step's Tasks chooses them (see [Environment
 Parameters](#environment-parameters)) and in the same order, so a **Service** is provisioned by the same Conda, Rez, or
 container **Environments** as the Tasks. It chooses among the **Environments** of its own document and of the
@@ -375,10 +377,9 @@ decline the **Environment** for their own **Sessions** with a disabled `environm
 for themselves. A disabled entry can also decline a `BY_DEFAULT` **Environment** of an Environment Template attached
 earlier that the **Service** does not need; declining an `ALWAYS` one is an error. An entry whose name matches no
 **Environment** of its own document or an earlier attachment has no effect. Nor does one for the **Environment** of an
-earlier Environment Template that does not list ENV_PARAMS, and unlike one for an `ALWAYS` **Environment** it is not
-an error, since the **Service**'s author cannot tell whether an attached Environment Template lists ENV_PARAMS. Every
-**Session** of the **Service** enters such an **Environment** (see [Environment Parameters](#environment-parameters)
-and [Template Schemas §1.2](2023-09-Template-Schemas#12-environment-template) item 6 constraint 5).
+earlier Environment Template that does not list ENV_PARAMS, which every **Session** of the **Service** enters, as a
+Step's Sessions do (see [Environment Parameters](#environment-parameters) and [Template Schemas
+§1.2](2023-09-Template-Schemas#12-environment-template) item 6 constraint 5).
 A Job Template that reads the endpoint itself declares the **Service** and the ports it uses in `externalServices` (see
 [Section 9.8](2023-09-Template-Schemas#98-servicerequirement)) and lists it in `dependencies` as it would an inline
 **Service**; at submission the scheduler matches each requirement to exactly one attached **Service** of that name
