@@ -603,11 +603,10 @@ and the wiki sections it links, with "Step" read as "Service".
 also list `EXPR` and `ENV_PARAMS`: a Service requests and configures Environments with RFC 0010's `environment:`
 entries, and its host requirements combine with theirs by RFC 0010's rules.
 
-An Environment Template needs the `extensions` key to list `SERVICE`.
-[§1.2](../wiki/2023-09-Template-Schemas.md#12-environment-template) items 2 and 3 add `$schema` and `extensions` to it,
-as RFC 0010's wiki edit does (its [Changes that apply without the
+An Environment Template needs the `extensions` key to list `SERVICE`. RFC 0010 adds `$schema` and `extensions` to it in
+[§1.2](../wiki/2023-09-Template-Schemas.md#12-environment-template) items 2 and 3 (its [Changes that apply without the
 extension](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md#changes-that-apply-without-the-extension)
-item 4), so that this pull request reads correctly on its own. An extension listed there applies to that document only,
+item 4), and this RFC relies on them. An extension listed there applies to that document only,
 so a Job Template need not list `SERVICE` for its Steps to enter an attached Environment that lists an attached Service.
 This pull request also relies on the Job's Environment order that RFC 0010 states in §1.1 *jobEnvironments* (its Changes
 that apply without the extension, item 3): the attached Environments come first, in the order they are attached, then
