@@ -228,10 +228,11 @@ wraps the **Service**'s `onEnter`, `onRun`, `onHealthCheck`, and `onExit` with i
 `onRun`, and wraps the inner **Environments** of the **Service Session** with `onWrapEnvEnter` and `onWrapEnvExit` as in
 any **Session**. Placement is up to the scheduler: a distributed render manager might dedicate a host to a **Service**,
 while a single-host runner starts it alongside the Tasks on loopback. Whatever the placement, `connectAddress` and
-`port`, over the port's `protocol`, must reach the service process from every host in the scope. A **Service Session**
-is a **Session** in every other respect too: it has its own working directory, and it receives [Path Mapping
-Rules](#path-mapping) for the **Service host** the same way a **Session** running Tasks does, so `PATH` Job Parameters
-in a **Service**'s actions are mapped for the host the **Service** runs on.
+`port`, over the port's `protocol`, must reach the service process from every host in the scope, and from the host of
+every **Service** that lists it in its `dependencies` or whose **Sessions** enter an **Environment** that lists it. A
+**Service Session** is a **Session** in every other respect too: it has its own working directory, and it receives [Path
+Mapping Rules](#path-mapping) for the **Service host** the same way a **Session** running Tasks does, so `PATH` Job
+Parameters in a **Service**'s actions are mapped for the host the **Service** runs on.
 An **Environment** that a **Service Session** enters runs its `onEnter` once per **Service Session**, on the **Service
 host**, in addition to once per **Session** that runs Tasks.
 
@@ -288,7 +289,8 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
    **UNREADY**, no restart is consumed, completed Tasks keep their results, and the **Service** is started
    again in a new **Service Session** (constraint 8) when the scheduler is next prepared to schedule a Task in its
    scope. A **Service** must not be suspended unless its `completedTasks` is `KEEP`, nor while any **Service** that
-   lists it has a **Service Session**; a **Service** that other **Services** depend on is therefore suspended only
+   lists it in its `dependencies`, or whose **Sessions** enter an **Environment** that lists it, has a **Service
+   Session**; a **Service** that other **Services** depend on is therefore suspended only
    after they are, which requires them to be `KEEP` **Services** too.
 10. A health-check probe in flight when `onRun` exits is canceled, with its cancelation method when it is an
     **Action**, and its result is discarded, whether the instance was **READY** or not. No probe result observed after
