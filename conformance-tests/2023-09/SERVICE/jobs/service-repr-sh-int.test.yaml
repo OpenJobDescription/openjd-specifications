@@ -13,6 +13,10 @@ template:
     - 'int_val = repr_sh(6379)'
     - 'int_list = repr_sh([80, 443])'
     - 'neg_val = repr_sh(-1)'
+    # [] is a list[nulltype], which the list[string] signature accepts
+    # without SERVICE, so this case covers the empty-list rule that signature
+    # shares with list[int], not the list[int] signature itself. int_list
+    # above is the non-empty list[int] case.
     - 'empty_list = repr_sh([])'
     script:
       actions:
