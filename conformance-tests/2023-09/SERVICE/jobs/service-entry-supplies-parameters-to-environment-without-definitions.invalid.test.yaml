@@ -1,0 +1,55 @@
+# Template Schemas §3.2 constraint 5 and §3.2.1 item 1 (RFC 0010), applied to a
+# Service by the paragraph before §3.2 constraint 10 (RFC 0009): an attached
+# Environment Template that does not list ENV_PARAMS declares no Environment
+# parameters (its CondaPackages is a template parameter), so a Job Template
+# Service's enabled `environment:` entry that supplies a parameter to it is
+# rejected even with `required: false`, as a Step's is
+# (ENV_PARAMS/jobs/3.2.1--external-without-env-params-supplied.invalid.test.yaml).
+# The error names the Service's entry, the Environment Conda, and the supplied
+# key Packages. Without that entry's `parameters` the Job is valid: the Step
+# lists the Service, so the Service is used, and Conda behaves as ALWAYS, so the
+# Service Session and the Task Session enter it.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  name: ServiceEntrySuppliesParametersToEnvironmentWithoutDefinitions
+  services:
+  - name: Store
+    dependencies:
+    - environment: Conda
+      required: false
+      parameters:
+        Packages: valkey
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "import time; print('openjd_service_ready: up', flush=True); time.sleep(600)"]
+          cancelation:
+            mode: TERMINATE
+  steps:
+  - name: Use
+    dependencies:
+    - service: Store
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('TASK_MUST_NOT_RUN')"]
+environments:
+- specificationVersion: environment-2023-09
+  parameterDefinitions:
+  - name: CondaPackages
+    type: STRING
+    default: ""
+  environment:
+    name: Conda
+    script:
+      actions:
+        onEnter:
+          command: python
+          args: ["-c", "print('ENTER Conda CondaPackages={{Param.CondaPackages}}')"]
