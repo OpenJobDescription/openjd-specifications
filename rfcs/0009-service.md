@@ -972,6 +972,11 @@ The same distinction decides what happens to Tasks running at the moment of fail
 `RERUN`, left to finish or fail on their own under `KEEP`) and whether a scheduler may suspend an
 idle Service (only under `KEEP`, since under `RERUN` suspension would discard every completed Task).
 
+Under `RERUN`, a Step outside the scope that depends on a returned Step has its completed and running Tasks returned to
+the queue too (step 7 of [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart)). Its
+Tasks consumed the scope's results, which `RERUN` says depend on the lost instance, so keeping them would let stale data
+flow on to later Steps.
+
 The values name what the author knows, whether the Tasks' results depend on the instance, rather
 than what the scheduler does with them. Naming them by Task outcome would not fit: under either
 value a Task that completed against the last instance keeps its result when the Service finally
