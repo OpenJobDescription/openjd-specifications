@@ -1,0 +1,10 @@
+# A parameter name is an <Identifier> (spec 2, 7.1): 65 characters is too long.
+specificationVersion: environment-2023-09
+parameterDefinitions:
+- name: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+  type: INT
+  default: 1
+environment:
+  name: TestEnv
+  variables:
+    VAR: value
