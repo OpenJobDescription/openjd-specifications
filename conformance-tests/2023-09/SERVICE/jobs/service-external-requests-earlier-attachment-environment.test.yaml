@@ -2,8 +2,8 @@
 # 0010): an Environment Template's Service may request an Environment of an
 # Environment Template attached before it, with `required: false`, and
 # supply its parameters, as a Step requests an attached Environment. Tools is
-# `ON_REQUEST` and has a parameter without a `default`, so only the Service's
-# Session enters it, with the Service's value. The Step requests it too, with
+# `ON_REQUEST` and has a parameter without a `default`, so only the Sessions
+# that request it enter it: the Service's, with valkey=8, and the Step's, with
 # its own value.
 template:
   specificationVersion: jobtemplate-2023-09
