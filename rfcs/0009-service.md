@@ -686,16 +686,16 @@ items 5 and 6 make an Environment Template's `environment` optional and add `ser
 required, and the [opening paragraph](../wiki/2023-09-Template-Schemas.md#template-schemas-version-2023-09) of Template
 Schemas says that an Environment Template may describe Services. Item 6 constraint 4 makes the `dependencies` of an
 Environment Template's Services one acyclic graph, which includes an edge from each of them whose Sessions enter the
-document's own Environment to each Service that Environment lists. Item 6 constraint 5 limits an Environment Template's
-Service to `service:` entries and disabled `environment:` entries (see
-[Services run inside Environments](#services-run-inside-environments)). The new
+document's own Environment to each Service that Environment lists. Item 6 constraint 5 says how an Environment
+Template's Service's `environment:` entries resolve, and that one requesting an earlier attachment's Environment gives
+`required: false` (see [Services run inside Environments](#services-run-inside-environments)). The new
 [§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates) says how the scheduler applies
 such Services to every Job submitted through it, matches each `externalServices` entry to exactly one attached Service,
 keeps same-named Services of different documents apart, and checks attached wrapping Environments. It says that wherever
 the `SERVICE` rules speak of a Job Environment, an attached Environment counts as one. It also says that each Job gets
 its own instance of an external Service and that the limit of 10 Services applies to each document, and it lists the
-only checks that need the combined Job (see [External Services via the Environment Template, not a new
-template type](#external-services-via-the-environment-template-not-a-new-template-type) and [Service names are per
+only checks that need the combined Job (see [External Services via the Environment Template, not a new template
+type](#external-services-via-the-environment-template-not-a-new-template-type) and [Service names are per
 document](#service-names-are-per-document)).
 
 The [§5](../wiki/2023-09-Template-Schemas.md#5-action) table of default timeouts gains the four Service actions, with a
@@ -759,19 +759,15 @@ exception for an Environment that lists the Service](#an-exception-for-an-enviro
 author keeps the Service out with RFC 0010's means: an `ON_REQUEST` client Environment that the Steps request, or a
 disabled entry by which the Service declines a `BY_DEFAULT` one.
 
-An Environment Template has no Steps, and its author writes its Environment directly, so
-[§1.2](../wiki/2023-09-Template-Schemas.md#12-environment-template) item 6 constraint 5 allows its Services only
-disabled `environment:` entries, each with a literal `enableIf: false` and no *parameters*. A disabled entry declines
-the document's own `BY_DEFAULT` Environment, which would otherwise be a cycle when it lists the Service, or an earlier
-attachment's `BY_DEFAULT` Environment that the Service does not need. Its name resolves by RFC 0010's rules for a Step's
-entry, with the Service's own document in place of the Job Template and the earlier attachments in place of the attached
-ones. Declining an `ALWAYS` Environment is an error, and an entry for an earlier attachment's Environment without
-`ENV_PARAMS` active, with the Service's own document standing in for the Job Template, has no effect, as RFC 0010 gives
-for a Step. Requesting an earlier attachment's Environment, or supplying values to it, is not provided for: a request
-would make the Service depend on another document's Environment being attached, and values would depend on its parameter
-definitions, while a decline depends only on the Environment's name and `activation`. The
-[Services from Environment Templates](../wiki/How-Jobs-Are-Run.md#services-from-environment-templates) section of How
-Jobs Are Run explains these rules for queue administrators.
+An Environment Template's Service follows the same rules, with its own document in place of the Job Template and the
+Environment Templates attached before it in place of the attached ones
+([§1.2](../wiki/2023-09-Template-Schemas.md#12-environment-template) item 6 constraint 5). It can supply values to its
+own document's Environment, decline that Environment when it lists the Service, and request or decline an earlier
+attachment's Environment. A request for an earlier attachment's Environment gives `required: false` (see [An
+Environment Template's Service requests another document's Environment only
+optionally](#an-environment-templates-service-requests-another-documents-environment-only-optionally)). The [Services
+from Environment Templates](../wiki/How-Jobs-Are-Run.md#services-from-environment-templates) section of How Jobs Are
+Run explains this for queue administrators.
 
 [§9](../wiki/2023-09-Template-Schemas.md#9-service-extension-service) item 5 combines a Service's `hostRequirements`
 with those of the Environments its Sessions enter, by RFC 0010's rules for a Step's combined host requirements
@@ -1075,15 +1071,27 @@ and RFC 0010's [Requesting an Environment from a
 Step](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md#requesting-an-environment-from-a-step)
 for the disabled entry).
 
-An Environment Template's Service may also decline an earlier attachment's `BY_DEFAULT` Environment.
-A decline adds no edge to another document: it can let the Service's Sessions enter a later member
-of an `exclusiveGroup`, but that member is of the Service's own document or an earlier one, so any
-cycle that results is one its author can see, and it is rejected as usual. Without the decline, two
-of a queue's Environment Templates could be incompatible only because of the order in which they are
-attached. The decline does not reach an Environment from a document that does not list
-`ENV_PARAMS`, which RFC 0010 keeps in every Session that may enter it, so that an Environment
-written before that extension cannot be left out by a later document; a Service is held to that
-exactly as a Step is.
+An Environment Template's Service may also request or decline an earlier attachment's Environment. Neither adds an
+edge to a later document: a decline can let the Service's Sessions enter a later member of an `exclusiveGroup`, and a
+request enters an Environment, but either Environment is of the Service's own document or an earlier one, so any cycle
+that results is one its author can see, and it is rejected as usual. Without the decline, two of a queue's Environment
+Templates could be incompatible only because of the order in which they are attached.
+
+### An Environment Template's Service requests another document's Environment only optionally
+
+An Environment Template's Service may request an earlier attachment's Environment only with `required: false`. Its
+author writes it for Job Templates and attachment lists they have not seen, so the Service cannot rely on another
+document's Environment being attached. A required request would make it fail every Job submitted where that attachment
+is missing, a failure the Job's author can do nothing about. With `required: false`, the Service uses the Environment,
+with the values it supplies, where the queue attaches one, and runs without it otherwise. Entries for the document's own
+Environment need no such rule: the document always carries it, so they are checked when the document is validated, as
+a Job Template's entries for its own Job Environments are.
+
+An earlier draft allowed an Environment Template's Service only disabled entries, on the grounds that its author could
+give the document's Environment its values directly. That did not cover a Service that needs different values from the
+Steps, which the [Service that asks for its own software](#a-service-that-asks-for-its-own-software) example shows for
+a Job Template's Service, and `required: false` already answers the concern that a request depends on another
+document. The rule that a Service follows RFC 0010 as a Step does settles the rest.
 
 ### `onHealthCheck` is an action of the Service
 
@@ -1169,9 +1177,10 @@ These parts of the proposal changed while the prototype was developed alongside 
    earlier-documents rule found that an earlier attachment's `BY_DEFAULT` Environment with a parameter that has no
    default, or a `BY_DEFAULT` wrapper without the `onWrapService*` hooks, failed every Job that used a later
    attachment's Service, so two Environment Templates could be incompatible only because of their attachment order.
-   [§1.2](../wiki/2023-09-Template-Schemas.md#12-environment-template) item 6 constraint 5 now lets the Service decline
-   such an Environment with a disabled entry. An `ALWAYS` wrapper, or one from a document that does not list
-   `ENV_PARAMS`, still cannot be declined.
+   [§1.2](../wiki/2023-09-Template-Schemas.md#12-environment-template) item 6 constraint 5 then let the Service decline
+   such an Environment with a disabled entry. It now lets the Service request one too, with `required: false`, and
+   supply values to its own document's Environment (see the
+   [rationale](#an-environment-templates-service-requests-another-documents-environment-only-optionally)).
 6. **Smaller rules the prototype made explicit.** `openjd_fail` from `onRun` is itself an instance failure; every
    `Wrapped*` group is in scope in a hook's `timeout` and `cancelation`; a Step's Environments are exited before a
    Service whose scope ends with the Step is stopped; a Service's embedded files stay in place until its Session ends;

@@ -165,30 +165,19 @@ services: [ <Service>, ... ] # @optional @extension SERVICE
          edge from each of these Services whose Sessions enter the document's *environment* to each Service that
          Environment lists (see [&lt;StepDependency&gt;](#32-stepdependency) constraint 12).
       5. Every entry of a Service's `dependencies` in this list uses the `service` key and names a Service in this list,
-         or is a disabled *environment* entry ([&lt;StepDependency&gt;](#32-stepdependency) *enableIf*): one whose
-         *enableIf* is the literal `false` and that has no *parameters*. The document has no Steps, and its author can
-         give its *environment* values directly. Requesting an earlier attachment's Environment, or supplying values to
-         it, is not provided for: a request would make the Service depend on another document's Environment being
-         attached, and values would depend on its parameter definitions, while a decline depends only on the
-         Environment's name and *activation*. A disabled entry declines a `BY_DEFAULT` Environment, which keeps the
-         Service's Sessions out of it. It serves both for the document's own *environment*, which would otherwise be a
-         cycle when it lists the Service (see [&lt;Environment&gt;](#4-environment) item 8), and for an Environment of
-         an Environment Template attached earlier that the Service does not need. The entry's name resolves by the rules
-         for a Step's entry (see [§3.2.1](#321-resolving-external-environments)), with the Service's own document in
-         place of the Job Template and the Environment Templates attached before it in place of the attached ones: to
-         the document's own *environment* if it has that name, and otherwise among the earlier attachments'
-         Environments, whatever their *activation*. [&lt;StepDependency&gt;](#32-stepdependency) *enableIf* then gives
-         the entry's effect from the *activation* of the Environment it names, which makes declining an `ALWAYS` one an
-         error. For these entries the Service's own document, which lists `ENV_PARAMS`, stands in for the Job Template
-         in the definition of an Environment without `ENV_PARAMS` active ([&lt;Environment&gt;](#4-environment)
-         *activation*), so the Environment of an earlier Environment Template that does not list `ENV_PARAMS` is one
-         whatever the Job Template lists. A disabled entry for it therefore has no effect, and the Service's Sessions
-         still enter it ([&lt;StepDependency&gt;](#32-stepdependency) *enableIf*). A later attachment's Environments and
-         the Job Template's are not among them, so an entry that names only one of those resolves to no Environment and
-         has no effect ([&lt;StepDependency&gt;](#32-stepdependency) *enableIf*). An entry that names the document's own
-         *environment* is checked at template validation, and any other entry when the Job is created, from the combined
-         Job. [&lt;StepDependency&gt;](#32-stepdependency) constraint 7 applies to the Service as to a Step, and the
-         Service supplies no values, so every parameter of an Environment that applies to it must have a `default`.
+         or is an *environment* entry. An *environment* entry follows the rules for a Step's entry, as the paragraph
+         before [&lt;StepDependency&gt;](#32-stepdependency) constraint 10 says, with this document in place of the
+         Job Template and the Environment Templates attached before it in place of the attached ones. So its name
+         resolves to the document's own *environment* if it has that name, as a Step's resolves to a *jobEnvironments*
+         entry, and otherwise among the earlier attachments' Environments
+         ([§3.2.1](#321-resolving-external-environments)). An entry that names the document's own *environment* is
+         checked against it at template validation, as a Step's entry for a *jobEnvironments* entry is, and any other
+         entry when the Job is created, from the combined Job. A later attachment's Environments and the Job Template's
+         are not among those the entry can name, so one that names only one of those resolves to no Environment. One
+         rule is added: an enabled entry that does not name the document's own *environment* must give
+         `required: false`, so that the Service does not depend on another document's Environment being attached. This
+         is checked at template validation where the entry's *enableIf* is known there ([§7.6](#76-expression-fields)
+         rule 5), and otherwise when the Job is created.
 
 Subject to the constraint that at least one of *environment* or *services* must be provided.
 
@@ -270,13 +259,12 @@ When a submission combines a Job Template with one or more Environment Templates
    not declare `SERVICE` cannot define those hooks, so a wrapping Environment from such a document is rejected in any
    Job that has a Service whose Sessions enter it. The remedies are for that document to declare `SERVICE` and define
    the hooks, or to declare `ENV_PARAMS` and `EXPR` and either make the wrapper `ON_REQUEST` for the Steps that request
-   it or leave it `BY_DEFAULT` so that any Service may decline it with a disabled entry (for an Environment Template's
-   Service, the one [§1.2](#12-environment-template) item 6 constraint 5 permits). A document that declares `SERVICE`
-   also lists `ENV_PARAMS`, so its wrapper defaults to `BY_DEFAULT` too. Only a wrapper that defines the hooks and sets
-   `activation: ALWAYS` is entered by every Session that may enter it, that is every Task Session and the Sessions of
-   every Service of its own or a later document, since an `ON_REQUEST` or `BY_DEFAULT` one may also be left out of a
-   Step's Sessions. A Service cannot avoid a wrapper that lacks the hooks by declining it when the wrapper is `ALWAYS`,
-   for which a disabled entry is an error, or when it is an Environment without `ENV_PARAMS` active
+   it or leave it `BY_DEFAULT` so that any Service may decline it with a disabled entry. A document that declares
+   `SERVICE` also lists `ENV_PARAMS`, so its wrapper defaults to `BY_DEFAULT` too. Only a wrapper that defines the hooks
+   and sets `activation: ALWAYS` is entered by every Session that may enter it, that is every Task Session and the
+   Sessions of every Service of its own or a later document, since an `ON_REQUEST` or `BY_DEFAULT` one may also be left
+   out of a Step's Sessions. A Service cannot avoid a wrapper that lacks the hooks by declining it when the wrapper is
+   `ALWAYS`, for which a disabled entry is an error, or when it is an Environment without `ENV_PARAMS` active
    ([&lt;Environment&gt;](#4-environment) *activation*), for which a disabled entry has no effect, so the Service's
    Sessions still enter it ([&lt;StepDependency&gt;](#32-stepdependency) *enableIf*). For an Environment Template's
    Service, the Environments without `ENV_PARAMS` active are those of the earlier Environment Templates that do not list
@@ -288,9 +276,10 @@ Items 2 and 4, the `ENV_PARAMS` checks that need the attached Environments (made
 [§7.4.1](#741-job-creation-with-env_params) and applied to Services as to Steps), the cycles of
 [&lt;StepDependency&gt;](#32-stepdependency) constraint 12 whose edges depend on the attached Environments,
 [&lt;EnvironmentActions&gt;](#43-environmentactions) `WRAP_ACTIONS` constraint 6 for an attached wrapping Environment, a
-Service's scope where it depends on the attached Environments, and resolving a Service's disabled entries against the
-Environment Templates attached before its own ([§1.2](#12-environment-template) item 6 constraint 5) are the only checks
-that require the combined Job; everything else is checked when each document is validated on its own.
+Service's scope where it depends on the attached Environments, and resolving and checking an Environment Template
+Service's *environment* entries against the Environment Templates attached before its own
+([§1.2](#12-environment-template) item 6 constraint 5) are the only checks that require the combined Job; everything
+else is checked when each document is validated on its own.
 
 ## 2. `<JobParameterDefinition>`
 
@@ -1322,10 +1311,10 @@ of a Service, and not in those of an Environment, which does not request another
 entries work exactly as a Step's do, with "Step" read as "Service": they request, decline, and supply values to
 Environments, and the Service is held to the same rules. Which Environments a Service's entries can name is given in
 [&lt;Environment&gt;](#4-environment) item 8, the values they may read in
-[&lt;Service&gt;](#9-service-extension-service) item 4, and the entries a Service of an Environment Template may have in
-[Environment Template](#12-environment-template) item 6 constraint 5. Wherever the `ENV_PARAMS` rules speak of a Step's
-entries, effective values, set of Environments, or Sessions, as [§3](#3-steptemplate) item 4 on how many *environment*
-entries an implementation must accept, [§3.2.1](#321-resolving-external-environments),
+[&lt;Service&gt;](#9-service-extension-service) item 4, and how the entries of a Service of an Environment Template
+resolve in [Environment Template](#12-environment-template) item 6 constraint 5. Wherever the `ENV_PARAMS` rules speak
+of a Step's entries, effective values, set of Environments, or Sessions, as [§3](#3-steptemplate) item 4 on how many
+*environment* entries an implementation must accept, [§3.2.1](#321-resolving-external-environments),
 [§3.2.2](#322-effective-environment-parameter-values), [§3.3](#33-hostrequirements),
 [&lt;Environment&gt;](#4-environment) items 3–7 and the bullets after its item list on what is known before the Job is
 created, [§4.5](#45-environmentparameterdefinition-extension-env_params), [§7.4](#74-template-processing-stages),
@@ -3645,8 +3634,8 @@ Where:
        own scope, directly or through other Services, is a cycle; a Service that a Job Environment lists, directly or
        through other Services, has in its scope every Step whose Sessions enter that Environment, and so can list none
        of them.
-    4. On a Service in an Environment Template, an *environment* entry is permitted only as
-       [Environment Template](#12-environment-template) item 6 constraint 5 permits it.
+    4. On a Service in an Environment Template, an *environment* entry also follows
+       [Environment Template](#12-environment-template) item 6 constraint 5.
 5. *hostRequirements* — Describes the requirements on the Worker Host's capabilities that must be satisfied for the
    Service to be placed on the host. [&lt;HostRequirements&gt;](#33-hostrequirements) gives the rules for a Service's
    own *hostRequirements*, including an empty one and requirements that resolve to nothing. The Service's *combined host
@@ -4082,11 +4071,11 @@ is checked at template validation, except that the [numeric `@fmtstring` fields]
 checked when resolved at job creation, the rules marked *(submission)* need the combined Job and are checked at
 submission (which is Job creation, [§7.4](#74-template-processing-stages), with the attached Environment Templates), and
 these are checked when the Job is created: a cycle with an edge not known at template validation (see
-[&lt;StepDependency&gt;](#32-stepdependency) constraint 12), an Environment Template Service's disabled entry that does
-not name its own document's *environment* (see [Environment Template](#12-environment-template) item 6 constraint 5),
-and, like the checks `ENV_PARAMS` adds for a Step, any other check that depends on an *enableIf* not known at template
-validation or on an attached Environment, such as the wrap hook check for a Job Template's wrapper, a Service's combined
-host requirements, and a scope that depends on which Environments a Step's or a Service's Sessions enter.
+[&lt;StepDependency&gt;](#32-stepdependency) constraint 12), an Environment Template Service's *environment* entry that
+does not name its own document's *environment* (see [Environment Template](#12-environment-template) item 6 constraint
+5), and, like the checks `ENV_PARAMS` adds for a Step, any other check that depends on an *enableIf* not known at
+template validation or on an attached Environment, such as the wrap hook check for a Job Template's wrapper, a Service's
+combined host requirements, and a scope that depends on which Environments a Step's or a Service's Sessions enter.
 
 | Rule | Stated in |
 |---|---|
@@ -4094,7 +4083,7 @@ host requirements, and a scope that depends on which Environments a Step's or a 
 | No `Service.*` value in a field resolved at job creation | [Section 9](#9-service-extension-service) |
 | An Environment's `dependencies` is well formed and absent from `stepEnvironments` | [&lt;Environment&gt;](#4-environment) item 8 constraints 2–4 |
 | A wrapping Environment defines the hook for every kind of action that a kind of Session entering it may run | [&lt;EnvironmentActions&gt;](#43-environmentactions) `WRAP_ACTIONS` constraint 6 |
-| Every `dependencies` entry is well formed, *environment* entries appear only on Steps and Services, and an Environment Template's Service has only disabled `environment:` entries, none declining an Environment whose *activation* is `ALWAYS` | [&lt;StepDependency&gt;](#32-stepdependency) constraints 1, 10, and 11 and the paragraph before constraint 10; [&lt;Service&gt;](#9-service-extension-service) item 4 constraint 4; [Environment Template](#12-environment-template) item 6 constraint 5 |
+| Every `dependencies` entry is well formed, *environment* entries appear only on Steps and Services, and an Environment Template's Service's enabled *environment* entry for another document's Environment gives `required: false` | [&lt;StepDependency&gt;](#32-stepdependency) constraints 1, 10, and 11 and the paragraph before constraint 10; [&lt;Service&gt;](#9-service-extension-service) item 4 constraint 4; [Environment Template](#12-environment-template) item 6 constraint 5 |
 | A Service's *environment* entries read only the values available to a Service's entries | [&lt;Service&gt;](#9-service-extension-service) item 4 |
 | The `dependencies` graph, including the edges from entering an Environment that lists a Service, is acyclic, with no exception for a Service's own client Environment | [&lt;StepDependency&gt;](#32-stepdependency) constraint 12; [Environment Template](#12-environment-template) item 6 constraint 4 |
 | A Service's combined host requirements do not conflict | [&lt;Service&gt;](#9-service-extension-service) item 5 |

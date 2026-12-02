@@ -1,0 +1,22 @@
+# Section 1.2 item 6 constraint 5 (RFC 0009): an Environment Template's
+# Service may request an Environment of an Environment Template attached
+# before it, and supply values to it, with `required: false`, as a Step may
+# request an attached Environment. Which Environment the name matches, if
+# any, is known only when the Job is created, so the document is valid on
+# its own. This document has no `environment` at all.
+specificationVersion: environment-2023-09
+extensions: [SERVICE, ENV_PARAMS, EXPR]
+services:
+- name: Cache
+  dependencies:
+  - environment: QueueConda
+    required: false
+    parameters:
+      Packages: valkey=8
+  ports:
+  - name: main
+  script:
+    actions:
+      onRun:
+        command: python
+        args: ["-c", "print()"]
