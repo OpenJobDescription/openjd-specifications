@@ -496,16 +496,17 @@ without `ENV_PARAMS` are `ALWAYS`](#environment-templates-without-env_params-are
 
 §4 item 6, *enableIf*, is evaluated when the Job is created, once per Step with that Step's effective values. It comes
 after constraint 7, which does not depend on it (see *Applies* in [Terminology](#terminology)).
-[§3.2.2](../wiki/2023-09-Template-Schemas.md#322-effective-environment-parameter-values) then evaluates the
-*enableIf* with concrete values, before the value checks, which do not apply to a Step for which it is `false`. An
-*enableIf* that reads a value that fails to resolve or does not convert is not evaluated, and the value is an error. §4
-item 7, *exclusiveGroup*, names a group of Environments of which each Step's Sessions enter only the first, in the Job's
-Environment order, that they would otherwise enter and that its *enableIf* does not disable. The later ones are
-superseded, which disables them for the Step. Their *enableIf* is still evaluated for the Step, and their
-*hostRequirements* resolved, so that errors in them are reported, with a value that does not resolve or convert read
-as unknown; the results do not change which Environment is entered. An Environment *enableIf* that no Step evaluates,
-and *hostRequirements* that no Step resolves, are evaluated once for the Job, with the Environment's parameters unknown
-(see [An Environment's own fields are always evaluated](#an-environments-own-fields-are-always-evaluated)). Attached
+[§3.2.2](../wiki/2023-09-Template-Schemas.md#322-effective-environment-parameter-values) then evaluates the *enableIf*
+with concrete values, before the value checks, which do not apply to a Step for which it is `false`. For a Step whose
+Sessions may enter the Environment, an *enableIf* that reads a value that fails to resolve or does not convert is not
+evaluated, and the value is an error. §4 item 7, *exclusiveGroup*, names a group of Environments of which each Step's
+Sessions enter only the first, in the Job's Environment order, that they would otherwise enter and that its *enableIf*
+does not disable. The later ones are superseded, which disables them for the Step. Their *enableIf* is still evaluated
+for the Step, and, unless that *enableIf* is `false`, their *hostRequirements* resolved, so that errors in them are
+reported, with a value that does not resolve or convert read as unknown; the results do not change which Environment is
+entered. An Environment *enableIf* that no Step evaluates, and *hostRequirements* that no Step resolves, are evaluated
+once for the Job, with the Environment's parameters unknown (see
+[An Environment's own fields are always evaluated](#an-environments-own-fields-are-always-evaluated)). Attached
 Environments come first, so one can supersede a Job Environment, and a validator given only the Job Template never
 treats a grouped Job Environment as known to be entered. An `ALWAYS` Environment cannot have a group (see
 [`exclusiveGroup`](#exclusivegroup)). A Step Environment may have *enableIf* but none of the other new fields (see
@@ -547,9 +548,9 @@ See [The limits chosen](#the-limits-chosen) for why.
 ### Host requirements
 
 §4 item 5 gives an Environment *hostRequirements*, resolved per entering Step with that Step's values, and, only to
-report errors, for a Step for which it is superseded and once for the Job where no Step resolves them. The new
-[§3.3.3](../wiki/2023-09-Template-Schemas.md#333-combined-host-requirements) combines them with the Step's own by
-conjunction, and gives a normalized form that does not depend on the order of the sources.
+report errors, for a Step for which it is superseded and its *enableIf* is not `false`, and once for the Job where no
+Step resolves them. The new [§3.3.3](../wiki/2023-09-Template-Schemas.md#333-combined-host-requirements) combines them
+with the Step's own by conjunction, and gives a normalized form that does not depend on the order of the sources.
 [§3.3.2.1](../wiki/2023-09-Template-Schemas.md#3321-attributecapabilityname) now states that a host has one value of
 `attr.worker.os.family` and of `attr.worker.cpu.arch`, so their lists combine by intersection.
 

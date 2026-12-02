@@ -476,8 +476,8 @@ At each stage, known values are evaluated concretely while unresolved values pro
    type instead, and an *enableIf* that no Step evaluates is evaluated once for the Job with every Environment
    parameter as `unresolved[T]`, so that its errors are reported ([Template Schemas
    §4](2023-09-Template-Schemas#4-environment) *enableIf* and *exclusiveGroup*). The same holds for the format strings
-   of an Environment's *hostRequirements*, except that for a superseded Environment they are resolved only where its
-   *enableIf* is not `false` for the Step.
+   of an Environment's *hostRequirements*, which are resolved for each Step whose Sessions enter it, and, for a
+   superseded Environment, only where its *enableIf* is not `false` for the Step.
 
 3. **Worker host execution**. All symbols are known — `Task.Param.*`, `Session.*`, file paths,
    path mapping rules, and the host's path format are all concrete. Every expression is fully

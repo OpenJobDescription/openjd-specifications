@@ -2,7 +2,7 @@
 # resolved for the Step only where its enableIf is not false. Conda, attached first, is entered, so Docker is
 # superseded for S. S supplies Seats: 5, for which Docker's enableIf, Env.Param.Seats < 1, is false, so its anyOf
 # value {{ ['a'][Env.Param.Seats] }}, an index out of range for that value, is not resolved for S. No Step enters
-# Docker, but its requirements were resolved for no Step, so they are resolved once for the Job with Seats as
+# Docker, and its requirements were resolved for no Step, so they are resolved once for the Job with Seats as
 # unresolved[int], which is not an error. The Job runs in Conda.
 template:
   specificationVersion: jobtemplate-2023-09
