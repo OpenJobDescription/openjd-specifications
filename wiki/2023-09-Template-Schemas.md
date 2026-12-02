@@ -166,18 +166,17 @@ services: [ <Service>, ... ] # @optional @extension SERVICE
          Environment lists (see [&lt;StepDependency&gt;](#32-stepdependency) constraint 12).
       5. Every entry of a Service's `dependencies` in this list uses the `service` key and names a Service in this list,
          or is an *environment* entry. An *environment* entry follows the rules for a Step's entry, as the paragraph
-         before [&lt;StepDependency&gt;](#32-stepdependency) constraint 10 says, with this document in place of the
-         Job Template and the Environment Templates attached before it in place of the attached ones. So its name
-         resolves to the document's own *environment* if it has that name, as a Step's resolves to a *jobEnvironments*
-         entry, and otherwise among the earlier attachments' Environments
-         ([§3.2.1](#321-resolving-external-environments)). An entry that names the document's own *environment* is
-         checked against it at template validation, as a Step's entry for a *jobEnvironments* entry is, and any other
-         entry when the Job is created, from the combined Job. A later attachment's Environments and the Job Template's
-         are not among those the entry can name, so one that names only one of those resolves to no Environment. One
-         rule is added: an enabled entry that does not name the document's own *environment* must give
-         `required: false`, so that the Service does not depend on another document's Environment being attached. This
-         is checked at template validation where the entry's *enableIf* is known there ([§7.6](#76-expression-fields)
-         rule 5), and otherwise when the Job is created.
+         before [&lt;StepDependency&gt;](#32-stepdependency) constraint 10 says, with this document in place of the Job
+         Template, its *environment* in place of a *jobEnvironments* entry, and the Environment Templates attached
+         before it in place of the attached ones ([§3.2.1](#321-resolving-external-environments)). This holds wherever
+         those rules name a Job Template or a *jobEnvironments* entry, including how a name resolves, constraint 8, when
+         an entry is checked, and the definition of an Environment without `ENV_PARAMS` active
+         ([&lt;Environment&gt;](#4-environment) *activation*), in which this document, which lists `ENV_PARAMS`, stands
+         in for the Job Template. A later attachment's Environments and the Job Template's are not among those the entry
+         can name, so one that names only one of those resolves to no Environment. In addition, an enabled entry that
+         does not name the document's own *environment* must give `required: false`. This is checked at template
+         validation where the entry's *enableIf* is known there ([§7.6](#76-expression-fields) rule 5), and otherwise
+         when the Job is created.
 
 Subject to the constraint that at least one of *environment* or *services* must be provided.
 
@@ -258,19 +257,12 @@ When a submission combines a Job Template with one or more Environment Templates
    must be rejected, identifying the Environment, the document that defines it, and the Service. A document that does
    not declare `SERVICE` cannot define those hooks, so a wrapping Environment from such a document is rejected in any
    Job that has a Service whose Sessions enter it. The remedies are for that document to declare `SERVICE` and define
-   the hooks, or to declare `ENV_PARAMS` and `EXPR` and either make the wrapper `ON_REQUEST` for the Steps that request
-   it or leave it `BY_DEFAULT` so that any Service may decline it with a disabled entry. A document that declares
-   `SERVICE` also lists `ENV_PARAMS`, so its wrapper defaults to `BY_DEFAULT` too. Only a wrapper that defines the hooks
-   and sets `activation: ALWAYS` is entered by every Session that may enter it, that is every Task Session and the
-   Sessions of every Service of its own or a later document, since an `ON_REQUEST` or `BY_DEFAULT` one may also be left
-   out of a Step's Sessions. A Service cannot avoid a wrapper that lacks the hooks by declining it when the wrapper is
-   `ALWAYS`, for which a disabled entry is an error, or when it is an Environment without `ENV_PARAMS` active
-   ([&lt;Environment&gt;](#4-environment) *activation*), for which a disabled entry has no effect, so the Service's
-   Sessions still enter it ([&lt;StepDependency&gt;](#32-stepdependency) *enableIf*). For an Environment Template's
-   Service, the Environments without `ENV_PARAMS` active are those of the earlier Environment Templates that do not list
-   `ENV_PARAMS` ([§1.2](#12-environment-template) item 6 constraint 5). Either way the submission is rejected. A
-   wrapping Environment in a Step's `stepEnvironments` is never entered by a Service Session and is not subject to this
-   check.
+   the hooks, or to declare `ENV_PARAMS` and `EXPR` and make the wrapper `ON_REQUEST` or `BY_DEFAULT`. Whether a
+   Service's Sessions then enter it follows from its *activation* ([&lt;Environment&gt;](#4-environment) *activation*)
+   and the Service's *environment* entries ([&lt;StepDependency&gt;](#32-stepdependency) *enableIf*, with
+   [§1.2](#12-environment-template) item 6 constraint 5 for an Environment Template's Service), so a Service cannot
+   leave out a wrapper that is `ALWAYS` or an Environment without `ENV_PARAMS` active. A wrapping Environment in a
+   Step's `stepEnvironments` is never entered by a Service Session and is not subject to this check.
 
 Items 2 and 4, the `ENV_PARAMS` checks that need the attached Environments (made at the steps of
 [§7.4.1](#741-job-creation-with-env_params) and applied to Services as to Steps), the cycles of
@@ -1221,8 +1213,10 @@ Where:
 
 4. *service* — The name of a Service of the same document's `services` or, in a Job Template, of its `externalServices`.
    The dependency is satisfied when the Service is READY (see [How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle)).
-   Listing a Service puts the listing entity in the Service's scope (see [Service scope](#91-service-scope)) and makes
-   the Service's values visible to it (see [Value References](#731-value-references)).
+   Listing a Service puts the listing Step in the Service's scope. A Service or an Environment that lists it instead
+   contributes Steps to the scope, as [Service scope](#91-service-scope) gives: the Steps in that Service's own scope,
+   or those whose Sessions enter that Environment. Listing a Service also makes its values visible to the listing entity
+   (see [Value References](#731-value-references)).
 
 `<EnvironmentParameterValues>` is a map from [&lt;Identifier&gt;](#71-identifier) to `<EnvironmentParameterValue>`:
 
@@ -1312,18 +1306,19 @@ entries work exactly as a Step's do, with "Step" read as "Service": they request
 Environments, and the Service is held to the same rules. Which Environments a Service's entries can name is given in
 [&lt;Environment&gt;](#4-environment) item 8, the values they may read in
 [&lt;Service&gt;](#9-service-extension-service) item 4, and how the entries of a Service of an Environment Template
-resolve in [Environment Template](#12-environment-template) item 6 constraint 5. Wherever the `ENV_PARAMS` rules speak
-of a Step's entries, effective values, set of Environments, or Sessions, as [§3](#3-steptemplate) item 4 on how many
-*environment* entries an implementation must accept, [§3.2.1](#321-resolving-external-environments),
-[§3.2.2](#322-effective-environment-parameter-values), [§3.3](#33-hostrequirements),
-[&lt;Environment&gt;](#4-environment) items 3–7 and the bullets after its item list on what is known before the Job is
-created, [§4.5](#45-environmentparameterdefinition-extension-env_params), [§7.4](#74-template-processing-stages),
-[§7.4.1](#741-job-creation-with-env_params), and [§7.6](#76-expression-fields) rule 6 do, they apply in the same way to
-a Service and its Sessions, over the Environments that [&lt;Environment&gt;](#4-environment) item 8 makes available to
-it. Wherever the `ENV_PARAMS` rules say what happens to an *enableIf* that is evaluated for no Step, or
-*hostRequirements* that are resolved for no Step, as [&lt;Environment&gt;](#4-environment) items 5 and 6 and
-[§7.4.1](#741-job-creation-with-env_params) steps 6 and 8 do, an evaluation or resolution for a Service counts as one
-for a Step. With the `SERVICE` extension, these constraints also apply:
+resolve, and the `required: false` rule for them, in [Environment Template](#12-environment-template) item 6 constraint
+5. Wherever the `ENV_PARAMS` rules speak of a Step's entries, effective values, set of Environments, or Sessions, as
+[§3](#3-steptemplate) item 4 on how many *environment* entries an implementation must accept,
+[§3.2.1](#321-resolving-external-environments), [§3.2.2](#322-effective-environment-parameter-values),
+[§3.3](#33-hostrequirements), [&lt;Environment&gt;](#4-environment) items 3–7 and the bullets after its item list on
+what is known before the Job is created, [§4.5](#45-environmentparameterdefinition-extension-env_params),
+[§7.4](#74-template-processing-stages), [§7.4.1](#741-job-creation-with-env_params), and [§7.6](#76-expression-fields)
+rule 6 do, they apply in the same way to a Service and its Sessions, over the Environments that
+[&lt;Environment&gt;](#4-environment) item 8 makes available to it. Wherever the `ENV_PARAMS` rules say what happens to
+an *enableIf* that is evaluated for no Step, or *hostRequirements* that are resolved for no Step, as
+[&lt;Environment&gt;](#4-environment) items 5 and 6 and [§7.4.1](#741-job-creation-with-env_params) steps 6 and 8 do, an
+evaluation or resolution for a Service counts as one for a Step. With the `SERVICE` extension, these constraints also
+apply:
 
 10. *dependsOn* must name a Step of the same Job Template, and *service* a Service of the same document's `services` or,
     in a Job Template, of its `externalServices`; neither may name the entity listing it.
@@ -1695,16 +1690,16 @@ allow users to define their own custom capabilities.
 |---|---|---|
 |attr.worker.os.family|linux, windows, macos|The family of operating system on the host.|
 |attr.worker.cpu.arch |x86_64, arm64|The architecture of the CPUs on the host.|
-|attr.worker.preemptible|true, false|Whether the host's capacity may be reclaimed by the infrastructure provider while work is running on it (for example, EC2 Spot Instances). A host that does not advertise this attribute has an unknown value; a requirement of `anyOf: ["false"]` does not match such a host. Not gated by any extension: any *hostRequirements* may require it, and Workers should advertise it. Introduced in [RFC 0009](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0009-service.md).|
+|attr.worker.preemptible|true, false|Whether the host's capacity may be reclaimed by the infrastructure provider while work is running on it (for example, EC2 Spot Instances). A host has at most one value of it. A host that does not advertise it has none, so a requirement of `anyOf: ["false"]` does not match such a host. Not gated by any extension: any *hostRequirements* may require it, and Workers should advertise it. Introduced in [RFC 0009](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0009-service.md).|
 
-A host has exactly one value of each of `attr.worker.os.family` and `attr.worker.cpu.arch`, so an *allOf* for either of
-them must have at most one element. An *allOf* written as a list of more than one element, none of which contains
-`{{ }}`, is an error at template validation. Otherwise the number of elements is checked after resolution, when the Job
-is created, and more than one is an error. This covers a list in which some element contains `{{ }}`, whose values are
-not known before then and whose elements may resolve to `null` and be skipped
-([Expression Language §1.3.2](2026-02-Expression-Language#132-evaluation-within-template-schemas)), and, with the
-`ENV_PARAMS` extension, an *allOf* written as a `<ListExpressionString>`. A custom attribute capability may have several
-values.
+A host has exactly one value of each of `attr.worker.os.family` and `attr.worker.cpu.arch`, and at most one of
+`attr.worker.preemptible`, so an *allOf* for any of them must have at most one element. An *allOf* written as a list of
+more than one element, none of which contains `{{ }}`, is an error at template validation. Otherwise the number of
+elements is checked after resolution, when the Job is created, and more than one is an error. This covers a list in
+which some element contains `{{ }}`, whose values are not known before then and whose elements may resolve to `null` and
+be skipped ([Expression Language §1.3.2](2026-02-Expression-Language#132-evaluation-within-template-schemas)), and, with
+the `ENV_PARAMS` extension, an *allOf* written as a `<ListExpressionString>`. A custom attribute capability may have
+several values.
 
 ##### 3.3.2.2. `<AttributeCapabilityValue>`
 
@@ -1743,11 +1738,12 @@ sources, not on the order in which they are combined:
    their number. A host has a set of values of an attribute (§3.3.2), and values compare ignoring case. An *anyOf*
    with one value is the same requirement as an *allOf* with that value. Let *B* be the union of every *allOf* list
    and the value of every *anyOf* with one value. *B* is the set of values a host must have.
-    1. For `attr.worker.os.family` and `attr.worker.cpu.arch`, of which a host has exactly one value, the requirements
-       are equivalent to one *anyOf* whose values are those in every *anyOf* and every *allOf* list. If no value is in
-       all of them, no host can satisfy the requirements. The submission must then be rejected, naming the Step, the
-       sources that name the attribute, and the attribute. No smaller set of sources need be at fault: *anyOf*
-       `[a, b]`, `[b, c]`, and `[a, c]` share no value, though every two of them do.
+    1. For `attr.worker.os.family` and `attr.worker.cpu.arch`, of which a host has exactly one value, and for
+       `attr.worker.preemptible`, of which it has at most one, the requirements are equivalent to one *anyOf* whose
+       values are those in every *anyOf* and every *allOf* list. If no value is in all of them, no host can satisfy the
+       requirements. The submission must then be rejected, naming the Step, the sources that name the attribute, and the
+       attribute. No smaller set of sources need be at fault: *anyOf* `[a, b]`, `[b, c]`, and `[a, c]` share no value,
+       though every two of them do.
     2. For any other attribute, the requirements are equivalent to one *allOf* of the values of *B*, if *B* is not
        empty, together with each *anyOf* of two or more values that contains no value of *B*. An *anyOf* that does
        contain one is implied by the *allOf*. A host may have any set of values, so these requirements can always be
@@ -3184,8 +3180,8 @@ errors that hold whatever those values are.
 With the `SERVICE` extension, a Service's own actions are resolved at an analogous **Service execution** stage on the
 service host: all `Param.*`, `Session.*`, `Service.File.*`, and in-scope `Service.<name>.<port>.*` values are known, and
 `<ServiceScript>` `let` bindings are evaluated. `Service.<name>.<port>.*` values are annotated `@fmtstring[host]`: they
-are resolved when the scheduler places the Service, and may change if the Service is relocated. See
-[&lt;Service&gt;](#9-service-extension-service).
+are resolved when the scheduler places the Service, and may change whenever the Service begins a new Service Session.
+See [&lt;Service&gt;](#9-service-extension-service).
 
 The `@fmtstring` and `@fmtstring[host]` annotations in this specification indicate which stage a format string is
 resolved in. An expression field, marked `@expr <type>` (see [§7.6](#76-expression-fields)), states its stage in its own
@@ -3617,23 +3613,22 @@ Where:
 4. *dependencies* — The Steps and Services this Service depends on and the Environments it requests, declines, or
    supplies values to, each a [&lt;StepDependency&gt;](#32-stepdependency). The Service is started only once every
    *dependsOn*, *step*, and *service* entry is satisfied and every Service listed by an Environment its Sessions enter
-   is READY ([&lt;Environment&gt;](#4-environment) item 8), and is stopped before any Service it depends on (see
-   [How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle)). A Step dependency orders the Service after the Step and
-   nothing more; the Step's output reaches the service host as it reaches any later Step, through a `PATH` Job Parameter
-   or other shared storage the scheduler provides. An *environment* entry supplies an Environment's parameters for the
-   Service's Sessions, requests an `ON_REQUEST` Environment for software the Service needs and the Steps do not, or,
-   with an *enableIf* that is `false`, declines a `BY_DEFAULT` one, such as a client Environment of this Service. The
-   values that the *parameters* values and *enableIf* of an *environment* entry may reference are given in the
-   [`ENV_PARAMS` Scope Summary](#732-env_params-scope-summary). `Step.Name`, which a Step's entries may reference, is
-   not among them, since a Service belongs to no Step.
+   is READY ([&lt;Environment&gt;](#4-environment) item 8), and is stopped before any Service it depends on (see [How
+   Jobs Are Run](How-Jobs-Are-Run#service-lifecycle)). A Step dependency orders the Service after the Step and nothing
+   more; the Step's output reaches the service host as it reaches any later Step, through a `PATH` Job Parameter or
+   other shared storage the scheduler provides. An *environment* entry requests, declines, or supplies values to an
+   Environment for the Service's Sessions as a Step's entry does for the Step's
+   ([&lt;StepDependency&gt;](#32-stepdependency) *environment*). The values that the *parameters* values and *enableIf*
+   of an *environment* entry may reference are given in the [`ENV_PARAMS` Scope Summary](#732-env_params-scope-summary).
+   `Step.Name`, which a Step's entries may reference, is not among them, since a Service belongs to no Step.
    Constraints:
     1. Minimum number of elements: If provided, then this list must contain at least one element.
     2. Each entry satisfies [&lt;StepDependency&gt;](#32-stepdependency) constraints 1, 10, and 11, and each
        *environment* entry follows the rules for a Step's entries, as the paragraph before constraint 10 says.
-    3. In the graph of [&lt;StepDependency&gt;](#32-stepdependency) constraint 12, a Service that lists a Step in its
-       own scope, directly or through other Services, is a cycle; a Service that a Job Environment lists, directly or
-       through other Services, has in its scope every Step whose Sessions enter that Environment, and so can list none
-       of them.
+    3. In the graph of [&lt;StepDependency&gt;](#32-stepdependency) constraint 12, a Service that lists, directly or
+       through other Services, a Step that is in the Service's own scope is a cycle; a Service that a Job Environment
+       lists, directly or through other Services, has in its scope every Step whose Sessions enter that Environment, and
+       so can list none of them.
     4. On a Service in an Environment Template, an *environment* entry also follows
        [Environment Template](#12-environment-template) item 6 constraint 5.
 5. *hostRequirements* — Describes the requirements on the Worker Host's capabilities that must be satisfied for the
@@ -3656,8 +3651,10 @@ Where:
 7. *healthCheck* — The probe by which the scheduler determines that an instance of the Service is ready to accept
    traffic and, once it is, that it remains healthy. If not provided, defaults to `{ type: TCP_CONNECT }` applied to
    every declared TCP port. A Service none of whose ports is TCP must provide a *healthCheck* of type `STDOUT` or
-   `COMMAND`; a `TCP_CONNECT` check, given or defaulted, would have no port to probe.
-   See: [&lt;ServiceHealthCheck&gt;](#94-servicehealthcheck).
+   `COMMAND`; a `TCP_CONNECT` check, given or defaulted, would have no port to probe. A Service with a TCP port that
+   does not accept connections as soon as the Service can serve, such as a metrics port opened late, should provide a
+   *healthCheck* that names its ports or uses another type, since the default probes every TCP port. See:
+   [&lt;ServiceHealthCheck&gt;](#94-servicehealthcheck).
 8. *restartPolicy* — What the scheduler does when the Service's `onRun` action exits before the scope ends. If not
    provided, defaults to `{ maxRestarts: 0 }`: the Service is never relaunched, and its exit fails the scope. See:
    [&lt;ServiceRestartPolicy&gt;](#95-servicerestartpolicy).
@@ -3761,7 +3758,8 @@ protocol: enum("TCP", "UDP") # @optional
 Where:
 
 1. *name* — The name of the port. It is the second component of `Service.<service>.<port>.*` references. Must not be
-   `File`.
+   `File`, which keeps `Service.<service>.File.*` free for a later scope, such as values or files that a Service
+   publishes to the entities that depend on it.
 2. *port* — If provided, the Service requires this specific port number on its host, in the space of the port's
    *protocol*; if the scheduler cannot provide it on the chosen host, that is a start failure (see
    [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)), and relocation to another host may succeed. If
@@ -4059,7 +4057,7 @@ protocol: enum("TCP", "UDP") # @optional
 Where:
 
 1. *name* — The `name` of a port the external Service declares. It is the second component of
-   `Service.<service>.<port>.*` references. Must not be `File`.
+   `Service.<service>.<port>.*` references. Must not be `File`, as for a [&lt;ServicePort&gt;](#93-serviceport).
 2. *protocol* — The transport protocol the Job Template expects the port to carry, matched against the attached
    Service's port at submission ([Services from Environment Templates](#122-services-from-environment-templates) item
    2). One of `TCP` or `UDP`. Default: `TCP`.
@@ -4071,11 +4069,13 @@ is checked at template validation, except that the [numeric `@fmtstring` fields]
 checked when resolved at job creation, the rules marked *(submission)* need the combined Job and are checked at
 submission (which is Job creation, [§7.4](#74-template-processing-stages), with the attached Environment Templates), and
 these are checked when the Job is created: a cycle with an edge not known at template validation (see
-[&lt;StepDependency&gt;](#32-stepdependency) constraint 12), an Environment Template Service's *environment* entry that
-does not name its own document's *environment* (see [Environment Template](#12-environment-template) item 6 constraint
-5), and, like the checks `ENV_PARAMS` adds for a Step, any other check that depends on an *enableIf* not known at
-template validation or on an attached Environment, such as the wrap hook check for a Job Template's wrapper, a Service's
-combined host requirements, and a scope that depends on which Environments a Step's or a Service's Sessions enter.
+[&lt;StepDependency&gt;](#32-stepdependency) constraint 12), resolving an Environment Template Service's *environment*
+entry that does not name its own document's *environment* and checking it under
+[&lt;StepDependency&gt;](#32-stepdependency) constraints 5–7 and, where its *enableIf* is not known at template
+validation, the `required: false` rule of [Environment Template](#12-environment-template) item 6 constraint 5, and,
+like the checks `ENV_PARAMS` adds for a Step, any other check that depends on an *enableIf* not known at template
+validation or on an attached Environment, such as the wrap hook check for a Job Template's wrapper, a Service's combined
+host requirements, and a scope that depends on which Environments a Step's or a Service's Sessions enter.
 
 | Rule | Stated in |
 |---|---|
@@ -4083,7 +4083,7 @@ combined host requirements, and a scope that depends on which Environments a Ste
 | No `Service.*` value in a field resolved at job creation | [Section 9](#9-service-extension-service) |
 | An Environment's `dependencies` is well formed and absent from `stepEnvironments` | [&lt;Environment&gt;](#4-environment) item 8 constraints 2–4 |
 | A wrapping Environment defines the hook for every kind of action that a kind of Session entering it may run | [&lt;EnvironmentActions&gt;](#43-environmentactions) `WRAP_ACTIONS` constraint 6 |
-| Every `dependencies` entry is well formed, *environment* entries appear only on Steps and Services, and an Environment Template's Service's enabled *environment* entry for another document's Environment gives `required: false` | [&lt;StepDependency&gt;](#32-stepdependency) constraints 1, 10, and 11 and the paragraph before constraint 10; [&lt;Service&gt;](#9-service-extension-service) item 4 constraint 4; [Environment Template](#12-environment-template) item 6 constraint 5 |
+| Every `dependencies` entry is well formed, *environment* entries appear only on Steps and Services, and an Environment Template's Service's enabled *environment* entry that does not name its own document's *environment* gives `required: false`, and its entry for its own *environment* does not ([&lt;StepDependency&gt;](#32-stepdependency) constraint 8) | [&lt;StepDependency&gt;](#32-stepdependency) constraints 1, 10, and 11 and the paragraph before constraint 10; [&lt;Service&gt;](#9-service-extension-service) item 4 constraint 4; [Environment Template](#12-environment-template) item 6 constraint 5 |
 | A Service's *environment* entries read only the values available to a Service's entries | [&lt;Service&gt;](#9-service-extension-service) item 4 |
 | The `dependencies` graph, including the edges from entering an Environment that lists a Service, is acyclic, with no exception for a Service's own client Environment | [&lt;StepDependency&gt;](#32-stepdependency) constraint 12; [Environment Template](#12-environment-template) item 6 constraint 4 |
 | A Service's combined host requirements do not conflict | [&lt;Service&gt;](#9-service-extension-service) item 5 |

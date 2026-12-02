@@ -6,11 +6,16 @@
 * Accepted On: (pending)
 * Depends On:
   * RFC 0002, Model Extensions (https://github.com/OpenJobDescription/openjd-specifications/issues/57)
+  * RFC 0005, Expression Language (`EXPR`) (https://github.com/OpenJobDescription/openjd-specifications/issues/112),
+    which `SERVICE` requires, and whose Expression Language this RFC extends with host and port functions
   * RFC 0010, Environment Parameters (`ENV_PARAMS`), for the `environment:` dependency entry and an Environment's
     `activation` and `enableIf` (https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md)
 * Related:
   * Discussion #145, the idea thread for this RFC (https://github.com/OpenJobDescription/openjd-specifications/discussions/145)
   * Discussion #136 / Issue #133, Environment [Monitor] extension (https://github.com/OpenJobDescription/openjd-specifications/issues/133)
+  * RFC 0008, Environment Wrap Actions (`WRAP_ACTIONS`)
+    (https://github.com/OpenJobDescription/openjd-specifications/issues/132), whose wrap hooks this RFC extends to a
+    Service's actions
 
 ## Summary
 
@@ -229,7 +234,8 @@ the store without any Job Template knowing it exists.
 
 ```yaml
 specificationVersion: "environment-2023-09"
-extensions: [SERVICE, ENV_PARAMS, EXPR]
+# FEATURE_BUNDLE_1 lets the memory requirement below read a parameter.
+extensions: [SERVICE, ENV_PARAMS, EXPR, FEATURE_BUNDLE_1]
 parameterDefinitions:
   - name: CacheMemoryMiB
     type: INT
@@ -245,7 +251,7 @@ services:
     hostRequirements:
       amounts:
         - name: amount.worker.memory
-          min: 8192
+          min: "{{ Param.CacheMemoryMiB }}"
     ports:
       - name: main
     restartPolicy:
@@ -594,7 +600,7 @@ the wiki sections it links, with "Step" read as "Service".
 | **External Service** | A Service supplied to a Job by the scheduler from an Environment Template, rather than declared in the Job Template. A Job Template that reads an external Service's endpoint declares a **requirement** for it in `externalServices`. |
 | **Inline Service** | A Service declared in the Job Template's own `services` list, as opposed to an external Service. |
 | **Environment selection** | Which Environments a Session enters, as RFC 0010 decides it from each Environment's `activation`, `enableIf`, and `exclusiveGroup` and from the entity's `environment:` entries (RFC 0010, [Which Sessions enter an Environment](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md#which-sessions-enter-an-environment)). A Service's Sessions are selected exactly as a Step's are, among the Environments that [Services run inside Environments](#services-run-inside-environments) makes available to the Service. |
-| **Request, decline, applies** | As RFC 0010 defines them for a Step, extended to Services: a Service requests an Environment with an enabled `environment:` entry in its `dependencies`, declines a `BY_DEFAULT` one with a disabled entry, and an Environment applies to it by its `activation` and those entries. |
+| **Request, decline, applies** | As RFC 0010 defines them for a Step ([§3.2](../wiki/2023-09-Template-Schemas.md#32-stepdependency) *environment* and constraint 7), with "Step" read as "Service". |
 
 ### Extension name and the documents that list it
 
@@ -603,37 +609,27 @@ the wiki sections it links, with "Step" read as "Service".
 also list `EXPR` and `ENV_PARAMS`: a Service requests and configures Environments with RFC 0010's `environment:`
 entries, and its host requirements combine with theirs by RFC 0010's rules.
 
-An Environment Template needs the `extensions` key to list `SERVICE`. RFC 0010 adds `$schema` and `extensions` to it in
-[§1.2](../wiki/2023-09-Template-Schemas.md#12-environment-template) items 2 and 3 (its
-[Changes that apply without the extension](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md#changes-that-apply-without-the-extension)
-item 4), and this RFC relies on them. An extension listed there applies to that document only, so a Job Template need
-not list `SERVICE` for its Steps to enter an attached Environment that lists an attached Service. This RFC also relies
-on the Job's Environment order that RFC 0010 states in §1.1 *jobEnvironments* (its Changes that apply without the
-extension, item 3): the attached Environments come first, in the order they are attached, then the Job Template's.
-"Attached before" in this RFC and its wiki edits refers to that order. Reading the endpoint itself needs
-`externalServices`, which requires `SERVICE`.
+An Environment Template that defines Services lists `SERVICE` in its `extensions` key
+([§1.2](../wiki/2023-09-Template-Schemas.md#12-environment-template) item 3). An extension listed there applies to that
+document only, so a Job Template need not list `SERVICE` for its Steps to enter an attached Environment that lists an
+attached Service. Reading the endpoint itself needs `externalServices`, which requires `SERVICE`. "Attached before" in
+this RFC and its wiki edits refers to the Job's Environment order
+([§1.1](../wiki/2023-09-Template-Schemas.md#11-job-template) *jobEnvironments*).
 
 ### Backward compatibility
 
 This RFC is additive and gated by the `SERVICE` extension name declared under RFC 0002:
 
 - A template that lists `SERVICE` must also list `EXPR` and `ENV_PARAMS`, and a scheduler must reject one that does
-  not. `ENV_PARAMS` supplies the `environment:` entry by which a Service requests an Environment and supplies its
-  parameter values, an Environment's `activation`, `enableIf`, and `exclusiveGroup`, and the rule that combines a
-  Service's host requirements with those of the Environments its Sessions enter. RFC 0010 specifies those for Steps,
-  and this RFC applies them to Services unchanged (see [Services run inside
-  Environments](#services-run-inside-environments)).
+  not (see [Extension name and the documents that list it](#extension-name-and-the-documents-that-list-it)).
 - No existing field changes meaning. One combination is newly rejected at submission: a wrapping Environment (RFC 0008)
-  that a Service Session enters but that does not define the `onWrapService*` hooks, such as one from a document
-  without `SERVICE`, in a Job that has any Service
-  ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates) item 4). A queue wrapper that
-  lists neither `SERVICE` nor `ENV_PARAMS`, such as one written before both extensions, behaves as `activation: ALWAYS`
-  under RFC 0010, and no Service can decline it. Such a queue rejects every Job whose Job Template has a Service that
-  runs, and every Job that uses a Service of an Environment Template attached after the wrapper, until the wrapper's
-  author defines the hooks, or lists `ENV_PARAMS` and makes the wrapper `ON_REQUEST` or keeps that extension's
-  default, `BY_DEFAULT`, for each Service to decline. Each of these lists `ENV_PARAMS`: the hooks need `SERVICE`, which
-  requires it, and `activation` is part of it. So a wrapper that must still be entered by every Session that may enter
-  it also sets `activation: ALWAYS`.
+  that a Service Session enters and that does not define the `onWrapService*` hooks
+  ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates) item 4). Every Session that may
+  enter a wrapper whose document lists neither `SERVICE` nor `ENV_PARAMS` enters it
+  ([§4](../wiki/2023-09-Template-Schemas.md#4-environment) *activation*), so a queue that attaches one rejects every Job
+  with a Service whose Sessions enter it. The wrapper's author fixes this by defining the hooks, or by listing
+  `ENV_PARAMS` and letting Services leave the wrapper out; a wrapper that must still be entered by every Session defines
+  the hooks and sets `activation: ALWAYS`.
 - `attr.worker.preemptible` is a new standard attribute name that any *hostRequirements* may require, with or without
   the extension (see [`attr.worker.preemptible`](#attrworkerpreemptible)).
 
@@ -651,10 +647,11 @@ the new parts:
 
 * [§9.2](../wiki/2023-09-Template-Schemas.md#92-servicename) `<ServiceName>`: an identifier other than `File`, which
   `Service.File.*` reserves.
-* [§9.3](../wiki/2023-09-Template-Schemas.md#93-serviceport) `<ServicePort>`: a name, an optional fixed number, and a
-  protocol, plus the form of `bindAddress` and `connectAddress`. Ports are named so that the scheduler can choose the
-  numbers (see [Ports are named](#ports-are-named)), and an IPv6 address is never bracketed, so templates join an
-  address and a port with `join_host_port`.
+* [§9.3](../wiki/2023-09-Template-Schemas.md#93-serviceport) `<ServicePort>`: a name other than `File`, which keeps
+  `Service.<name>.File.*` free for a later scope such as [values published by a Service](#future-work), an optional
+  fixed number, and a protocol, plus the form of `bindAddress` and `connectAddress`. Ports are named so that the
+  scheduler can choose the numbers (see [Ports are named](#ports-are-named)), and an IPv6 address is never bracketed, so
+  templates join an address and a port with `join_host_port`.
 * [§9.4](../wiki/2023-09-Template-Schemas.md#94-servicehealthcheck) `<ServiceHealthCheck>`: one probe, `TCP_CONNECT`,
   `COMMAND`, or `STDOUT`, that decides readiness and then health (see [Health is declared, not
   inferred](#health-is-declared-not-inferred)).
@@ -704,9 +701,6 @@ note that a `timeout` on `onRun` is measured from launch and that its expiry is 
 files.
 
 ### Depending on a Service
-
-RFC 0010 adds numbered items and constraints to §3.2 and numbered items to the §4 item list. This RFC's are
-numbered after RFC 0010's: §3.2 item 4, `service`, §3.2 constraints 10–12, and §4 item 8, `dependencies`.
 
 A Step, a Service, a Job Environment, or an Environment Template's `environment` that uses a Service lists it in its
 `dependencies`, in the same list as the Steps it depends on (see
@@ -761,13 +755,12 @@ disabled entry by which the Service declines a `BY_DEFAULT` one.
 
 An Environment Template's Service follows the same rules, with its own document in place of the Job Template and the
 Environment Templates attached before it in place of the attached ones
-([§1.2](../wiki/2023-09-Template-Schemas.md#12-environment-template) item 6 constraint 5). It can supply values to its
-own document's Environment, decline that Environment when it lists the Service, and request or decline an earlier
-attachment's Environment. A request for an earlier attachment's Environment gives `required: false` (see [An
-Environment Template's Service requests another document's Environment only
+([§1.2](../wiki/2023-09-Template-Schemas.md#12-environment-template) item 6 constraint 5). In addition, its enabled
+entry for an earlier attachment's Environment gives `required: false` (see [An Environment Template's Service requests
+another document's Environment only
 optionally](#an-environment-templates-service-requests-another-documents-environment-only-optionally)). The [Services
-from Environment Templates](../wiki/How-Jobs-Are-Run.md#services-from-environment-templates) section of How Jobs Are
-Run explains this for queue administrators.
+from Environment Templates](../wiki/How-Jobs-Are-Run.md#services-from-environment-templates) section of How Jobs Are Run
+explains this for queue administrators.
 
 [§9](../wiki/2023-09-Template-Schemas.md#9-service-extension-service) item 5 combines a Service's `hostRequirements`
 with those of the Environments its Sessions enter, by RFC 0010's rules for a Step's combined host requirements
@@ -883,9 +876,13 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
 
 [§3.3.2.1](../wiki/2023-09-Template-Schemas.md#3321-attributecapabilityname) adds the standard attribute
 `attr.worker.preemptible`, `true` or `false`. It is not gated by any extension: any *hostRequirements* may require it,
-and Workers should advertise it. A host that does not advertise it does not match `anyOf: ["false"]`. This RFC
-introduces it because a long-lived Service is the first entity in the specification whose correctness depends on not
-being preempted mid-scope, and How Jobs Are Run advises authors of stateful Services to require it.
+and Workers should advertise it. A host has at most one value of it, so an *allOf* for it has at most one element and
+its requirements from several sources combine as `attr.worker.os.family`'s do
+([§3.3.3](../wiki/2023-09-Template-Schemas.md#333-combined-host-requirements) rule 2.1): a Service that requires `true`
+and enters an Environment that requires `false` is rejected. A host that does not advertise it does not match
+`anyOf: ["false"]`. This RFC introduces it because a long-lived Service is the first entity in the specification whose
+correctness depends on not being preempted mid-scope, and How Jobs Are Run advises authors of stateful Services to
+require it.
 
 ### Validation
 
@@ -1064,13 +1061,9 @@ wrote. With the rule, every edge from entering an Environment points to a Servic
 document or an earlier one, so a cycle never spans documents, and each author can keep their own
 document acyclic.
 
-Applied to `X` itself, the rule makes `X` wait for itself, and that is rejected as a cycle. The
-template author keeps `X`'s Sessions out of its client Environment with the means RFC 0010 already
-gives: an `ON_REQUEST` client Environment that the Steps request, or a disabled entry by which `X`
-declines a `BY_DEFAULT` one (see [Services run inside Environments](#services-run-inside-environments),
-and RFC 0010's [Requesting an Environment from a
-Step](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md#requesting-an-environment-from-a-step)
-for the disabled entry).
+Applied to `X` itself, the rule makes `X` wait for itself, and that is rejected as a cycle. The template author keeps
+`X`'s Sessions out of its client Environment with the means RFC 0010 already gives (see [Services run inside
+Environments](#services-run-inside-environments)).
 
 An Environment Template's Service may also request or decline an earlier attachment's Environment. Neither adds an
 edge to a later document: a decline can let the Service's Sessions enter a later member of an `exclusiveGroup`, and a
@@ -1088,11 +1081,12 @@ with the values it supplies, where the queue attaches one, and runs without it o
 Environment need no such rule: the document always carries it, so they are checked when the document is validated, as
 a Job Template's entries for its own Job Environments are.
 
-An earlier draft allowed an Environment Template's Service only disabled entries, on the grounds that its author could
-give the document's Environment its values directly. That did not cover a Service that needs different values from the
-Steps, which the [Service that asks for its own software](#a-service-that-asks-for-its-own-software) example shows for
-a Job Template's Service, and `required: false` already answers the concern that a request depends on another
-document. The rule that a Service follows RFC 0010 as a Step does settles the rest.
+Allowing an Environment Template's Service only disabled entries, on the grounds that its author can give the document's
+Environment its values directly, would not cover a Service that needs different values from the Steps, which the
+[Service that asks for its own software](#a-service-that-asks-for-its-own-software) example shows for a Job Template's
+Service, while `required: false` already answers the concern that a request depends on another document. The rule that a
+Service follows RFC 0010 as a Step does settles how its entries resolve, when they are checked, and what a disabled one
+does.
 
 ### The host and port functions are part of `SERVICE`
 
@@ -1117,6 +1111,54 @@ A failure before *onRun* launches (an Environment's `onEnter`, or the Service's 
 usually as transient as an *onRun* crash: a package mirror hiccup, a container pull timeout.
 Treating it as terminal while retrying an *onRun* crash would fail a Job for exactly the fault
 `restartPolicy` exists to absorb.
+
+### The limits chosen
+
+A scheduler places, probes, and stops each Service, and allocates and publishes each of its ports, so these lists need
+bounds that a template author can rely on and a scheduler can plan for. The Basic Examples use one Service per document
+and one or two ports per Service. A limit of 10 Services per document, 10 `externalServices` requirements, and 10 ports
+per Service leaves room for a Job with several cooperating Services, such as a coordinator, a cache, and a license
+proxy, while keeping the dependency graph and the set of ports a scheduler must publish small. The limit on Services
+applies to each document, so a queue can supply more through several Environment Templates, and the scheduler bounds the
+total by how many it attaches. A later revision can raise these limits without changing what a valid template means.
+
+The health-check defaults follow the cost of a probe. A `TCP_CONNECT` probe is cheap, so before READY it runs every
+second; a `COMMAND` probe starts a process, so it runs every 5 seconds. After READY both run every 30 seconds, and 3
+consecutive failures make the instance UNHEALTHY, so one slow probe does not relaunch it and a dead one is found in
+about 90 seconds. An `onHealthCheck` that has not finished in 30 seconds is canceled, so that after READY one hung probe
+cannot delay the next one by more than an interval. These are the defaults of Docker Compose's `healthcheck`: a
+30-second interval, a 30-second timeout, and 3 retries. `readinessTimeoutSeconds` defaults to 300 seconds, which gives a
+server that loads data at start time five minutes; a Service that needs longer sets it.
+
+## Security Considerations
+
+### Who can reach a Service
+
+A Service listens on ports that must be reachable from every host in its scope
+([How Jobs Are Run](../wiki/How-Jobs-Are-Run.md#services)). Anything that can reach `connectAddress` and `port` can talk
+to the Service: a Task of the same Job, a Task of another Job on a shared host or network, or any other process on that
+network. This specification provides no authentication of clients and no isolation between Jobs. A `bindAddress` may be
+a wildcard address, and the Services of different Jobs may share a host.
+
+### What a scheduler should do
+
+A scheduler should bind each port to the narrowest address that still lets every host that must reach the Service reach
+it, for example a loopback address when its whole scope runs on the service host. It should isolate Jobs from one
+another's Services where it can, for example with a network or firewall rules per Job. It should document what it
+guarantees, so that template authors know who else can reach their Services.
+
+### What a template author should do
+
+An author should assume that others can reach a Service's ports unless the scheduler documents otherwise, and enable
+the server's own authentication where it has one, such as a Valkey password. A Service can generate a credential in
+`onEnter` and pass it to its clients out of band, for example in a file on storage that only the Job can read. The
+Future Work item [values published by a Service](#future-work) would give such a credential a channel of its own. The
+Basic Examples leave authentication out to stay short.
+
+### Endpoint values are not secrets
+
+`Service.*` values appear in the commands and environment variables that use them and in Session logs, and a render
+management system may show them to anyone who can see the Job. They are not secrets.
 
 ## Prior Art
 
@@ -1184,7 +1226,7 @@ These parts of the proposal changed while the prototype was developed alongside 
    Environment of the Job, an Environment that a later document added could list a Service and close a cycle that no
    single document contains. With this rule, every cycle is within one document (see [Service Sessions enter the Job's
    Environments by the Steps' rule](#service-sessions-enter-the-jobs-environments-by-the-steps-rule)).
-5. **An Environment Template's Service may decline an earlier attachment's Environment.** An audit of the
+5. **An Environment Template's Service may decline or request an earlier attachment's Environment.** An audit of the
    earlier-documents rule found that an earlier attachment's `BY_DEFAULT` Environment with a parameter that has no
    default, or a `BY_DEFAULT` wrapper without the `onWrapService*` hooks, failed every Job that used a later
    attachment's Service, so two Environment Templates could be incompatible only because of their attachment order.
@@ -1193,11 +1235,11 @@ These parts of the proposal changed while the prototype was developed alongside 
    supply values to its own document's Environment (see the
    [rationale](#an-environment-templates-service-requests-another-documents-environment-only-optionally)).
 6. **Smaller rules the prototype made explicit.** `openjd_fail` from `onRun` is itself an instance failure; every
-   `Wrapped*` group is in scope in a hook's `timeout` and `cancelation`; a Step's Environments are exited before a
-   Service whose scope ends with the Step is stopped; a Service's embedded files stay in place until its Session ends;
-   the `STDOUT` heartbeat deadline is re-armed by each line; the Services that depend on a Service that begins a new
-   Service Session are stopped and restarted in dependency order; `repr_sh` accepts `int` and `list[int]`; and RFC
-   0010's rules for empty, discarded, and one-expression host requirements apply to a Service's own `hostRequirements`.
+   `Wrapped*` group is in scope in a hook's `timeout` and `cancelation`; a Service is not stopped while a Session that
+   entered an Environment listing it is open; a Service's embedded files stay in place until its Session ends; the
+   `STDOUT` heartbeat deadline is re-armed by each line; the Services that depend on a Service that begins a new Service
+   Session are stopped and restarted in dependency order; `repr_sh` accepts `int` and `list[int]`; and RFC 0010's rules
+   for empty, discarded, and one-expression host requirements apply to a Service's own `hostRequirements`.
 
 These were hard to implement or are left open:
 
@@ -1206,7 +1248,9 @@ These were hard to implement or are left open:
    attribution rules of [§9.7.1](../wiki/2023-09-Template-Schemas.md#971-concurrency-of-onhealthcheck-with-onrun).
 2. **Stop order on failure.** When a listed Service fails or begins a new Session, the prototype can end its Session
    before it stops the READY Services that list it, so a dependent's `onExit` can run after the listed Service's. The
-   specification's order is clear; the prototype's scheduler would need restructuring to follow it in every case.
+   specification's order is clear; the prototype's scheduler would need restructuring to follow it in every case. No
+   execution fixture checks this order, so the conformance suite does not show the gap (see its
+   [README](../conformance-tests/2023-09/SERVICE/README.md#semantics-tested-by-the-execution-fixtures)).
 3. **Questions the specification leaves to implementations.** Whether a port released by one Service Session may be
    given to a later one in the same Job, and what a runner without Task retries, such as `openjd run`, does with a Task
    that fails against an UNREADY `KEEP` Service. For ports, the prototype never gives a released number to a different
@@ -1222,10 +1266,11 @@ These were hard to implement or are left open:
   alongside `onRun` needed a second action slot with its own cancelation and per-action attribution on captured
   output. The health phase adds a probe loop that outlives readiness, counts consecutive failures, and turns the
   threshold into a cancelation of `onRun`.
-- **Python (openjd-model, openjd-sessions)**: The Python packages are intended to become bindings
-  over openjd-rs. The `v0` releases of `openjd-model-for-python` and `openjd-sessions-for-python`
-  would therefore not gain this extension; a `v1` built on the bindings would inherit it, exposing
-  the new models, the Service Session, and the `Service.*` scope.
+- **Python (openjd-model-for-python, openjd-sessions-for-python)**: As RFC 0010 says, openjd-model-for-python includes
+  Rust-backed bindings to openjd-rs, and openjd-sessions-for-python a Session that runs on them. Python gets `SERVICE`
+  the same way, by extending the bindings to the new models, Job creation for Services, the Service Session, and the
+  `Service.*` scope, rather than from a second implementation. The pure-Python pydantic model would need the same
+  changes as `openjd-model` to support the extension itself.
 - **Schedulers**: This is where most of the work lives. A scheduler must place Services, allocate
   ports, guarantee cross-host reachability over each port's protocol, gate Task scheduling on
   readiness, keep probing after READY, track instance failures, implement `KEEP`/`RERUN`, and stop
@@ -1337,12 +1382,12 @@ could return as future work if a per-Service *external* wrapper is ever needed.
   as a `list[string]`, for a pool of identical daemons serving a single driver (a distributed
   cache, for example). Deferred until the single-instance model has been exercised; the
   co-scheduled Step above covers the cases where the replicas are themselves the work.
-* **Values published by a Service to its consumers.** A Service's `onEnter` can hand values to its
-  own actions through `openjd_env`, but nothing a Service computes (a generated credential, a
-  discovered device, a path) reaches the Steps that depend on it except over its endpoint. A
-  follow-up could add a `Service.<name>.Var.*` scope or an `openjd_service_var` message, with the
-  same visibility rule as the endpoint values. This RFC leaves it out because the endpoint suffices
-  for the use cases it targets and the scheduler-mediated channel needs a design of its own.
+* **Values published by a Service to its consumers.** A Service's `onEnter` can hand values to its own actions through
+  `openjd_env`, but nothing a Service computes (a generated credential, a discovered device, a path) reaches the Steps
+  that depend on it except over its endpoint. A follow-up could add a `Service.<name>.Var.*` scope or an
+  `openjd_service_var` message, and files published under `Service.<name>.File.*`, with the same visibility rule as the
+  endpoint values. This RFC leaves it out because the endpoint suffices for the use cases it targets and the
+  scheduler-mediated channel needs a design of its own.
 * **The host and port functions in `EXPR`.** `join_host_port`, `split_host_port`, `is_ipv4`, `is_ipv6`, and `repr_sh`
   of an `int` and of a `list[int]` are useful without a Service, for example to format an endpoint given as a Job
   Parameter. A later change to the Expression Language could move them from `SERVICE` to `EXPR` (see [The host and port
