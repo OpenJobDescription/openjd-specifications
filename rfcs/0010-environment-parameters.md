@@ -583,7 +583,8 @@ The [Expression Language](../wiki/2026-02-Expression-Language.md) adds the new s
 [§1.2.2](../wiki/2026-02-Expression-Language.md#122-built-in-symbol-types), defines expression fields in
 [§1.3.2](../wiki/2026-02-Expression-Language.md#132-evaluation-within-template-schemas), and says in [Progressive
 Expression Evaluation](../wiki/2026-02-Expression-Language.md#progressive-expression-evaluation) that an Environment's
-*enableIf* reads only concrete values at Job creation.
+*enableIf* reads only concrete values at Job creation where it decides whether a Step's Sessions enter the Environment,
+and unknown values only where it is evaluated to report its errors.
 [§2.1.6](../wiki/2026-02-Expression-Language.md#216-logical-operators) gives the results of `and`, `or`, and `not` with
 an unknown operand, such as `U and false = false`, and a conditional whose branches give the same value is that value,
 which template validation uses to decide which errors it reports early.
@@ -752,13 +753,14 @@ Step's `let` bindings.
 
 A disabled Environment's values are not checked against their types and constraints, since a Step that never enters it
 has no reason to configure them. A parameter without a `default` must still be supplied by every Step the Environment
-applies to (see [Required parameters are allowed](#required-parameters-are-allowed)), and the *enableIf* reads only
-concrete values (see [`enableIf` sees only concrete values](#enableif-sees-only-concrete-values)).
+applies to (see [Required parameters are allowed](#required-parameters-are-allowed)), and, for a Step whose Sessions may
+enter the Environment, the *enableIf* reads only concrete values (see [`enableIf` decides entry only with concrete
+values](#enableif-decides-entry-only-with-concrete-values)).
 
 `Job.EnvNames` lists an Environment even for the Steps for which it is disabled. Otherwise `Job.EnvNames` would depend
 on *enableIf* results that can be computed from `Job.EnvNames`.
 
-### `enableIf` sees only concrete values
+### `enableIf` decides entry only with concrete values
 
 An earlier draft decided the Environment's *enableIf* before checking that the Step supplied its required parameters,
 and evaluated it with a missing or unconvertible value as unknown. Whether `"Env.Param.X == 'a' and false"` rejected a
@@ -840,16 +842,17 @@ then fail for some Job Parameters and not others, which is what
 the fields that read no effective values. It would also make template validation's §7.6 rule 6 depend on which Steps
 reach the Environment: a validator could not report `1 / 0` there, because some Job might not evaluate it.
 
-So Job creation always evaluates them. For a Step for which the Environment is superseded, they are evaluated with the
-Step's values. The Step never enters the Environment, so its values are not checked, and one that does not resolve or
-convert is read as unknown, `unresolved[T]` of its parameter's type, rather than reported. Where no Step evaluates the
-*enableIf*, or none resolves the *hostRequirements*, whatever the reason, they are evaluated once for the Job with
-every `Env.Param.*` and `Env.RawParam.*` value unknown and the Job Parameters concrete, as template validation
-evaluates them. An error is then one that holds whatever the Environment's values are, so `Param.X // Param.Y` with
-`Y` submitted as `0` is rejected and `10 // Env.Param.N` is not. Defaults are not used, since no Step takes them. The
-cases are defined by what happened, not by why, so an Environment that no Step reaches for a reason another extension
-adds, such as a Step skipped by `CONTROL_FLOW`, is covered without more text. The results are discarded: they never
-enable an Environment or add to a Step's requirements.
+So Job creation always evaluates them. For a Step for which the Environment is superseded, the *enableIf* is evaluated
+with the Step's values, and so are the *hostRequirements* unless that *enableIf* is `false`, since an author may use the
+*enableIf* to guard a requirement that would fail for some values. The Step never enters the Environment, so its values
+are not checked, and one that does not resolve or convert is read as unknown, `unresolved[T]` of its parameter's type,
+rather than reported. Where no Step evaluates the *enableIf*, or none resolves the *hostRequirements*, whatever the
+reason, they are evaluated once for the Job with every `Env.Param.*` and `Env.RawParam.*` value unknown and the Job
+Parameters concrete, and otherwise as template validation evaluates them. An error is then one that holds whatever the
+Environment's values are, so `Param.X // Param.Y` with `Y` submitted as `0` is rejected and `10 // Env.Param.N` is not.
+Defaults are not used, since no Step takes them. The cases are defined by what happened, not by why, so an Environment
+that no Step reaches for a reason another extension adds, such as a Step skipped by `CONTROL_FLOW`, is covered without
+more text. The results are discarded: they never enable an Environment or add to a Step's requirements.
 
 ### `required` with an `exclusiveGroup`
 
@@ -1192,8 +1195,9 @@ These parts of the proposal changed because of the prototype:
 6. **Required parameters are checked before `enableIf`.** The prototype decided an Environment's *enableIf* first and
    treated a missing value as unknown, so `"not Param.F and Env.Param.X == 'a'"` disabled the Environment for a Step
    that did not supply `X`, and the Job ran. Whether it should was not defined. Constraint 7 now applies to every
-   Environment that applies to the Step, whatever its *enableIf*, and the *enableIf* reads only concrete values (see
-   [`enableIf` sees only concrete values](#enableif-sees-only-concrete-values)).
+   Environment that applies to the Step, whatever its *enableIf*, and, for a Step whose Sessions may enter the
+   Environment, the *enableIf* reads only concrete values (see
+   [`enableIf` decides entry only with concrete values](#enableif-decides-entry-only-with-concrete-values)).
 
 These were unclear or hard to implement:
 

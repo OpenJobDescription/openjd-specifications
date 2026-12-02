@@ -155,10 +155,11 @@ cannot be worked out, such as `"many"` for an INT parameter, it is not evaluated
 
 An **Environment**'s own `enableIf` and `hostRequirements` are checked when the Job is created even where no Step's
 **Sessions** enter it, so a mistake such as `1 / 0` is reported then. For a Step whose **Sessions** enter an earlier
-**Environment** of the same `exclusiveGroup`, they are checked with the Step's values, and a value that cannot be worked
-out is not an error. An `enableIf` that no Step evaluates, such as that of an `ON_REQUEST` **Environment** that no Step
-asks for, is checked once for the Job without the **Environment**'s parameter values, and an error is reported only
-where every value would give it. `hostRequirements` that no Step resolves are checked the same way.
+**Environment** of the same `exclusiveGroup`, its `enableIf` is checked with the Step's values, and so are its
+`hostRequirements` unless that `enableIf` is false, and a value that cannot be worked out is not an error. An `enableIf`
+that no Step evaluates, such as that of an `ON_REQUEST` **Environment** that no Step asks for, is checked once for the
+Job without the **Environment**'s parameter values, and an error is reported only where every value would give it.
+`hostRequirements` that no Step resolves are checked the same way.
 
 All of these values and decisions are worked out once, when the Job is created, from the Job Parameters and the
 templates. So before anything runs, the render management system knows which **Environments** each Step's

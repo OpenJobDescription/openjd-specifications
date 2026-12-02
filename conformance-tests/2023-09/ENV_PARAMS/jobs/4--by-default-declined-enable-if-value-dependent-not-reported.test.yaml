@@ -1,4 +1,4 @@
-# Template Schemas §4 item 6, §7.4.1 step 6 (RFC 0010): the attached-Environment form of
+# Template Schemas §4 item 6, §7.4.1 step 6 (RFC 0010): the attached, declined BY_DEFAULT counterpart of
 # 4--on-request-unrequested-enable-if-value-dependent-not-reported. Lic is an attached BY_DEFAULT Environment that A,
 # the only Step, declines, so its enableIf is evaluated once for the Job, with N as unresolved[int] rather than its
 # default 0. 10 // Env.Param.N > 0 is then unresolved, not an error, and the Job runs.
