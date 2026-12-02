@@ -1,0 +1,56 @@
+# Template Schemas §4 items 5 and 7, §3.3, §7.4.1 step 8 (RFC 0010): a superseded Environment's hostRequirements are
+# still resolved for the Step when its enableIf is not false, and an error in them is reported. Conda, attached first,
+# is entered, so Docker is superseded for S. S supplies Seats: 5, so the anyOf value {{ ['a'][Env.Param.Seats] }} is
+# an index out of range, and the Job is rejected when it is created. Each template passes openjd check on its own.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [ENV_PARAMS, EXPR]
+  name: GroupJob
+  steps:
+  - name: S
+    dependencies:
+    - environment: Conda
+      parameters:
+        Packages: colmap=3.11
+    - environment: Docker
+      parameters:
+        Seats: 5
+    script:
+      actions:
+        onRun:
+          command: echo
+          args: [TASK, S]
+environments:
+- specificationVersion: environment-2023-09
+  extensions: [ENV_PARAMS, EXPR]
+  environment:
+    name: Conda
+    exclusiveGroup: SoftwareProvider
+    envParameterDefinitions:
+    - name: Packages
+      type: STRING
+      default: ""
+    script:
+      actions:
+        onEnter:
+          command: echo
+          args: [ENTER, Conda]
+- specificationVersion: environment-2023-09
+  extensions: [ENV_PARAMS, EXPR]
+  environment:
+    name: Docker
+    activation: ON_REQUEST
+    hostRequirements:
+      attributes:
+      - name: conformance:attr.flavor
+        anyOf: ["{{ ['a'][Env.Param.Seats] }}"]
+    exclusiveGroup: SoftwareProvider
+    envParameterDefinitions:
+    - name: Seats
+      type: INT
+    script:
+      actions:
+        onEnter:
+          command: echo
+          args: [ENTER, Docker]
+runOn: [posix, windows]

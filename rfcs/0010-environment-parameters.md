@@ -501,9 +501,13 @@ after constraint 7, which does not depend on it (see *Applies* in [Terminology](
 *enableIf* that reads a value that fails to resolve or does not convert is not evaluated, and the value is an error. §4
 item 7, *exclusiveGroup*, names a group of Environments of which each Step's Sessions enter only the first, in the Job's
 Environment order, that they would otherwise enter and that its *enableIf* does not disable. The later ones are
-superseded, which disables them for the Step, and their *enableIf* is not evaluated. Attached Environments come first,
-so one can supersede a Job Environment, and a validator given only the Job Template never treats a grouped Job
-Environment as known to be entered. An `ALWAYS` Environment cannot have a group (see
+superseded, which disables them for the Step. Their *enableIf* is still evaluated for the Step, and their
+*hostRequirements* resolved, so that errors in them are reported, with a value that does not resolve or convert read
+as unknown; the results do not change which Environment is entered. An Environment *enableIf* that no Step evaluates,
+and *hostRequirements* that no Step resolves, are evaluated once for the Job, with the Environment's parameters unknown
+(see [An Environment's own fields are always evaluated](#an-environments-own-fields-are-always-evaluated)). Attached
+Environments come first, so one can supersede a Job Environment, and a validator given only the Job Template never
+treats a grouped Job Environment as known to be entered. An `ALWAYS` Environment cannot have a group (see
 [`exclusiveGroup`](#exclusivegroup)). A Step Environment may have *enableIf* but none of the other new fields (see
 [Not on Step Environments](#not-on-step-environments)).
 
@@ -542,7 +546,8 @@ See [The limits chosen](#the-limits-chosen) for why.
 
 ### Host requirements
 
-§4 item 5 gives an Environment *hostRequirements*, resolved per entering Step with that Step's values. The new
+§4 item 5 gives an Environment *hostRequirements*, resolved per entering Step with that Step's values, and, only to
+report errors, for a Step for which it is superseded and once for the Job where no Step resolves them. The new
 [§3.3.3](../wiki/2023-09-Template-Schemas.md#333-combined-host-requirements) combines them with the Step's own by
 conjunction, and gives a normalized form that does not depend on the order of the sources.
 [§3.3.2.1](../wiki/2023-09-Template-Schemas.md#3321-attributecapabilityname) now states that a host has one value of
@@ -762,9 +767,12 @@ define, so two implementations could accept different Jobs.
 
 Now a missing value is an error of the Step, whatever the *enableIf* is, and an *enableIf* that reads a value that does
 not resolve or convert is not evaluated, and the value is an error. Whether a value is read is a property of the text,
-so it does not depend on evaluation order. At Job creation the *enableIf* is then an ordinary evaluation of concrete
-values. For an *enableIf*, unknown values remain only at template validation, where the values the §7.4 stage table
-lists are not yet known, and there they only decide which errors are reported early. The Expression Language now defines
+so it does not depend on evaluation order. At Job creation the *enableIf* is then, for each Step whose Sessions may
+enter the Environment, an ordinary evaluation of concrete values. For an *enableIf*, unknown values remain at template
+validation, where the values the §7.4 stage table lists are not yet known, and there they only decide which errors are
+reported early. At Job creation they remain only where the *enableIf* is evaluated just to report its errors: for a
+Step for which the Environment is superseded, and once for the Job when no Step evaluates it (see [An Environment's own
+fields are always evaluated](#an-environments-own-fields-are-always-evaluated)). The Expression Language now defines
 their results, such as `U and false = false`, so validators agree on which values are known.
 
 A value that the *enableIf* does not read still need not convert when the Environment is disabled: an entry
@@ -820,6 +828,28 @@ optional. Its other fields resolved at Job creation, such as an action's *timeou
 effective values, so they can be checked whether or not any Step enters the Environment, as they are without the
 extension. Skipping them would leave an error in a Job Environment unreported until some Job enables it, so the same
 Job Template would fail for some Job Parameters and not others.
+
+### An Environment's own fields are always evaluated
+
+An Environment's *enableIf* and *hostRequirements* read the Step's values, so they are evaluated per Step. Evaluating
+them only for the Steps whose Sessions may enter the Environment would leave an error such as `1 / 0`, or a name that
+does not exist, unreported in an `ON_REQUEST` Environment that no Step requests, a `BY_DEFAULT` one that every Step
+declines, or one that an earlier member of its `exclusiveGroup` supersedes for every Step. The same Job Template would
+then fail for some Job Parameters and not others, which is what
+[A disabled Environment's other fields are resolved](#a-disabled-environments-other-fields-are-resolved) avoids for
+the fields that read no effective values. It would also make template validation's §7.6 rule 6 depend on which Steps
+reach the Environment: a validator could not report `1 / 0` there, because some Job might not evaluate it.
+
+So Job creation always evaluates them. For a Step for which the Environment is superseded, they are evaluated with the
+Step's values. The Step never enters the Environment, so its values are not checked, and one that does not resolve or
+convert is read as unknown, `unresolved[T]` of its parameter's type, rather than reported. Where no Step evaluates the
+*enableIf*, or none resolves the *hostRequirements*, whatever the reason, they are evaluated once for the Job with
+every `Env.Param.*` and `Env.RawParam.*` value unknown and the Job Parameters concrete, as template validation
+evaluates them. An error is then one that holds whatever the Environment's values are, so `Param.X // Param.Y` with
+`Y` submitted as `0` is rejected and `10 // Env.Param.N` is not. Defaults are not used, since no Step takes them. The
+cases are defined by what happened, not by why, so an Environment that no Step reaches for a reason another extension
+adds, such as a Step skipped by `CONTROL_FLOW`, is covered without more text. The results are discarded: they never
+enable an Environment or add to a Step's requirements.
 
 ### `required` with an `exclusiveGroup`
 
@@ -913,8 +943,9 @@ Environment Template, and could only choose per Job.
 
 A shared name keeps each *enableIf* about the Environment's own values, and the order of attachment, which the operator
 already controls, decides precedence. The group is applied as each *enableIf* is evaluated, so a Step that gives the
-first Environment nothing to do falls through to the next, and an Environment that is superseded is not evaluated, so
-its *enableIf* need not be resolvable for Steps it never serves. A group can include a Job Template's own Environment,
+first Environment nothing to do falls through to the next. A superseded Environment's values are not checked, so they
+need not be resolvable for Steps it never serves: its *enableIf* is still evaluated, to report its errors, but reads a
+value that does not resolve as unknown. A group can include a Job Template's own Environment,
 which an attached one then supersedes; a validator without the Environment Templates cannot know that, so for it a
 Step's Sessions are never known to enter such an Environment ([§4](../wiki/2023-09-Template-Schemas.md#4-environment)).
 An `ALWAYS` Environment cannot be in a group, because the group could leave it out of a Step's Sessions.
@@ -1123,7 +1154,9 @@ The prototype is the `env-params-prototype` branch of
 implements the extension in `openjd-model`, `openjd-sessions`, `openjd-cli`, and `openjd-for-js`, and its `openjd
 check`, `openjd summary`, and `openjd run` pass every 2023-09 conformance test at this RFC's head on Linux, including
 the 452 under `conformance-tests/2023-09/ENV_PARAMS`, except the 3 of those that run only on Windows, which are skipped
-there. The `env-params` branch of
+there. The rule that an Environment's *enableIf* and *hostRequirements* are evaluated where no Step's Sessions enter
+it ([An Environment's own fields are always evaluated](#an-environments-own-fields-are-always-evaluated)) came after
+the prototype, and the prototype does not implement it. The `env-params` branch of
 [mwiebe/openjd-model-for-python](https://github.com/mwiebe/openjd-model-for-python/tree/env-params) exposes it to Python
 through the Rust-backed bindings.
 
@@ -1132,8 +1165,8 @@ These parts of the proposal changed because of the prototype:
 1. **Exclusive groups are decided across documents.** The first implementation of `exclusiveGroup` decided each
    document's Environments separately, which gave the wrong result when a group spans the Job Template and an attached
    Environment Template. [§7.4.1](../wiki/2023-09-Template-Schemas.md#741-job-creation-with-env_params)
-   now decides every Environment of a Step in the Job's Environment order, and its step 6 says that a superseded
-   Environment's *enableIf* is not evaluated for the Step.
+   now decides every Environment of a Step in the Job's Environment order, so whether an Environment is superseded is
+   known when its *enableIf* is evaluated for the Step.
 2. **What a validator knows before Job creation.** Without the Environment Templates, a validator cannot know whether a
    grouped Job Environment is entered, because an attached member of its group may come first.
    [§4](../wiki/2023-09-Template-Schemas.md#4-environment) now says when an Environment is known to be entered or not
@@ -1178,7 +1211,7 @@ These were unclear or hard to implement:
   `environment:` and `step:` forms of `StepDependency`, `Job.EnvNames`, and the `Env.Param.*` and `Env.RawParam.*`
   scopes, reusing the existing parameter-definition and host-requirement types. Job creation computes each Step's
   Environment set (evaluating the Environments' *enableIf* in the Job's Environment order and applying each
-  `exclusiveGroup` as it goes, so a superseded Environment's *enableIf* is not evaluated), effective values, and
+  `exclusiveGroup` as it goes, so a superseded Environment's values are not checked), effective values, and
   combined host requirements, in the order §7.4.1 gives, and stores them on the Job's Steps. `openjd-sessions` takes the
   effective values when it enters an Environment, as it takes Job Parameter values today, and `openjd run` passes the
   values of the Step being run.

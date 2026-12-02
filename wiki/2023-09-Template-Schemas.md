@@ -1066,8 +1066,10 @@ Where:
         * `ON_REQUEST` — The Step does not request the Environment, as if the entry were absent.
         * `BY_DEFAULT` — The Step *declines* the Environment. Its Sessions do not enter it, exactly as for an
           `ON_REQUEST` Environment that the Step does not request. The Environment's *enableIf* is not evaluated for the
-          Step. Constraint 7, the checks of the Step's effective values, and the Environment's *hostRequirements* do not
-          apply to the Step.
+          Step, and its *hostRequirements* are not resolved for it. Constraint 7, the checks of the Step's effective
+          values, and the Environment's *hostRequirements* do not apply to the Step. If no Step evaluates the
+          *enableIf*, or none resolves the *hostRequirements*, they are evaluated once for the Job
+          ([&lt;Environment&gt;](#4-environment) items 5 and 6).
         * `ALWAYS` — An error (see [&lt;Environment&gt;](#4-environment) *activation*).
     3. *parameters* — The values this Step supplies, keyed by the names in the Environment's *envParameterDefinitions*
        (see [&lt;EnvironmentParameterDefinition&gt;](#45-environmentparameterdefinition-extension-env_params)). A
@@ -1235,7 +1237,10 @@ rules apply:
    constraints. If a value it reads fails to resolve, such as an index out of range, or does not convert, the *enableIf*
    is not evaluated for the Step, and that value is an error under constraint 6, so the Job is rejected. Which other
    errors an implementation then reports for the Environment and the Step is not specified. A value that it does not
-   read need not resolve or convert for it to be evaluated.
+   read need not resolve or convert for it to be evaluated. For an Environment that is superseded for the
+   Step, whose values are not checked (item 3), a value that fails to resolve or does not convert is not an error: the
+   *enableIf* is still evaluated for the Step, and reads such a value as `unresolved[T]` of its parameter's type (see
+   [&lt;Environment&gt;](#4-environment) *exclusiveGroup*).
 3. Where the result is `false`, the Environment is disabled. The Step's Sessions do not enter it. The Step's effective
    values for it are not checked against their parameters' type and constraints. That covers constraint 6 of
    [&lt;StepDependency&gt;](#32-stepdependency), and the rule that a value for a list-typed parameter is a list literal
@@ -1332,7 +1337,12 @@ With the constraints:
    strings have been resolved.
 
 With the `ENV_PARAMS` extension, an Environment may also have *hostRequirements* (see
-[Combined Host Requirements](#333-combined-host-requirements)).
+[Combined Host Requirements](#333-combined-host-requirements)). They are resolved for each Step whose Sessions enter the
+Environment. They are also resolved for a Step for which the Environment is superseded and its *enableIf* is not
+`false`, and once for the Job if they are resolved for no Step ([&lt;Environment&gt;](#4-environment) item 5). Those two
+resolutions are made only so that an error in the requirements is reported: the rules of this section for one source
+apply to them, the one for the Job reports an error only where it holds whatever the unresolved values are, and their
+results are then discarded.
 
 With the `ENV_PARAMS` extension, a requirement that resolves to nothing when the Job is created is discarded. This
 applies to the *hostRequirements* of a Step and of an Environment alike, in a document that lists `ENV_PARAMS`. A
@@ -1557,7 +1567,9 @@ nothing are discarded from each source, and the errors that §3.3 item 3 and §3
 An Environment's *hostRequirements* apply only to the Sessions that enter it. A Step gets none of an Environment's
 requirements when its Sessions do not enter the Environment, for any of the reasons that
 [&lt;Environment&gt;](#4-environment) *activation*, *enableIf*, and *exclusiveGroup* give, or because a `required:
-false` entry resolved to nothing.
+false` entry resolved to nothing. Requirements resolved only to report their errors, for a Step for which the
+Environment is superseded or once for the Job ([§3.3](#33-hostrequirements)), take no part in the combined set, so they
+cannot conflict with any other source.
 
 ### 3.4. `<StepParameterSpaceDefinition>`
 
@@ -2141,28 +2153,47 @@ Where:
    values that the [`ENV_PARAMS` Scope Summary](#732-env_params-scope-summary) gives. They are
    resolved when the Job is created, once for each Step whose Sessions enter the Environment, with that Step's effective
    values (see [§3.2.2](#322-effective-environment-parameter-values)). So one Environment may impose different
-   requirements on different Steps. How the requirements combine with the Step's is specified in [Combined Host
+   requirements on different Steps. They are also resolved, only so that an error in them is reported, for each Step
+   for which the Environment is superseded and its *enableIf* is not `false` (see *exclusiveGroup*), and, if they are
+   resolved for no Step, whatever the reason, once for the Job, with the values that *enableIf* below says. An error
+   that the evaluation for the Job finds is reported only where it holds whatever the unresolved values are. Neither
+   result is combined with any Step's requirements ([Combined Host Requirements](#333-combined-host-requirements)).
+   How the requirements combine with the Step's is specified in [Combined Host
    Requirements](#333-combined-host-requirements). Available with the `ENV_PARAMS` extension.
 6. *enableIf* — Whether a Step's Sessions enter this Environment. An [expression field](#76-expression-fields) of type
    `bool`. The values it may reference are given in the [`ENV_PARAMS` Scope Summary](#732-env_params-scope-summary). It
    is evaluated when the Job is created, once for each Step that the Environment applies to, with that Step's effective
-   values, which are concrete then (see [§3.2.2](#322-effective-environment-parameter-values) item 2). The Steps it
-   applies to are given by its *activation* and the Steps' *environment* entries
-   ([&lt;StepDependency&gt;](#32-stepdependency) constraint 7), or, for a Step Environment, its own Step. Each such Step
-   must supply the Environment's parameters that have no `default`, as constraint 7 says. A `null` result is an
-   error. If omitted, the Environment is enabled for every such Step. Where it is `false` for a Step, that Step's
-   Sessions do not enter the Environment (see *activation*). Available with the `ENV_PARAMS` extension.
+   values, which are concrete then (see [§3.2.2](#322-effective-environment-parameter-values) item 2), except for a
+   Step for which the Environment is superseded (see *exclusiveGroup*). The Steps it applies to are given by its
+   *activation* and the Steps' *environment* entries ([&lt;StepDependency&gt;](#32-stepdependency) constraint 7), or,
+   for a Step Environment, its own Step. Each such Step must supply the Environment's parameters that have no
+   `default`, as constraint 7 says. A `null` result is an error. If omitted, the Environment is enabled for every such
+   Step. Where it is `false` for a Step, that Step's Sessions do not enter the Environment (see *activation*).
+
+   If it is evaluated for no Step, whatever the reason, it is evaluated once for the Job, so that an error in it is
+   reported although no Step's Sessions enter the Environment. Examples are an `ON_REQUEST` Environment that no Step
+   requests, and a `BY_DEFAULT` one that every Step declines or that applies to no Step. For this evaluation, each
+   `Env.Param.<name>` and `Env.RawParam.<name>` is `unresolved[T]` of its parameter's type, whether or not the
+   parameter has a `default`, and so, for a Step Environment, are `Step.Name` and the Step's `let` bindings. Job
+   Parameters and `Job.*` values are concrete. An error is reported only where it holds whatever the unresolved values
+   are, as at template validation ([§7.6](#76-expression-fields) rule 5). So `1 / 0`, a name that does not exist, and
+   `Param.X // Param.Y` with `Y` submitted as `0` are errors, and `10 // Env.Param.N` is not. The result is then
+   discarded, and the Environment is not entered. Available with the `ENV_PARAMS` extension.
 7. *exclusiveGroup* — A name shared by Environments of which a Step's Sessions enter at most one, such as Environments
    that each provide software in a different way. See: [&lt;Identifier&gt;](#71-identifier). For each Step, of the
    Environments its Sessions would otherwise enter that have the same *exclusiveGroup* and are not disabled by their
    *enableIf*, only the first in the Job's Environment order ([§1.1](#11-job-template) *jobEnvironments*) is entered.
-   They are taken in that order, and once one is entered, the *enableIf* of the later ones is not evaluated for the
-   Step. The
-   later ones are *superseded* for the Step: its Sessions do not enter them, and they are disabled for it (see
-   [§3.2.2](#322-effective-environment-parameter-values)). Attached Environments come first in the Job's Environment
-   order, so an attached Environment can supersede one of the Job Template's *jobEnvironments*. The order in which
-   Environments are attached decides which of them a Step uses, and a Step for which the first is disabled uses the
-   next. Available with the `ENV_PARAMS` extension. Constraints:
+   They are taken in that order, and once one is entered, the later ones are *superseded* for the Step: its Sessions do
+   not enter them, and they are disabled for it (see [§3.2.2](#322-effective-environment-parameter-values)). The
+   *enableIf* of each later one is still evaluated for the Step, with the Step's effective values, so that an error in
+   it is reported, and the Environment is superseded whatever the result. A superseded Environment's values are not
+   checked, so a value that fails to resolve or does not convert is not an error: the *enableIf* reads it as
+   `unresolved[T]` of its parameter's type, and an error that depends on it is not reported. Where the *enableIf* is not
+   `false`, the Environment's *hostRequirements* are resolved for the Step in the same way, and an error in them is
+   reported, but they are not combined with the Step's requirements. Attached Environments come first in the Job's
+   Environment order, so an attached Environment can supersede one of the Job Template's *jobEnvironments*. The order in
+   which Environments are attached decides which of them a Step uses, and a Step for which the first is disabled uses
+   the next. Available with the `ENV_PARAMS` extension. Constraints:
     1. An Environment whose *activation* is `ALWAYS` must not have an *exclusiveGroup*.
 8. *script* — The action that is taken by this Environment when it is run on a Worker host.
 9. *variables* — A set of environment variable name/value pairs, with the values being
@@ -2859,21 +2890,31 @@ which of them an implementation reports, and in what order, is not specified.
    Constraint 7 is checked for every Environment in each Step's set, before any *enableIf* of step 6 is evaluated
    ([&lt;StepDependency&gt;](#32-stepdependency) constraint 7).
 6. Each Environment's *enableIf* is evaluated for each such Step, with the Step's effective values, in the Job's
-   Environment order. Only concrete values are read: an *enableIf* that reads a value that is missing, fails to
-   resolve, or does not convert is not evaluated for the Step (see
+   Environment order. Except for a superseded Environment, below, only concrete values are read: an *enableIf* that
+   reads a value that is missing, fails to resolve, or does not convert is not evaluated for the Step (see
    [§3.2.2](#322-effective-environment-parameter-values) item 2). Where it is `false`, it
    removes the Environment from the Step's set, or, for an Environment whose *activation* is `ALWAYS`, causes the Job to
    be rejected, naming the Step and the Environment (see [&lt;Environment&gt;](#4-environment) *activation*). Once an
    Environment with an *exclusiveGroup* remains in the Step's set, the later Environments of that group are superseded:
-   they are removed from the Step's set, and their *enableIf* is not evaluated for the Step (see
-   [&lt;Environment&gt;](#4-environment) *exclusiveGroup*).
+   they are removed from the Step's set. The *enableIf* of each is still evaluated for the Step, with the Step's
+   effective values and with a value that fails to resolve or does not convert read as `unresolved[T]` of its
+   parameter's type, and an error is reported. Its result does not change the Step's set (see
+   [&lt;Environment&gt;](#4-environment) *exclusiveGroup*). Then each Environment *enableIf* that this step evaluated
+   for no Step, whatever the reason, is evaluated once for the Job, with every `Env.Param.*` and `Env.RawParam.*` value
+   as `unresolved[T]` of its parameter's type, and its result is discarded (see [&lt;Environment&gt;](#4-environment)
+   *enableIf*).
 7. The checks of the effective values (constraint 6), and every other check over the Step's set of Environments, such
    as the `WRAP_ACTIONS` single-layer rule, are made for the Environments that remain in each Step's set (see
    [§3.2.2](#322-effective-environment-parameter-values)).
 8. Each Environment's *hostRequirements* are resolved with each entering Step's effective values. Requirements that
    resolve to nothing are discarded, and an *anyOf* or *allOf* that resolves to no values is an error, as
    [§3.3](#33-hostrequirements) says for the Environment and for the Step's own requirements. They are then combined
-   with the Step's own (see [Combined Host Requirements](#333-combined-host-requirements)).
+   with the Step's own (see [Combined Host Requirements](#333-combined-host-requirements)). They are also resolved,
+   with the same checks, for each Step for which the Environment is superseded and its *enableIf* is not `false`, with
+   a value that fails to resolve or does not convert read as `unresolved[T]`, and then once for the Job if they were
+   resolved for no Step, whatever the reason, with every `Env.Param.*` and `Env.RawParam.*` value as `unresolved[T]`.
+   Errors are reported, and these results are not combined with any Step's requirements (see
+   [&lt;Environment&gt;](#4-environment) *hostRequirements*).
 
 Environment parameter PATH and LIST[PATH] values are used as given, never joined with any directory (see
 [§4.5](#45-environmentparameterdefinition-extension-env_params)), and a string that becomes such a value keeps its
@@ -2960,7 +3001,9 @@ Rules:
    The inputs are the Job Parameter values and the documents of the submission that the implementation has not been
    given, such as Environment Templates attached when the Job is created. A check that depends on a field that is not
    known is made, or made again, when the field is evaluated, with its value then. When an expression field is evaluated
-   at its own stage, every value it reads is concrete.
+   at its own stage, every value it reads is concrete, except where the `ENV_PARAMS` extension evaluates an
+   Environment's *enableIf* for a Step for which the Environment is superseded, or once for the Job
+   ([&lt;Environment&gt;](#4-environment) *enableIf* and *exclusiveGroup*).
 
 > **NOTE:** With a BOOL Job Parameter `F`, at template validation `"true"` and `"Param.F or true"` are known to be
 > `true`, `"Param.F and false"` and `"false if Param.F else false"` are known to be `false`, and `"Param.F"`,

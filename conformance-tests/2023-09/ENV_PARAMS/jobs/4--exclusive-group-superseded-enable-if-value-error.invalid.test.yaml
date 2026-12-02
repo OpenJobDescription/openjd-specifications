@@ -1,16 +1,11 @@
-# Template Schemas §4 item 7, §7.4.1 step 6 (RFC 0010): once an Environment of a group is entered for a Step, the
-# enableIf of the later ones is not evaluated. Docker's enableIf reads Seats, and the Step's value for the INT Seats
-# resolves to "many", which does not convert, so evaluating it would be an error (§3.2.2 item 2). Conda, attached
-# first, is entered, so Docker is superseded: disabled for the Step, its enableIf is not evaluated and its values are
-# not checked, and the Job runs.
+# Template Schemas §4 item 7, §7.4.1 step 6 (RFC 0010): a superseded Environment's enableIf is evaluated for the Step
+# with the Step's effective values, and an error is reported, although the Environment is superseded whatever the
+# result. Conda, attached first, is entered, so Docker is superseded for S. S supplies Seats: 0, so Docker's enableIf
+# divides by zero, and the Job is rejected when it is created. Each template passes openjd check on its own.
 template:
   specificationVersion: jobtemplate-2023-09
   extensions: [ENV_PARAMS, EXPR]
   name: GroupJob
-  parameterDefinitions:
-  - name: N
-    type: STRING
-    default: many
   steps:
   - name: S
     dependencies:
@@ -19,7 +14,7 @@ template:
         Packages: colmap=3.11
     - environment: Docker
       parameters:
-        Seats: "{{Param.N}}"
+        Seats: 0
     script:
       actions:
         onRun:
@@ -45,7 +40,7 @@ environments:
   environment:
     name: Docker
     activation: ON_REQUEST
-    enableIf: "Env.Param.Seats > 0"
+    enableIf: "10 // Env.Param.Seats > 0"
     exclusiveGroup: SoftwareProvider
     envParameterDefinitions:
     - name: Seats
@@ -56,9 +51,3 @@ environments:
           command: echo
           args: [ENTER, Docker]
 runOn: [posix, windows]
-expected:
-  output:
-  - ENTER Conda
-  - TASK S
-  forbidden:
-  - ENTER Docker

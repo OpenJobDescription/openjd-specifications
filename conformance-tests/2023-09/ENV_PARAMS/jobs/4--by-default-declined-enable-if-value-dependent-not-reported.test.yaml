@@ -1,0 +1,39 @@
+# Template Schemas §4 item 6, §7.4.1 step 6 (RFC 0010): the attached-Environment form of
+# 4--on-request-unrequested-enable-if-value-dependent-not-reported. Lic is an attached BY_DEFAULT Environment that A,
+# the only Step, declines, so its enableIf is evaluated once for the Job, with N as unresolved[int] rather than its
+# default 0. 10 // Env.Param.N > 0 is then unresolved, not an error, and the Job runs.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [ENV_PARAMS, EXPR]
+  name: ByDefaultDeclinedEnableIfValueDependent
+  steps:
+  - name: A
+    dependencies:
+    - environment: Lic
+      enableIf: false
+    script:
+      actions:
+        onRun:
+          command: echo
+          args: [TASK, A]
+environments:
+- specificationVersion: environment-2023-09
+  extensions: [ENV_PARAMS, EXPR]
+  environment:
+    name: Lic
+    enableIf: "10 // Env.Param.N > 0"
+    envParameterDefinitions:
+    - name: N
+      type: INT
+      default: 0
+    script:
+      actions:
+        onEnter:
+          command: echo
+          args: [ENTER, Lic]
+runOn: [posix, windows]
+expected:
+  output:
+  - TASK A
+  forbidden:
+  - ENTER Lic

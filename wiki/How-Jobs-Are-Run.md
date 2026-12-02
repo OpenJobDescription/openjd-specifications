@@ -153,6 +153,13 @@ each of the Step's `environment:` entries for it is known then, and for them in 
 **Environments** included. The `enableIf` is then evaluated with the Step's actual values. If it reads a value that
 cannot be worked out, such as `"many"` for an INT parameter, it is not evaluated, and the Job is rejected.
 
+An **Environment**'s own `enableIf` and `hostRequirements` are checked when the Job is created even where no Step's
+**Sessions** enter it, so a mistake such as `1 / 0` is reported then. For a Step whose **Sessions** enter an earlier
+**Environment** of the same `exclusiveGroup`, they are checked with the Step's values, and a value that cannot be worked
+out is not an error. An `enableIf` that no Step evaluates, such as that of an `ON_REQUEST` **Environment** that no Step
+asks for, is checked once for the Job without the **Environment**'s parameter values, and an error is reported only
+where every value would give it. `hostRequirements` that no Step resolves are checked the same way.
+
 All of these values and decisions are worked out once, when the Job is created, from the Job Parameters and the
 templates. So before anything runs, the render management system knows which **Environments** each Step's
 **Sessions** enter and with which values. [Template Schemas §3.2](2023-09-Template-Schemas#32-stepdependency) and

@@ -1,0 +1,29 @@
+# Template Schemas §4 item 6, §7.4.1 step 6 (RFC 0010): an Environment's enableIf that no Step evaluates is evaluated
+# once for the Job, and an error that holds whatever the Environment's values are is reported. Lic is ON_REQUEST and
+# no Step requests it, so its enableIf is evaluated for no Step. It divides by zero, so the submission is rejected, at
+# template validation or job creation (README item 18).
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [ENV_PARAMS, EXPR]
+  name: OnRequestUnrequestedEnableIfAlwaysFails
+  jobEnvironments:
+  - name: Lic
+    activation: ON_REQUEST
+    enableIf: "1 // 0 == 0"
+    envParameterDefinitions:
+    - name: N
+      type: INT
+      default: 0
+    script:
+      actions:
+        onEnter:
+          command: echo
+          args: [ENTER, Lic]
+  steps:
+  - name: A
+    script:
+      actions:
+        onRun:
+          command: echo
+          args: [TASK, A]
+runOn: [posix, windows]

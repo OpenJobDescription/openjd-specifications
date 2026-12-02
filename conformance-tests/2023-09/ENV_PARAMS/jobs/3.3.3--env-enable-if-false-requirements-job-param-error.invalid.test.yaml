@@ -1,0 +1,39 @@
+# Template Schemas §4 item 5, §7.4.1 step 8 (RFC 0010): hostRequirements are resolved once for the Job when they are
+# resolved for no Step, whatever the reason, including an enableIf that is false for every Step. Lic is BY_DEFAULT and
+# its enableIf, Env.Param.N > 0, is false for A, which takes N's default 0, so A does not enter it. Its anyOf value
+# {{ ['a'][Param.I] }} is then resolved once for the Job, an index out of range with I submitted as 5, so the Job is
+# rejected when it is created. The template passes openjd check.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [ENV_PARAMS, EXPR]
+  name: EnableIfFalseRequirementsJobParamError
+  parameterDefinitions:
+  - name: I
+    type: INT
+    default: 0
+  jobEnvironments:
+  - name: Lic
+    enableIf: "Env.Param.N > 0"
+    hostRequirements:
+      attributes:
+      - name: conformance:attr.flavor
+        anyOf: ["{{ ['a'][Param.I] }}"]
+    envParameterDefinitions:
+    - name: N
+      type: INT
+      default: 0
+    script:
+      actions:
+        onEnter:
+          command: echo
+          args: [ENTER, Lic]
+  steps:
+  - name: A
+    script:
+      actions:
+        onRun:
+          command: echo
+          args: [TASK, A]
+parameters:
+  I: 5
+runOn: [posix, windows]
