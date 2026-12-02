@@ -1,0 +1,30 @@
+# Section 1.2 item 6 constraint 5 and Section 3.2 constraint 8 (RFCs 0009 and
+# 0010): an Environment Template's Service's entry for the document's own
+# `environment` stands in for a Step's entry for a Job Environment, so
+# `required: false` on it is an error, as it is on an entry that names a
+# *jobEnvironments* entry. The document always carries its own Environment.
+specificationVersion: environment-2023-09
+extensions: [SERVICE, ENV_PARAMS, EXPR]
+environment:
+  name: Tools
+  activation: ON_REQUEST
+  envParameterDefinitions:
+  - name: Packages
+    type: STRING
+    default: ""
+  variables:
+    TOOLS_PACKAGES: "{{ Env.Param.Packages }}"
+services:
+- name: Cache
+  dependencies:
+  - environment: Tools
+    required: false
+    parameters:
+      Packages: valkey=8
+  ports:
+  - name: main
+  script:
+    actions:
+      onRun:
+        command: python
+        args: ["-c", "print()"]
