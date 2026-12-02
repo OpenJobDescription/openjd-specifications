@@ -276,9 +276,11 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
    run, whether because every Task completed or because the scope failed or was canceled), when the **Service** is
    relocated, or when the **Session** fails to start. A **Service** whose scope completes must have its **Session**
    ended whatever its state, including **UNREADY**, **UNHEALTHY**, and **FAILED**, so that partial state is cleaned up.
-   A **Service** is stopped once nothing in its scope can still use it: when a scope completes with a Step, the
-   scheduler exits that Step's **Environments** in the **Sessions** that ran it before stopping the **Service**, so an
-   **Environment**'s `onExit` that reaches the **Service** still finds it **READY**.
+   When a **Service**'s scope completes, the **Service** is not stopped while any **Session** that entered an
+   **Environment** listing it is still open; the scheduler ends those **Sessions** (exiting their **Environments**)
+   first, and it exits the Step **Environments** of a Step that lists the **Service**, in the **Sessions** that ran it,
+   before stopping the **Service**, so an **Environment**'s `onExit` that reaches the **Service** still finds it
+   **READY**.
 7. Before a **Service Session** ends: any running **Action** is canceled with its own cancelation method; `onExit` runs
    if it is defined and any **Action** of the **Service** has run; then every **Environment** entered is exited in
    reverse order, as at the end of any **Session**. Then the working directory is deleted and the host's allocated
@@ -321,9 +323,9 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
 1. If the **Service**'s `completedTasks` is `RERUN`, the scheduler cancels every running Task in the scope; each is
    returned to the queue to run again once the **Service** is **READY**, and this is not counted as a Task failure. If
    it is `KEEP`, running Tasks continue. A Task that needs the **Service** while it is not **READY**, or that holds the
-   endpoint of a relocated instance, fails on its own and is retried under the ordinary Task retry rules, re-resolving
-   `Service.*` when it runs again, and in a new **Session** where step 8 ends its old one; a Task that no longer needs
-   the **Service** completes normally.
+   endpoint of an earlier Service Session, fails on its own and is retried under the ordinary Task retry rules,
+   re-resolving `Service.*` when it runs again, and in a new **Session** where step 8 ends its old one; a Task that no
+   longer needs the **Service** completes normally.
 2. If `onRun` is still running (the readiness-timeout, **UNHEALTHY**, and `openjd_fail` cases) the scheduler cancels
    it and waits for it to exit; constraint 5 above forbids a second `onRun` in the **Session** before then.
 3. If the **Service**'s restart policy has restarts remaining, the scheduler relaunches the **Service**. If the policy's
@@ -393,10 +395,9 @@ their scope, and may for example set environment variables that point Tasks at t
 decline the **Environment** for their own **Sessions** with a disabled `environment:` entry, since they cannot wait
 for themselves. Beyond that, a **Service** from an Environment Template chooses its **Environments** with `environment:`
 entries exactly as a Step does (see [Environment Parameters](#environment-parameters)), among those of its own document
-and of the Environment Templates attached before it. It can supply values to its own document's **Environment**, decline
-a `BY_DEFAULT` one it does not need, and request one of an earlier attachment with `required: false`, since its author
-cannot know whether the queue attaches it ([Template Schemas §1.2](2023-09-Template-Schemas#12-environment-template)
-item 6 constraint 5).
+and of the Environment Templates attached before it. Its enabled entry for an earlier attachment's **Environment** gives
+`required: false`, since its author cannot know whether the queue attaches it ([Template Schemas
+§1.2](2023-09-Template-Schemas#12-environment-template) item 6 constraint 5).
 A Job Template that reads the endpoint itself declares the **Service** and the ports it uses in `externalServices` (see
 [Section 9.8](2023-09-Template-Schemas#98-servicerequirement)) and lists it in `dependencies` as it would an inline
 **Service**; at submission the scheduler matches each requirement to exactly one attached **Service** of that name

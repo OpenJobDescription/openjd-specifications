@@ -141,8 +141,8 @@ values. The rule has no exceptions.
   Service; the reference is not an implicit dependency.
 - **Environment `dependencies`** (§4 item 8, §9.9 item 14): a Job Environment or an Environment Template's Environment may list
   Services in `dependencies`, every entry a `service` key naming a Service of
-  the same document's `services` or the Job Template's
-  `externalServices`, with no duplicates; a Step name, an unknown Service, a
+  the same document's `services` or, for a Job Environment of a Job Template
+  only, of the Job Template's `externalServices`, with no duplicates; a Step name, an unknown Service, a
   duplicate, an `environment:` entry, and a list on a `stepEnvironments` entry
   (which follows its Step's list) are each rejected. The fixtures keep the
   listed Service's own Sessions out of the Environment with an `ON_REQUEST`
@@ -176,7 +176,9 @@ values. The rule has no exceptions.
   entry may supply values to the document's own Environment
   (`1.2--service-supplies-parameters-to-own-environment`), which are checked
   at template validation
-  (`1.2--service-own-environment-entry-undeclared-parameter`), and a disabled
+  (`1.2--service-own-environment-entry-undeclared-parameter`), and such an
+  entry may not give `required: false`, as for a Job Environment
+  (`1.2--service-own-environment-entry-required-false`); a disabled
   one may carry `parameters` or an `enableIf` expression, as a Step's may
   (`1.2--service-disabled-environment-entry-with-parameters`,
   `1.2--service-environment-entry-expression-enable-if`); one naming another
@@ -186,10 +188,8 @@ values. The rule has no exceptions.
   `1.2--service-requests-other-environment-without-required-false`); not
   empty. A Service's
   `environment:` entry may read `RawParam.*`, `Param.*`, `Job.Name`,
-  `Job.EnvNames`, and the Service's `let`, not `Step.Name`; a Service supplies
-  every parameter without a `default` of each Environment that applies to it
-  by its `activation` and the Service's entries, as a Step does (§3.2
-  constraint 7).
+  `Job.EnvNames`, and the Service's `let`, not `Step.Name`; §3.2 constraint 7
+  holds a Service as it holds a Step.
 - **`externalServices`** (§1.1 item 9, §9.8, §9.8.1): a requirement makes the
   listed ports' `port` and `connectAddress` available under the inline rule:
   to Steps (script and Step Environments), inline Services, and Job
@@ -199,6 +199,16 @@ values. The rule has no exceptions.
   lists is rejected, like an unused inline Service; `ports` is
   required, 1–10, unique, names not `File`, with a `protocol` of `TCP`
   (default) or `UDP` and no port number; no other property; Job Template only.
+- **`attr.worker.preemptible`** (§3.3.2.1, §3.3.3 rule 2.1): a standard
+  attribute that any `hostRequirements` may require, with or without
+  `SERVICE`, on a Step (`3.3.2--attr-worker-preemptible-on-step`) or a
+  Service (`3.3.2--attr-worker-preemptible-on-service`). A host has at most
+  one value of it, so an `allOf` of two literal values is rejected at template
+  validation (`3.3.2--attr-worker-preemptible-all-of-two-values`), and
+  requirements for it from several sources combine as for
+  `attr.worker.os.family`: a Service that requires `false` and enters an
+  Environment that requires `true` is rejected
+  (`service-combined-preemptible-conflict`).
 - **Environment Template root** (§1.2): `$schema` and `extensions` accepted
   (both from RFC 0010, "Changes that apply without the extension" item 4),
   `environment` optional, at least one of `environment` or `services`.
@@ -364,6 +374,7 @@ SERVICE/
 │   ├── 3.2--step-dependency-service-and-environment-keys.invalid.yaml
 │   ├── 3.2--step-depends-on-same-service-twice.invalid.yaml
 │   ├── 3.2--step-depends-on-unknown-service.invalid.yaml
+│   ├── 3.3.2--attr-worker-preemptible-all-of-two-values.invalid.yaml
 │   │  # §4 Environment dependencies, keeping the listed Service out, graph edges
 │   ├── 4--environment-dependencies-service-form.yaml
 │   ├── 4--environment-dependency-without-reference.yaml
@@ -615,6 +626,7 @@ SERVICE/
 │   ├── 1.2--service-depends-on-unknown-service.invalid.yaml
 │   ├── 1.2--service-enters-own-environment-that-lists-it.invalid.yaml
 │   ├── 1.2--service-in-environment-template-missing-on-run.invalid.yaml
+│   ├── 1.2--service-own-environment-entry-required-false.invalid.yaml
 │   ├── 1.2--service-own-environment-entry-undeclared-parameter.invalid.yaml
 │   ├── 1.2--service-references-service-without-dependency.invalid.yaml
 │   ├── 1.2--service-references-step-name.invalid.yaml
@@ -724,6 +736,7 @@ SERVICE/
     ├── service-wrapper-on-request-for-steps-with-service.test.yaml
     │  # Runs the runner must reject
     ├── service-combined-host-requirements-conflict.invalid.test.yaml
+    ├── service-combined-preemptible-conflict.invalid.test.yaml
     ├── service-entry-supplies-parameters-to-environment-without-definitions.invalid.test.yaml
     ├── service-external-enabled-request-without-required-false.invalid.test.yaml
     ├── service-external-declines-ambiguous-earlier-always-environment.invalid.test.yaml
@@ -762,7 +775,12 @@ SERVICE/
   read its endpoint (`service-dependency-chain`).
 - **Stop ordering** (constraint 4): a Service that depends on another is
   stopped first, so its `onExit` can still reach the upstream Service
-  (`service-stop-order-dependent-service-stopped-first`).
+  (`service-stop-order-dependent-service-stopped-first`). That fixture covers
+  the order when a scope completes. No execution fixture checks the order of
+  constraint 4 when a listed Service fails or begins a new Service Session
+  (Service failure and restart step 8), where the dependents are stopped
+  before it; the reference runner can end the listed Service's Session first
+  (RFC 0009, Prototype).
 - **Scope from dependencies** (§9.1; How Jobs Are Run Service lifecycle
   constraints 3, 4, 6, and 7): a Service that one Step lists is stopped, and its
   `onExit` run, once that Step completes, while a dependent Step outside the
@@ -993,8 +1011,10 @@ SERVICE/
   `service-wrapper-three-hooks-entered-by-service`,
   `service-external-disabled-entry-for-pre-extension-wrapper`). A Service whose own host
   requirements conflict with those of an Environment its Session enters is
-  rejected (`service-combined-host-requirements-conflict`). A Service's enabled
-  `environment:` entry that supplies a parameter to an attached Environment
+  rejected (`service-combined-host-requirements-conflict`), and so is one that
+  requires non-preemptible capacity and enters an Environment that requires
+  preemptible capacity (`service-combined-preemptible-conflict`). A Service's
+  enabled `environment:` entry that supplies a parameter to an attached Environment
   that declares none, here one from a document that does not list
   `ENV_PARAMS`, is rejected even with `required: false`, as a Step's is
   (Template Schemas §3.2 constraint 5;
@@ -1057,13 +1077,9 @@ runner contract. The behavior specific to `SERVICE`:
    Template's within that document. It must resolve an attached Service's
    `environment:` entries among the Environments of its own document and of
    earlier attachments (§1.2 item 6 constraint 5), the document's own first,
-   and apply them as a Step's: a request enters the Environment with the
-   Service's values, a decline of an `ALWAYS` Environment is an error, and an
-   entry that matches none, or a disabled one for an Environment from a
-   document that does not list `ENV_PARAMS`, has no effect. An enabled entry
-   that does not name the document's own Environment must give
-   `required: false`. A name that two earlier attachments share refers to each
-   of them, as for a Step.
+   and apply them by RFC 0010's rules for a Step's entries (Template Schemas
+   §3.2 and §3.2.1). An enabled entry that does not name the document's own
+   Environment must give `required: false`.
 3. Before any Task of a Step runs, every Service whose scope includes the Step
    must be started in a Service Session of its own — after the Steps in its
    `dependencies` have completed and the Services in it are READY,
