@@ -706,6 +706,7 @@ SERVICE/
     ├── service-wrapper-on-request-for-steps-with-service.test.yaml
     │  # Runs the runner must reject
     ├── service-combined-host-requirements-conflict.invalid.test.yaml
+    ├── service-entry-supplies-parameters-to-environment-without-definitions.invalid.test.yaml
     ├── service-external-declines-ambiguous-earlier-always-environment.invalid.test.yaml
     ├── service-external-declines-earlier-attachment-always-environment.invalid.test.yaml
     ├── service-external-disabled-entry-for-pre-extension-wrapper.invalid.test.yaml
@@ -956,7 +957,12 @@ SERVICE/
   `service-wrapper-three-hooks-entered-by-service`,
   `service-external-disabled-entry-for-pre-extension-wrapper`). A Service whose own host
   requirements conflict with those of an Environment its Session enters is
-  rejected (`service-combined-host-requirements-conflict`).
+  rejected (`service-combined-host-requirements-conflict`). A Service's enabled
+  `environment:` entry that supplies a parameter to an attached Environment
+  that declares none, here one from a document that does not list
+  `ENV_PARAMS`, is rejected even with `required: false`, as a Step's is
+  (Template Schemas §3.2 constraint 5;
+  `service-entry-supplies-parameters-to-environment-without-definitions`).
 
 ## Running the tests
 
