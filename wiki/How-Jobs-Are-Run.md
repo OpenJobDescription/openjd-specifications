@@ -391,12 +391,12 @@ restart policy governs them. An Environment Template may define both `services:`
 **Environment** lists the **Services** whose endpoints it reads, which puts every Step whose **Sessions** enter it in
 their scope, and may for example set environment variables that point Tasks at them. Those **Services** typically
 decline the **Environment** for their own **Sessions** with a disabled `environment:` entry, since they cannot wait
-for themselves. A disabled entry can also decline a `BY_DEFAULT` **Environment** of an Environment Template attached
-earlier that the **Service** does not need; declining an `ALWAYS` one is an error. An entry whose name matches no
-**Environment** of its own document or an earlier attachment has no effect. Nor does one for the **Environment** of an
-earlier Environment Template that does not list ENV_PARAMS, which every **Session** of the **Service** enters, as a
-Step's Sessions do (see [Environment Parameters](#environment-parameters) and [Template Schemas
-§1.2](2023-09-Template-Schemas#12-environment-template) item 6 constraint 5).
+for themselves. Beyond that, a **Service** from an Environment Template chooses its **Environments** with `environment:`
+entries exactly as a Step does (see [Environment Parameters](#environment-parameters)), among those of its own document
+and of the Environment Templates attached before it. It can supply values to its own document's **Environment**, decline
+a `BY_DEFAULT` one it does not need, and request one of an earlier attachment with `required: false`, since its author
+cannot know whether the queue attaches it ([Template Schemas §1.2](2023-09-Template-Schemas#12-environment-template)
+item 6 constraint 5).
 A Job Template that reads the endpoint itself declares the **Service** and the ports it uses in `externalServices` (see
 [Section 9.8](2023-09-Template-Schemas#98-servicerequirement)) and lists it in `dependencies` as it would an inline
 **Service**; at submission the scheduler matches each requirement to exactly one attached **Service** of that name

@@ -2,7 +2,7 @@
 # Service may decline, with a disabled `environment:` entry, a BY_DEFAULT
 # Environment of an Environment Template attached before it. The first
 # attachment's Environment Earlier has a parameter without a `default`, which
-# the Service cannot supply, so the Job is valid only because Cache declines
+# the Service does not supply, so the Job is valid only because Cache declines
 # Earlier. The Step supplies the value and enters Earlier; Cache's Session
 # does not.
 template:
@@ -40,7 +40,7 @@ environments:
     # CacheClient lists this Service, so its Sessions decline it.
     - environment: CacheClient
       enableIf: false
-    # Earlier needs a value Cache cannot supply, so Cache declines it too.
+    # Earlier needs a value Cache does not supply, so Cache declines it too.
     - environment: Earlier
       enableIf: false
     ports:

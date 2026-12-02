@@ -1,0 +1,57 @@
+# Section 1.2 item 6 constraint 5, Section 3.2 constraint 5 and Section 3.2.1
+# item 1 (RFCs 0009 and 0010): an Environment Template's Service's enabled
+# entry for an earlier attachment's Environment is checked against it when the
+# Job is created, as a Step's entry for an attached Environment is. Tools
+# declares no parameter Version, so the submission is rejected, naming the
+# entry, the Environment, and the key, although the entry gives
+# `required: false`.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  name: ExternalServiceRequestUndeclaredParameter
+  externalServices:
+  - name: Cache
+    ports:
+    - name: main
+  steps:
+  - name: Use
+    dependencies:
+    - service: Cache
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('TASK_MUST_NOT_RUN', {{ Service.Cache.main.port }})"]
+
+environments:
+- specificationVersion: environment-2023-09
+  extensions: [ENV_PARAMS, EXPR]
+  environment:
+    name: Tools
+    activation: ON_REQUEST
+    envParameterDefinitions:
+    - name: Packages
+      type: STRING
+      default: ""
+    variables:
+      TOOLS_PACKAGES: "{{ Env.Param.Packages }}"
+- specificationVersion: environment-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  services:
+  - name: Cache
+    dependencies:
+    - environment: Tools
+      required: false
+      parameters:
+        Version: "8"
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "import os, time; print('SERVICE_TOOLS_PACKAGES=' + os.environ.get('TOOLS_PACKAGES', 'unset'), flush=True); print('openjd_service_ready: up', flush=True); time.sleep(600)"]
+          cancelation:
+            mode: TERMINATE
