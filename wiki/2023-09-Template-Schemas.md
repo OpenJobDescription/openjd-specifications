@@ -1326,12 +1326,15 @@ Environments, and the Service is held to the same rules. Which Environments a Se
 [Environment Template](#12-environment-template) item 6 constraint 5. Wherever the `ENV_PARAMS` rules speak of a Step's
 entries, effective values, set of Environments, or Sessions, as [§3](#3-steptemplate) item 4 on how many *environment*
 entries an implementation must accept, [§3.2.1](#321-resolving-external-environments),
-[§3.2.2](#322-effective-environment-parameter-values), [&lt;Environment&gt;](#4-environment) items 3–7 and the bullets
-after its item list on what is known before the Job is created,
-[§4.5](#45-environmentparameterdefinition-extension-env_params), [§7.4](#74-template-processing-stages), and
-[§7.4.1](#741-job-creation-with-env_params) do, they apply in the same way to a Service and its Sessions, over the
-Environments that [&lt;Environment&gt;](#4-environment) item 8 makes available to it. With the `SERVICE` extension,
-these constraints also apply:
+[§3.2.2](#322-effective-environment-parameter-values), [§3.3](#33-hostrequirements),
+[&lt;Environment&gt;](#4-environment) items 3–7 and the bullets after its item list on what is known before the Job is
+created, [§4.5](#45-environmentparameterdefinition-extension-env_params), [§7.4](#74-template-processing-stages),
+[§7.4.1](#741-job-creation-with-env_params), and [§7.6](#76-expression-fields) rule 6 do, they apply in the same way to
+a Service and its Sessions, over the Environments that [&lt;Environment&gt;](#4-environment) item 8 makes available to
+it. Wherever the `ENV_PARAMS` rules say what happens to an *enableIf* that is evaluated for no Step, or
+*hostRequirements* that are resolved for no Step, as [&lt;Environment&gt;](#4-environment) items 5 and 6 and
+[§7.4.1](#741-job-creation-with-env_params) steps 6 and 8 do, an evaluation or resolution for a Service counts as one
+for a Step. With the `SERVICE` extension, these constraints also apply:
 
 10. *dependsOn* must name a Step of the same Job Template, and *service* a Service of the same document's `services` or,
     in a Job Template, of its `externalServices`; neither may name the entity listing it.
