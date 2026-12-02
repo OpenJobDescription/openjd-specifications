@@ -866,9 +866,11 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
 * [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) defines instance failures and
   start failures and the scheduler's steps after one: canceling or keeping running Tasks, relaunching under the restart
   policy, FAILED, relocation, host loss, `RERUN` and Step dependencies, and the Services that depend on a relaunched
-  one. It ends with advice for authors of stateful Services (see
-  [`onRun` exiting is always a failure](#onrun-exiting-is-always-a-failure) and
-  [Start failures consume a restart](#start-failures-consume-a-restart)).
+  one. When a Service begins a new Service Session, every open Session that entered an Environment listing it, or a Step
+  Environment of a Step that lists it, runs no further Tasks and is ended, since those Environments' `variables` and
+  actions hold the old endpoint. The section ends with advice for authors of stateful Services (see [`onRun` exiting is
+  always a failure](#onrun-exiting-is-always-a-failure) and [Start failures consume a
+  restart](#start-failures-consume-a-restart)).
 * [Services from Environment Templates](../wiki/How-Jobs-Are-Run.md#services-from-environment-templates) describes
   queue-supplied Services and their client Environments, as in the [queue-supplied
   cache](#a-queue-supplied-cache-with-client-configuration) example.

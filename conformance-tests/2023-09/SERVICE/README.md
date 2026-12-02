@@ -689,6 +689,7 @@ SERVICE/
     ├── service-keep-max-restarts-exhausted-mid-scope.test.yaml
     ├── service-keep-relaunch.test.yaml
     ├── service-max-restarts-exhausted-task-never-runs.test.yaml
+    ├── service-new-session-ends-client-sessions.test.yaml
     ├── service-readiness-timeout-fails-scope.test.yaml
     ├── service-rerun-relaunch.test.yaml
     ├── service-start-failure-no-restarts-on-exit-not-run.test.yaml
@@ -919,7 +920,11 @@ SERVICE/
   scheduler's choice, so the fixture asserts that the dependent's `onEnter` ran
   as many times as the upstream's and that the Task served after the relaunch
   reached the upstream's new instance through the dependent
-  (`service-dependent-restarts-when-upstream-gets-new-session`).
+  (`service-dependent-restarts-when-upstream-gets-new-session`). A Task
+  Session that entered a client Environment of a Service that then begins a
+  new Service Session runs no further Tasks, so every later Task reads the
+  new endpoint from the Environment's `variables`, in a new Session
+  (`service-new-session-ends-client-sessions`).
 - **Health after READY** (§9.4, *How Jobs Are Run* Service failure and restart):
   the probe that proved readiness keeps running every `healthIntervalSeconds`,
   and `failureThreshold` consecutive failures make the instance UNHEALTHY, an
