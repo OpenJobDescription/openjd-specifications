@@ -838,8 +838,9 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
   joined. [§2.2.6](../wiki/2026-02-Expression-Language.md#226-script-embedding-and-serialization) adds `repr_sh` of an
   `int` and of a `list[int]`, so that a port number or `WrappedService.Ports` can be passed to a shell command without a
   `string()` conversion. Their results are exact: an `int`'s decimal form, or a `list[int]`'s decimal forms joined by
-  single spaces, because a decimal integer needs no quoting for a shell to read it back as one word. These functions
-  and signatures are available only in a document that lists `SERVICE`. [Path
+  single spaces, because a decimal integer needs no quoting for a shell to read it back as one word. These functions and
+  signatures are available only in a document that lists `SERVICE` (see [The host and port functions are part of
+  `SERVICE`](#the-host-and-port-functions-are-part-of-service)). [Path
   Format](../wiki/2026-02-Expression-Language.md#path-format) adds that a Service's actions, *variables*, embedded
   files, and `<ServiceScript>` `let` bindings are host-context expressions with the service host's path format, so a
   `path()` of a literal in them, and a path a `<Service>` `let` binding computes when one of them uses it, are
@@ -1093,6 +1094,16 @@ Steps, which the [Service that asks for its own software](#a-service-that-asks-f
 a Job Template's Service, and `required: false` already answers the concern that a request depends on another
 document. The rule that a Service follows RFC 0010 as a Step does settles the rest.
 
+### The host and port functions are part of `SERVICE`
+
+`join_host_port`, `split_host_port`, `is_ipv4`, `is_ipv6`, and `repr_sh` of an `int` and of a `list[int]` do not depend
+on a Service, and a template could use them with Job Parameters alone. This RFC still makes them available only in a
+document that lists `SERVICE`, so that it adds to the Expression Language without changing the function set that `EXPR`
+defines. A Service's endpoint is the first value for which these functions are needed: an IPv6 `connectAddress` must be
+bracketed wherever it is joined with a port, and a port number or `WrappedService.Ports` passed to a shell command needs
+no `string()` conversion. Moving them into `EXPR` is left to a later change of the Expression Language (see [Future
+Work](#future-work)), which can make them available to every template that lists `EXPR`.
+
 ### `onHealthCheck` is an action of the Service
 
 The alternative is an `<Action>` inside `healthCheck`. That leaves it outside `script:`, with no
@@ -1332,6 +1343,10 @@ could return as future work if a per-Service *external* wrapper is ever needed.
   follow-up could add a `Service.<name>.Var.*` scope or an `openjd_service_var` message, with the
   same visibility rule as the endpoint values. This RFC leaves it out because the endpoint suffices
   for the use cases it targets and the scheduler-mediated channel needs a design of its own.
+* **The host and port functions in `EXPR`.** `join_host_port`, `split_host_port`, `is_ipv4`, `is_ipv6`, and `repr_sh`
+  of an `int` and of a `list[int]` are useful without a Service, for example to format an endpoint given as a Job
+  Parameter. A later change to the Expression Language could move them from `SERVICE` to `EXPR` (see [The host and port
+  functions are part of `SERVICE`](#the-host-and-port-functions-are-part-of-service)).
 
 ## Copyright
 
