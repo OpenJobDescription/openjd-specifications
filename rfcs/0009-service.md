@@ -1119,16 +1119,20 @@ Treating it as terminal while retrying an *onRun* crash would fail a Job for exa
 
 ## Prototype
 
-The prototype is commit `cbc0f6a2`, the head of the `service-extension` branch of
-[mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed alongside this RFC. It is
-built on the [`env-params-full`](https://github.com/mwiebe/openjd-rs/tree/env-params-full) branch of mwiebe/openjd-rs,
-which implements RFC 0010, at commit `b0e72a58`. It implements the extension in `openjd-model`, `openjd-expr`,
-`openjd-sessions`, and `openjd-cli`, where `openjd run` is a single-host scheduler for Services. At this RFC's head, on
-Linux, its `openjd check` and `openjd run` pass all 375 tests under `conformance-tests/2023-09/SERVICE` and 462 of the
-466 under `conformance-tests/2023-09/ENV_PARAMS` that run there (3 more run only on Windows). The four it fails test
-RFC 0010's rule that an enabled `environment:` entry must not supply *parameters* to an Environment that declares none,
-even with `required: false` ([§3.2](../wiki/2023-09-Template-Schemas.md#32-stepdependency) constraint 5), which its
-base predates. That rule applies to a Service's entries as to a Step's.
+The prototype is commit
+[`60684ab0`](https://github.com/mwiebe/openjd-rs/commit/60684ab0599196094f6aa349cbaf7355f3acadf1), the head of the
+`service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
+alongside this RFC. It is built on the [`env-params-full`](https://github.com/mwiebe/openjd-rs/tree/env-params-full)
+branch of mwiebe/openjd-rs, which implements RFC 0010, at commit `4e85f18f`, on
+[OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs) `main` at `99327147`. It implements the
+extension in `openjd-model`, `openjd-expr`, `openjd-sessions`, and `openjd-cli`, where `openjd run` is a single-host
+scheduler for Services. At this RFC's head, on Linux, its `openjd check` and `openjd run` pass all 376 tests under
+`conformance-tests/2023-09/SERVICE` and 476 of the 481 under `conformance-tests/2023-09/ENV_PARAMS` that run there (3
+more run only on Windows). The five it fails test RFC 0010's rule that job creation evaluates an Environment's
+*enableIf*, and resolves its *hostRequirements*, to report their errors even where no Step's Sessions enter it: for a
+Step for which it is superseded, and otherwise once for the Job
+([§4](../wiki/2023-09-Template-Schemas.md#4-environment) items 5–7). Its base predates that rule. None of the five uses
+Services.
 
 These parts of the proposal changed while the prototype was developed alongside it:
 
