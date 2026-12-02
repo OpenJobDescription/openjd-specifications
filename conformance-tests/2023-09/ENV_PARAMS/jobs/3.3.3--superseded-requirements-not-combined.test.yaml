@@ -1,0 +1,66 @@
+# Template Schemas §4 items 5 and 7, §3.3.3, §7.4.1 step 8 (RFC 0010): a superseded Environment's hostRequirements are
+# resolved for the Step only to report their errors, and are not combined with the Step's own. Conda, attached first,
+# is entered, so Docker is superseded for S. Docker requires at least 2 widgets and S at most 1, a conflict if they
+# were combined (§3.3.3 item 1). They are not, so the Job runs in Conda.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [ENV_PARAMS, EXPR]
+  name: GroupJob
+  steps:
+  - name: S
+    dependencies:
+    - environment: Conda
+      parameters:
+        Packages: colmap=3.11
+    - environment: Docker
+      parameters:
+        Seats: 1
+    hostRequirements:
+      amounts:
+      - name: conformance:amount.widgets
+        max: 1
+    script:
+      actions:
+        onRun:
+          command: echo
+          args: [TASK, S]
+environments:
+- specificationVersion: environment-2023-09
+  extensions: [ENV_PARAMS, EXPR]
+  environment:
+    name: Conda
+    exclusiveGroup: SoftwareProvider
+    envParameterDefinitions:
+    - name: Packages
+      type: STRING
+      default: ""
+    script:
+      actions:
+        onEnter:
+          command: echo
+          args: [ENTER, Conda]
+- specificationVersion: environment-2023-09
+  extensions: [ENV_PARAMS, EXPR]
+  environment:
+    name: Docker
+    activation: ON_REQUEST
+    hostRequirements:
+      amounts:
+      - name: conformance:amount.widgets
+        min: 2
+    exclusiveGroup: SoftwareProvider
+    envParameterDefinitions:
+    - name: Seats
+      type: INT
+    script:
+      actions:
+        onEnter:
+          command: echo
+          args: [ENTER, Docker]
+runOn: [posix, windows]
+expected:
+  output:
+  - ENTER Conda
+  - TASK S
+  forbidden:
+  - ENTER Docker

@@ -1,0 +1,34 @@
+# Template Schemas §4 item 6, §7.4.1 step 6 (RFC 0010): when an Environment's enableIf is evaluated once for the Job,
+# every Env.Param.* is unresolved[T] and defaults are not used, so an error that depends on the Environment's values
+# is not reported. Lic is ON_REQUEST and no Step requests it. Its enableIf, 10 // Env.Param.N > 0, would divide by
+# zero with N's default 0, but N is unresolved[int], so the result is unresolved and the Job runs.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [ENV_PARAMS, EXPR]
+  name: OnRequestUnrequestedEnableIfValueDependent
+  jobEnvironments:
+  - name: Lic
+    activation: ON_REQUEST
+    enableIf: "10 // Env.Param.N > 0"
+    envParameterDefinitions:
+    - name: N
+      type: INT
+      default: 0
+    script:
+      actions:
+        onEnter:
+          command: echo
+          args: [ENTER, Lic]
+  steps:
+  - name: A
+    script:
+      actions:
+        onRun:
+          command: echo
+          args: [TASK, A]
+runOn: [posix, windows]
+expected:
+  output:
+  - TASK A
+  forbidden:
+  - ENTER Lic

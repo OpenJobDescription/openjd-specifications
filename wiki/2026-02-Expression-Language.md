@@ -468,10 +468,16 @@ At each stage, known values are evaluated concretely while unresolved values pro
    and `Session.*`, as unresolved, but can now type-check operations on the known `Param.*` values
    combined with the unresolved task/session symbols. A `path()` in a host-context scope is still
    `unresolved[path]`, because the worker's path format is still not known.
-   With the `ENV_PARAMS` extension, an Environment's *enableIf* is evaluated at this stage with concrete values only.
-   It is not evaluated for a Step whose effective value for a parameter it reads is missing, fails to resolve, or
-   does not convert ([Template Schemas §3.2.2](2023-09-Template-Schemas#322-effective-environment-parameter-values)
-   item 2).
+   With the `ENV_PARAMS` extension, an Environment's *enableIf* is evaluated at this stage, with concrete values only,
+   for each Step that the Environment applies to and is not superseded for. It is not evaluated for a Step whose
+   effective value for a parameter it reads is missing, fails to resolve, or does not convert ([Template Schemas
+   §3.2.2](2023-09-Template-Schemas#322-effective-environment-parameter-values) item 2). For a Step for which the
+   Environment is superseded, a value that fails to resolve or does not convert is `unresolved[T]` of its parameter's
+   type instead, and an *enableIf* that no Step evaluates is evaluated once for the Job with every Environment
+   parameter as `unresolved[T]`, so that its errors are reported ([Template Schemas
+   §4](2023-09-Template-Schemas#4-environment) *enableIf* and *exclusiveGroup*). The same holds for the format strings
+   of an Environment's *hostRequirements*, which are resolved for each Step whose Sessions enter it, and, for a
+   superseded Environment, only where its *enableIf* is not `false` for the Step.
 
 3. **Worker host execution**. All symbols are known — `Task.Param.*`, `Session.*`, file paths,
    path mapping rules, and the host's path format are all concrete. Every expression is fully
@@ -1032,7 +1038,7 @@ values within that Environment only:
 
 | Symbol | Type | Description |
 |--------|------|-------------|
-| `Env.Param.<name>` | As `Param.<name>` for a Job Parameter of its type (table above) | The value with which the Session entered the Environment, or at Job creation the Step's effective value |
+| `Env.Param.<name>` | As `Param.<name>` for a Job Parameter of its type (table above) | The value with which the Session entered the Environment, or at Job creation the Step's effective value, or `unresolved[T]` where [Template Schemas §4](2023-09-Template-Schemas#4-environment) *enableIf* and *exclusiveGroup* say |
 | `Env.RawParam.<name>` | As `RawParam.<name>` for a Job Parameter of its type (table above) | The same value, read as `RawParam.<name>` reads a Job Parameter |
 
 #### 1.2.3. Implicit Type Coercion

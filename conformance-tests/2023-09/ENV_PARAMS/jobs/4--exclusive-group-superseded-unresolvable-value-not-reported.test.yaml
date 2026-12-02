@@ -1,0 +1,64 @@
+# Template Schemas §4 item 7, §3.2.2 item 2, §7.4.1 step 6 (RFC 0010): a superseded Environment's values are not
+# checked, so a value that fails to resolve is read as unresolved[T] by its enableIf and is not an error. Conda,
+# attached first, is entered, so Docker is superseded for S. S's value for Seats, {{ Param.L[5] }}, fails to resolve
+# (L has one element), so Docker's enableIf, 10 // Env.Param.Seats > 0, reads Seats as unresolved[int] and gives an
+# unresolved result, not an error. The Job runs in Conda.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [ENV_PARAMS, EXPR]
+  name: GroupJob
+  parameterDefinitions:
+  - name: L
+    type: LIST[INT]
+    default: [1]
+  steps:
+  - name: S
+    dependencies:
+    - environment: Conda
+      parameters:
+        Packages: colmap=3.11
+    - environment: Docker
+      parameters:
+        Seats: "{{ Param.L[5] }}"
+    script:
+      actions:
+        onRun:
+          command: echo
+          args: [TASK, S]
+environments:
+- specificationVersion: environment-2023-09
+  extensions: [ENV_PARAMS, EXPR]
+  environment:
+    name: Conda
+    exclusiveGroup: SoftwareProvider
+    envParameterDefinitions:
+    - name: Packages
+      type: STRING
+      default: ""
+    script:
+      actions:
+        onEnter:
+          command: echo
+          args: [ENTER, Conda]
+- specificationVersion: environment-2023-09
+  extensions: [ENV_PARAMS, EXPR]
+  environment:
+    name: Docker
+    activation: ON_REQUEST
+    enableIf: "10 // Env.Param.Seats > 0"
+    exclusiveGroup: SoftwareProvider
+    envParameterDefinitions:
+    - name: Seats
+      type: INT
+    script:
+      actions:
+        onEnter:
+          command: echo
+          args: [ENTER, Docker]
+runOn: [posix, windows]
+expected:
+  output:
+  - ENTER Conda
+  - TASK S
+  forbidden:
+  - ENTER Docker

@@ -1,0 +1,40 @@
+# Template Schemas §4 item 6, §7.4.1 step 6 (RFC 0010): an Environment's enableIf that no Step evaluates is evaluated
+# once for the Job with the Job Parameters' values, which are concrete. Lic is BY_DEFAULT and A, the only Step,
+# declines it, so its enableIf is evaluated for no Step. Param.X // Param.Y divides by zero with Y submitted as 0, so the
+# Job is rejected when it is created. The template passes openjd check, and with the default Y of 1 the Job runs.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [ENV_PARAMS, EXPR]
+  name: ByDefaultDeclinedEnableIfJobParamError
+  parameterDefinitions:
+  - name: X
+    type: INT
+    default: 10
+  - name: Y
+    type: INT
+    default: 1
+  jobEnvironments:
+  - name: Lic
+    enableIf: "Param.X // Param.Y > 0"
+    envParameterDefinitions:
+    - name: N
+      type: INT
+      default: 0
+    script:
+      actions:
+        onEnter:
+          command: echo
+          args: [ENTER, Lic]
+  steps:
+  - name: A
+    dependencies:
+    - environment: Lic
+      enableIf: false
+    script:
+      actions:
+        onRun:
+          command: echo
+          args: [TASK, A]
+parameters:
+  Y: 0
+runOn: [posix, windows]
