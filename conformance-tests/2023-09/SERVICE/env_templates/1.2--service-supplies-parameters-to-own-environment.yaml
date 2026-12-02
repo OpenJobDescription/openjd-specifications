@@ -1,10 +1,9 @@
 # Section 1.2 item 6 constraint 5 / Section 3.2 item 3 and the paragraph before
-# constraint 10 (RFC 0009): a Service in an Environment Template's `services`
-# has only `service` entries and disabled `environment:` entries in its
-# `dependencies`. The document's author writes its `environment` too and can
-# give it the values directly, so an enabled `environment:` entry that supplies
-# values is rejected. CacheClient does not list Cache, so the entry is not also
-# a cycle.
+# constraint 10 (RFC 0009): a Service in an Environment Template may supply
+# values to its own document's `environment` with an enabled `environment:`
+# entry, as a Step does for a Job Environment. The entry is checked at
+# template validation. CacheClient does not list Cache, so the entry is not a
+# cycle.
 specificationVersion: environment-2023-09
 extensions: [SERVICE, ENV_PARAMS, EXPR]
 environment:

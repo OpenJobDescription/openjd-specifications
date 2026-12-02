@@ -1,6 +1,7 @@
-# Section 1.2 item 6 constraint 5 (RFC 0009): a Service in an Environment
-# Template may have a disabled `environment:` entry, but one with
-# *parameters* is rejected: the entry may only decline the Environment.
+# Section 1.2 item 6 constraint 5 (RFC 0009): an Environment Template's
+# Service's `environment:` entries follow the rules for a Step's (Section 3.2
+# *enableIf*), so a disabled entry may carry *parameters*, which are not
+# checked. The entry declines CacheClient, which lists the Service.
 specificationVersion: environment-2023-09
 extensions:
 - SERVICE

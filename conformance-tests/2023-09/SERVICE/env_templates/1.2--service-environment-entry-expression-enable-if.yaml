@@ -1,7 +1,7 @@
-# Section 1.2 item 6 constraint 5 (RFC 0009): the only `environment:` entry a
-# Service in an Environment Template may have is a disabled one, whose
-# `enableIf` is the literal `false`. An expression, even one that evaluates
-# to false, is rejected at template validation.
+# Section 1.2 item 6 constraint 5 (RFC 0009): an Environment Template's
+# Service's `environment:` entry may have an `enableIf` expression, as a
+# Step's may (Section 3.2 *enableIf*). This one is false, so the entry
+# declines CacheClient, which lists the Service, and there is no cycle.
 specificationVersion: environment-2023-09
 extensions:
 - SERVICE

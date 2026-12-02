@@ -48,7 +48,8 @@ onWrapServiceEnter / onWrapServiceRun / onWrapServiceHealthCheck / onWrapService
   let: <LetBindings>                          # optional (job creation)
   dependencies: [ <StepDependency>, ... ]     # optional; Steps (complete) and Services (READY) first;
                                               #   `environment:` entries; in an Environment
-                                              #   Template only disabled ones (`enableIf: false`)
+                                              #   Template an enabled one for another document's
+                                              #   Environment gives `required: false`
   hostRequirements: <HostRequirements>        # optional
   ports: [ <ServicePort>, ... ]               # 1–10, unique names; { name, port?, protocol?: TCP | UDP }
   healthCheck: <ServiceHealthCheck>           # TCP_CONNECT (default, TCP ports only) | COMMAND | STDOUT
@@ -169,12 +170,21 @@ values. The rule has no exceptions.
   without referencing their endpoints); an entry must name a Step of the
   template or a Service other than itself; in an Environment Template every
   entry uses the `service` key and names a Service of the same document, or is
-  a disabled `environment:` entry, with the literal `enableIf: false` and no
-  `parameters` (a Step name, an enabled entry, one with an `enableIf`
-  expression, a disabled one with `parameters`, and one that declines the
-  document's own `ALWAYS` Environment are rejected; one naming an Environment
-  other than the document's own is valid on its own, since it may name an
-  earlier attachment's); not empty. A Service's
+  an `environment:` entry, which follows a Step's rules with the document in
+  place of the Job Template (§1.2 item 6 constraint 5): a Step name and one
+  that declines the document's own `ALWAYS` Environment are rejected; an
+  entry may supply values to the document's own Environment
+  (`1.2--service-supplies-parameters-to-own-environment`), which are checked
+  at template validation
+  (`1.2--service-own-environment-entry-undeclared-parameter`), and a disabled
+  one may carry `parameters` or an `enableIf` expression, as a Step's may
+  (`1.2--service-disabled-environment-entry-with-parameters`,
+  `1.2--service-environment-entry-expression-enable-if`); one naming another
+  Environment is valid on its own, since it may name an earlier attachment's,
+  but when enabled it must give `required: false`
+  (`1.2--service-requests-other-environment-optional`,
+  `1.2--service-requests-other-environment-without-required-false`); not
+  empty. A Service's
   `environment:` entry may read `RawParam.*`, `Param.*`, `Job.Name`,
   `Job.EnvNames`, and the Service's `let`, not `Step.Name`; a Service supplies
   every parameter without a `default` of each Environment that applies to it
@@ -582,7 +592,11 @@ SERVICE/
 │   ├── 1.2--service-depends-on-later-service.yaml
 │   ├── 1.2--service-depends-on-service.yaml
 │   ├── 1.2--service-disabled-entry-names-other-environment.yaml
+│   ├── 1.2--service-disabled-environment-entry-with-parameters.yaml
+│   ├── 1.2--service-environment-entry-expression-enable-if.yaml
 │   ├── 1.2--service-references-job-name.yaml
+│   ├── 1.2--service-requests-other-environment-optional.yaml
+│   ├── 1.2--service-supplies-parameters-to-own-environment.yaml
 │   ├── 1.2--services-and-environment.yaml
 │   ├── 1.2--services-only.yaml
 │   ├── 1.2--environment-depends-on-step-name.invalid.yaml
@@ -599,13 +613,12 @@ SERVICE/
 │   ├── 1.2--service-dependency-cycle.invalid.yaml
 │   ├── 1.2--service-dependency-on-step-not-permitted.invalid.yaml
 │   ├── 1.2--service-depends-on-unknown-service.invalid.yaml
-│   ├── 1.2--service-disabled-environment-entry-with-parameters.invalid.yaml
 │   ├── 1.2--service-enters-own-environment-that-lists-it.invalid.yaml
-│   ├── 1.2--service-environment-entry-expression-enable-if.invalid.yaml
-│   ├── 1.2--service-environment-entry-not-permitted.invalid.yaml
 │   ├── 1.2--service-in-environment-template-missing-on-run.invalid.yaml
+│   ├── 1.2--service-own-environment-entry-undeclared-parameter.invalid.yaml
 │   ├── 1.2--service-references-service-without-dependency.invalid.yaml
 │   ├── 1.2--service-references-step-name.invalid.yaml
+│   ├── 1.2--service-requests-other-environment-without-required-false.invalid.yaml
 │   ├── 1.2--service-without-expr.invalid.yaml
 │   ├── 1.2--services-duplicate-name.invalid.yaml
 │   ├── 1.2--services-empty-list-with-environment.invalid.yaml
@@ -675,12 +688,15 @@ SERVICE/
     ├── service-external-disabled-entry-for-pre-extension-environment.test.yaml
     ├── service-external-disabled-entry-matching-nothing-ignored.test.yaml
     ├── service-external-enters-only-earlier-documents-environments.test.yaml
+    ├── service-external-optional-request-without-attachment.test.yaml
     ├── service-external-own-environment-hides-earlier-same-name.test.yaml
     ├── service-external-parameter-override.test.yaml
+    ├── service-external-requests-earlier-attachment-environment.test.yaml
     ├── service-external-same-name-as-inline-service.test.yaml
     ├── service-external-same-name-both-consumed.test.yaml
     ├── service-external-same-name-in-two-attachments.test.yaml
     ├── service-external-services-only-attachment.test.yaml
+    ├── service-external-supplies-parameters-to-own-environment.test.yaml
     ├── service-external-client-environment.test.yaml
     ├── service-required-in-job-environment.test.yaml
     ├── service-required-satisfied-by-attachment.test.yaml
@@ -709,9 +725,11 @@ SERVICE/
     │  # Runs the runner must reject
     ├── service-combined-host-requirements-conflict.invalid.test.yaml
     ├── service-entry-supplies-parameters-to-environment-without-definitions.invalid.test.yaml
+    ├── service-external-enabled-request-without-required-false.invalid.test.yaml
     ├── service-external-declines-ambiguous-earlier-always-environment.invalid.test.yaml
     ├── service-external-declines-earlier-attachment-always-environment.invalid.test.yaml
     ├── service-external-disabled-entry-for-pre-extension-wrapper.invalid.test.yaml
+    ├── service-external-request-undeclared-parameter.invalid.test.yaml
     ├── service-max-restarts-exhausted.invalid.test.yaml
     ├── service-max-restarts-from-param-negative.invalid.test.yaml
     ├── service-port-from-param-out-of-range.invalid.test.yaml
@@ -843,8 +861,18 @@ SERVICE/
   the Task Session enters all of them
   (`service-external-enters-only-earlier-documents-environments`). Each
   attached Service declines its own document's client Environment. An attached
-  Service may also decline an earlier attachment's `BY_DEFAULT` Environment,
-  here one with a parameter it cannot supply
+  Service may supply values to its own document's Environment
+  (`service-external-supplies-parameters-to-own-environment`), and request an
+  earlier attachment's with `required: false` and values of its own
+  (`service-external-requests-earlier-attachment-environment`), which has no
+  effect where no earlier attachment defines it
+  (`service-external-optional-request-without-attachment`). Such a request is
+  checked when the Job is created, so a key the Environment does not declare
+  rejects the Job (`service-external-request-undeclared-parameter`), and so
+  does an enabled one without `required: false` when its `enableIf` is known
+  only then (`service-external-enabled-request-without-required-false`). An
+  attached Service may also decline an earlier attachment's `BY_DEFAULT`
+  Environment, here one with a parameter it does not supply
   (`service-external-declines-earlier-attachment-environment`) and an RFC 0008
   wrapper that cannot wrap it
   (`service-external-declines-earlier-attachment-wrapper`), but not an
@@ -999,8 +1027,8 @@ runner contract. The behavior specific to `SERVICE`:
 1. When a template declares `extensions: [SERVICE, ENV_PARAMS, EXPR]`, the
    runner must accept `services`, `externalServices`, `dependencies` on a Job
    Environment (`service` entries only), the `service: <name>` entry in every
-   `dependencies` list, and `environment:` entries on Steps and Services (only
-   disabled ones on an Environment Template's), each entry giving exactly one of `dependsOn`, `step`,
+   `dependencies` list, and `environment:` entries on Steps and Services, each
+   entry giving exactly one of `dependsOn`, `step`,
    `service`, and `environment`; compute each Service's scope from those lists
    (§9.1: the Steps that list it, directly or through other Services, plus
    every Step whose Sessions enter a Job Environment that lists it); reject an
@@ -1027,11 +1055,14 @@ runner contract. The behavior specific to `SERVICE`:
    Service of another (§1.2.2 item 3): a Job Template's `Service.*` references
    resolve to its own `services` and `externalServices`, and an Environment
    Template's within that document. It must resolve an attached Service's
-   disabled `environment:` entries among the Environments of its own document
-   and of earlier attachments (§1.2 item 6 constraint 5), the document's own
-   first, rejecting one that declines an `ALWAYS` Environment and ignoring one
-   that matches none or names an Environment from a document that does not
-   list `ENV_PARAMS`. A name that two earlier attachments share refers to each
+   `environment:` entries among the Environments of its own document and of
+   earlier attachments (§1.2 item 6 constraint 5), the document's own first,
+   and apply them as a Step's: a request enters the Environment with the
+   Service's values, a decline of an `ALWAYS` Environment is an error, and an
+   entry that matches none, or a disabled one for an Environment from a
+   document that does not list `ENV_PARAMS`, has no effect. An enabled entry
+   that does not name the document's own Environment must give
+   `required: false`. A name that two earlier attachments share refers to each
    of them, as for a Step.
 3. Before any Task of a Step runs, every Service whose scope includes the Step
    must be started in a Service Session of its own — after the Steps in its
