@@ -264,7 +264,9 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
    is **READY**) and every **Service** that an **Environment** the **Service Session** enters lists is **READY**.
    **Services** neither of which depends on the other, directly or transitively, may start concurrently.
 3. No Task of a Step is scheduled until every **Service** whose scope includes that Step is **READY**. Once they are,
-   Tasks are scheduled exactly as described above, with no change to how **Sessions** are formed.
+   Tasks are scheduled exactly as described above, with no change to how **Sessions** are formed, except that a
+   **Session** that holds a **Service**'s old endpoint runs no further Tasks ([Service failure and
+   restart](#service-failure-and-restart) step 8).
 4. A **Service** is stopped before any **Service** it depends on; **Services** neither of which depends on the other
    may be stopped concurrently.
 5. A **Service** has at most one live **Service Session** at a time, and at most one running `onRun` within it. Before
@@ -320,7 +322,8 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
    returned to the queue to run again once the **Service** is **READY**, and this is not counted as a Task failure. If
    it is `KEEP`, running Tasks continue. A Task that needs the **Service** while it is not **READY**, or that holds the
    endpoint of a relocated instance, fails on its own and is retried under the ordinary Task retry rules, re-resolving
-   `Service.*` when it runs again; a Task that no longer needs the **Service** completes normally.
+   `Service.*` when it runs again, and in a new **Session** where step 8 ends its old one; a Task that no longer needs
+   the **Service** completes normally.
 2. If `onRun` is still running (the readiness-timeout, **UNHEALTHY**, and `openjd_fail` cases) the scheduler cancels
    it and waits for it to exit; constraint 5 above forbids a second `onRun` in the **Session** before then.
 3. If the **Service**'s restart policy has restarts remaining, the scheduler relaunches the **Service**. If the policy's
@@ -359,6 +362,15 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
    requires nothing of dependents. A dependent whose restart policy gives no `completedTasks` (permitted when its
    `maxRestarts` is 0) is stopped and started again as a `RERUN` **Service** here; one that wants its completed Tasks
    kept gives `completedTasks: KEEP` whatever its `maxRestarts`.
+
+   A **Session** that runs Tasks holds endpoint values in the same way, in the `variables` and actions of the
+   **Environments** it entered. So when a **Service** begins a new **Service Session**, every open **Session** that
+   entered an **Environment** that lists the **Service**, or a Step **Environment** of a Step that lists it (which reads
+   its endpoint through its Step's `dependencies`), runs no further Tasks. The scheduler ends it, exiting its
+   **Environments** as at the end of any **Session**, and forms new **Sessions** for the remaining Tasks once the
+   **Service** is **READY**. A Task that such a **Session** is running then was already handled by step 1: canceled and
+   requeued under `RERUN`, or left to finish or fail on its own under `KEEP`, after which the **Session** ends. A
+   relaunch within the same **Service Session** keeps the same ports and requires nothing of these **Sessions**.
 
 A Task failure never fails a **Service**. Because a lost host takes the **Service**'s state with it, authors of stateful
 **Services** should require non-preemptible capacity with the `attr.worker.preemptible` host requirement, and should
