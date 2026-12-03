@@ -1,0 +1,30 @@
+# Template Schemas §5: an Action completes when its command exits. A descendant
+# that inherits the command's output stream does not extend the Action's lifetime.
+# The environment action's descendant waits for the task, so waiting for the
+# descendant to close stdout would deadlock until the Action times out.
+runOn: [posix]
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: CommandExitEndsAction
+  jobEnvironments:
+  - name: StartsBackgroundProcess
+    script:
+      actions:
+        onEnter:
+          command: sh
+          args:
+          - -c
+          - 'while [ ! -f "{{Session.WorkingDirectory}}/task-started" ]; do sleep 1; done &'
+          timeout: 15
+  steps:
+  - name: Step1
+    script:
+      actions:
+        onRun:
+          command: sh
+          args:
+          - -c
+          - 'touch "{{Session.WorkingDirectory}}/task-started"; echo TASK_AFTER_COMMAND_EXIT'
+expected:
+  output:
+  - TASK_AFTER_COMMAND_EXIT
