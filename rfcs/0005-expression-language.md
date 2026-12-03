@@ -2087,9 +2087,9 @@ when the filter keeps no element, `expr` is never evaluated and the result is `l
 When static type checking cannot evaluate it, because the value of the iterable, or of the filter
 for one of its elements, is not known, its type covers every result a run can build, the empty one
 included. The loop variable has the iterable's element type (`E` for `list[E]`, `int` for
-`range_expr`, `any` for `any` or an unbound type variable such as `T3`, the union of the members'
-element types for a union, with a `nulltype` element type or member, and a member whose type
-cannot be iterated, contributing nothing). Let `T` be the type of `expr` with the loop
+`range_expr`, `any` for `any`, an unbound type variable such as `T3`, or `noreturn`, the union of
+the members' element types for a union, with a `nulltype` element type or member, and a member
+whose type cannot be iterated, contributing nothing). Let `T` be the type of `expr` with the loop
 variable of that type, with a `nulltype` member removed, since a list cannot hold `null`. The
 comprehension is `list[T | nulltype]`. It is `list[nulltype]`, the only result a run can succeed
 with, when nothing is left of `T`, `T` is `noreturn`, every form of `T` is a list of lists (each
