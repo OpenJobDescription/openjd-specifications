@@ -223,14 +223,17 @@ every Step whose Sessions enter that Environment, and the Service declines that 
 Step, Service, or Job Environment of the Job Template lists it in its `dependencies`, through an `externalServices`
 requirement. Either way it runs only when some Step falls in its scope. An attached Service that nothing in the combined
 Job lists has an empty scope and is never started; this is not an error. An attached Service with an empty scope is left
-out of two rules applied when the Job is created: none of the checks of its `environment:` entries made only then is
+out of two rules applied when the Job is created: the checks of its `environment:` entries' parameter values made only
+then ([§3.2.1](#321-resolving-external-environments) item 1, and resolving a value given as a format string) are not
 made, whichever document's Environment an entry names, and an evaluation of an Environment's *enableIf*, or a resolution
 of its *hostRequirements*, for it does not count as one for a Step under [§3.2](#32-stepdependency) (the paragraph
-before constraint 10). Other checks made when the Job is created, such as that a *maxRestarts* given as a format
-string resolves to 0 or greater ([§9.5.1](#951-numeric-fmtstring-fields)), are made whatever its scope, unless the rule
-itself is limited to Services with a non-empty scope, as item 4 below is. An error that template validation of its
-document finds, such as a literal value in an entry for that document's *environment* that
-the parameter's type does not accept, is reported whatever its scope.
+before constraint 10). Other checks made when the Job is created, such as that a *maxRestarts* given as a format string
+resolves to 0 or greater ([§9.5.1](#951-numeric-fmtstring-fields)), are made whatever its scope, unless the rule itself
+is limited to Services with a non-empty scope, as item 4 below is. So an ambiguous name in an enabled entry (§3.2.1 item
+3), or an enabled entry for another document's Environment without `required: false` ([§1.2](#12-environment-template)
+item 6 constraint 5), is reported whatever its scope. An error that template validation of its document finds, such as a
+literal value in an entry for that document's *environment* that the parameter's type does not accept, is reported
+whatever its scope.
 
 A `Service.*` reference resolves within its own document: in an Environment Template to the document's *services*, in a
 Job Template to its *services* or *externalServices* (see [Value References](#731-value-references)). No reference
@@ -3895,8 +3898,9 @@ Where:
    A Task returned to the queue by `RERUN` has not failed: the requeue does not use one of the Task's own retries. A
    Task can therefore run again on top of its own retries, once for each restart of some Service, which that Service's
    *maxRestarts* bounds: this Service; a Service it depends on, directly or transitively, whose new Service Session
-   forces one on this Service; or a `RERUN` Service whose returned Steps reach this Service through the handling of
-   [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart) step 7, in turn.
+   forces one on this Service; or a `RERUN` Service whose returned Steps reach this Service through the handling of [How
+   Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart) step 7, directly or through the Services that handling
+   stops in turn.
 
    If *maxRestarts* is greater than 0, *completedTasks* must be provided (for a *maxRestarts* given as a format string,
    checked when it is resolved at job creation). When *maxRestarts* is 0 it may be omitted, and then matters in three

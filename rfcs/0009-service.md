@@ -690,15 +690,15 @@ Template's Service's `environment:` entries resolve, and that one requesting an 
 such Services to every Job submitted through it, matches each `externalServices` entry to exactly one attached Service,
 keeps same-named Services of different documents apart, and checks attached wrapping Environments. It says that an
 attached Service that nothing lists is never started, and that an attached Service with an empty scope is left out of
-two rules applied when the Job is created: none of the checks of its `environment:` entries made only then is made, and
-an evaluation of an Environment's *enableIf*, or a resolution of its *hostRequirements*, for it does not count as one
-for a Step. Its other job-creation checks, except those limited to Services with a non-empty scope such as the wrapper
-check, are made, and errors that template validation of its document finds are reported, whatever its scope. It says
-that wherever the `SERVICE` rules speak of a Job Environment, an attached Environment counts as one. It also says that
-each Job gets its own instance of an external Service and that the limit of 10 Services applies to each document, and it
-lists the only checks that need the combined Job (see [External Services via the Environment Template, not a new
-template type](#external-services-via-the-environment-template-not-a-new-template-type) and [Service names are per
-document](#service-names-are-per-document)).
+two rules applied when the Job is created: the checks of its `environment:` entries' parameter values made only then are
+not made, and an evaluation of an Environment's *enableIf*, or a resolution of its *hostRequirements*, for it does not
+count as one for a Step. Its other job-creation checks, except those limited to Services with a non-empty scope such as
+the wrapper check, are made, and errors that template validation of its document finds are reported, whatever its scope.
+It says that wherever the `SERVICE` rules speak of a Job Environment, an attached Environment counts as one. It also
+says that each Job gets its own instance of an external Service and that the limit of 10 Services applies to each
+document, and it lists the only checks that need the combined Job (see [External Services via the Environment Template,
+not a new template type](#external-services-via-the-environment-template-not-a-new-template-type) and [Service names are
+per document](#service-names-are-per-document)).
 
 The [§5](../wiki/2023-09-Template-Schemas.md#5-action) table of default timeouts gains the four Service actions, with a
 note that a `timeout` on `onRun` is measured from launch and that its expiry is an instance failure, and
@@ -863,11 +863,11 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
   start failures and the scheduler's steps after one: canceling or keeping running Tasks, relaunching under the restart
   policy, FAILED, relocation, host loss, `RERUN` and Step dependencies, and the Services that depend on a relaunched
   one. A Service that lists a Step that a `RERUN` returns is handled as a dependent of a Service that begins a new
-  Service Session is, except that it starts again only after that Step has completed again. Each Service stopped this
-  way, or as such a dependent, applies its own `completedTasks` to its own scope, and a Task is returned to the queue
-  when any rule that applies to it returns it. When a Service begins a new Service
-  Session, every open Session that entered an Environment listing it, or a Step Environment of a Step that lists it,
-  runs no further Tasks and is ended, since those Environments' `variables` and actions hold the old endpoint. The
+  Service Session is, except that it starts again only after that Step has completed again. Each Service handled this
+  way, or as such a dependent, whether stopped now or already stopped, applies its own `completedTasks` to its own
+  scope, and a Task is returned to the queue when any rule that applies to it returns it. When a Service begins a new
+  Service Session, every open Session that entered an Environment listing it, or a Step Environment of a Step that lists
+  it, runs no further Tasks and is ended, since those Environments' `variables` and actions hold the old endpoint. The
   section ends with advice for authors of stateful Services (see [`onRun` exiting is always a
   failure](#onrun-exiting-is-always-a-failure) and [Start failures consume a
   restart](#start-failures-consume-a-restart)).
@@ -1235,7 +1235,8 @@ These parts of the proposal changed while the prototype was developed alongside 
    the Steps' is left to implementations; the prototype reports them after the Steps' in each §7.4.1 step of RFC 0010.
    An Environment's *enableIf* evaluated, or its *hostRequirements* resolved, for a Service counts as one for a Step,
    except for an attached Service with an empty scope, which job creation leaves out of this rule and of the checks of
-   its `environment:` entries ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)).
+   its `environment:` entries' values
+   ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)).
 4. **A Service enters only Environments of its own and earlier documents.** When a queue's Service could enter every
    Environment of the Job, an Environment that a later document added could list a Service and close a cycle that no
    single document contains. With this rule, every cycle is within one document (see [Service Sessions enter the Job's
