@@ -1,24 +1,19 @@
 # SERVICE Conformance Tests
 
-Conformance tests for the `SERVICE` extension defined in
-[RFC 0009 — Services](../../../rfcs/0009-service.md).
+Conformance tests for the `SERVICE` extension defined in [RFC 0009 — Services](../../../rfcs/0009-service.md).
 
 ## What this extension does
 
-`SERVICE` adds a new entity, the `<Service>` (Template Schemas §9): a long-lived
-process that a scheduler starts before scheduling the Tasks in its scope, keeps
-running for the lifetime of its scope, and stops once the scope no longer needs
-it. A Step depends on a Service by listing `service: <name>` in its
-`dependencies` (§3.2), beside the Steps it lists with `step` (or `dependsOn`),
-and a Service depends on Steps and other Services the same way. `SERVICE`
-requires `ENV_PARAMS` (RFC 0010) and `EXPR`, so a Service may also request
-Environments and supply their parameters with `environment:` entries. A Service
-Session chooses its Environments exactly as a Task Session does under RFC 0010,
-among those of its own document and of the Environment Templates attached
-before it, with no exception for an Environment that lists the Service: a
-Service whose Sessions would enter such an Environment is a cycle. A Service publishes
-one or more named ports, each TCP (the default) or UDP, whose endpoint the
-entities that depend on it read through the `Service.*` format-string scope.
+`SERVICE` adds a new entity, the `<Service>` (Template Schemas §9): a long-lived process that a scheduler starts before
+scheduling the Tasks in its scope, keeps running for the lifetime of its scope, and stops once the scope no longer needs
+it. A Step depends on a Service by listing `service: <name>` in its `dependencies` (§3.2), beside the Steps it lists
+with `step` (or `dependsOn`), and a Service depends on Steps and other Services the same way. `SERVICE` requires
+`ENV_PARAMS` (RFC 0010) and `EXPR`, so a Service may also request Environments and supply their parameters with
+`environment:` entries. A Service Session chooses its Environments exactly as a Task Session does under RFC 0010, among
+those of its own document and of the Environment Templates attached before it, with no exception for an Environment that
+lists the Service: a Service whose Sessions would enter such an Environment is a cycle. A Service publishes one or more
+named ports, each TCP (the default) or UDP, whose endpoint the entities that depend on it read through the `Service.*`
+format-string scope.
 
 ```yaml
 # Job Template (§1.1)
@@ -70,28 +65,20 @@ onWrapServiceEnter / onWrapServiceRun / onWrapServiceHealthCheck / onWrapService
   ports: [ { name: <Identifier>, protocol?: TCP | UDP }, ... ]   # 1–10, unique names
 ```
 
-The **scope** of a Service declared in a Job Template is the set of Steps whose
-Tasks depend on it, declared in the template's `dependencies` lists (§9.1): a
-Step that lists `service: X` is in X's scope; a Service that lists `service: X`
-contributes its own scope, transitively; a Job Environment that lists
-`service: X` puts in its scope every Step whose Sessions enter it, as RFC 0010
-decides for each Step; a
-Service that no Step, Service, or Job Environment lists is unused and
-rejected. External Services are scoped by the same rules over the combined Job;
-one that nothing lists is never started. The `dependencies`
-of a template's Steps, Services, and Job Environments form one graph
-(Step→Step, Step→Service, Service→Step, Service→Service), which must be
-acyclic; a Job Environment that lists X adds an edge to X from every Step and
-every Service whose Sessions enter it, so a Service a Job Environment lists,
-directly or transitively, cannot depend on a Step whose Sessions enter that
-Environment, and a Service whose Sessions enter an Environment that lists it,
-with or without an `environment:` entry, is the cycle X → X. There is no
-exception: the author keeps the Service out with an `ON_REQUEST` client
-Environment or a disabled entry on the Service.
+The **scope** of a Service declared in a Job Template is the set of Steps whose Tasks depend on it, declared in the
+template's `dependencies` lists (§9.1): a Step that lists `service: X` is in X's scope; a Service that lists `service:
+X` contributes its own scope, transitively; a Job Environment that lists `service: X` puts in its scope every Step whose
+Sessions enter it, as RFC 0010 decides for each Step; a Service that no Step, Service, or Job Environment lists is
+unused and rejected. External Services are scoped by the same rules over the combined Job; one that nothing lists is
+never started. The `dependencies` of a template's Steps, Services, and Job Environments form one graph (Step→Step,
+Step→Service, Service→Step, Service→Service), which must be acyclic; a Job Environment that lists X adds an edge to X
+from every Step and every Service whose Sessions enter it, so a Service a Job Environment lists, directly or
+transitively, cannot depend on a Step whose Sessions enter that Environment, and a Service whose Sessions enter an
+Environment that lists it, with or without an `environment:` entry, is the cycle X → X. There is no exception: the
+author keeps the Service out with an `ON_REQUEST` client Environment or a disabled entry on the Service.
 
-A Step, Service, or Job Environment may reference `Service.X.<port>.port` and
-`.connectAddress` if and only if it lists `service: X` in its `dependencies`; a
-Step's Step Environments share the Step's list, and X itself sees all three
+A Step, Service, or Job Environment may reference `Service.X.<port>.port` and `.connectAddress` if and only if it lists
+`service: X` in its `dependencies`; a Step's Step Environments share the Step's list, and X itself sees all three
 values. The rule has no exceptions.
 
 | Value | Type | In scope |
@@ -104,237 +91,155 @@ values. The rule has no exceptions.
 
 ## RFC rules these tests verify
 
-- **Extension gating**: `services`, `externalServices`,
-  `dependencies` on an Environment, and the string functions
-  `join_host_port`, `split_host_port`, `is_ipv4`, and `is_ipv6` require
-  `SERVICE`; the `onWrapService*` hooks require both
-  `WRAP_ACTIONS` and `SERVICE`; `SERVICE` requires `ENV_PARAMS` and `EXPR`
-  (§9.9). `runScope`, a field of earlier RFC 0009 drafts, is an unknown
-  property.
-- **List shape and names** (§1.1 items 8–9, §1.2 item 6, §9 item 6, §9.2,
-  §9.3, §9.8): 1–10 elements, unique names, identifiers that are not `File`; a
-  requirement's name is not also declared inline. A `<Service>` has a closed
-  set of properties; `serviceEnvironments` is rejected as an unknown property,
-  and so are the keys `jobServices` (on either root) and `stepServices` (on a
-  Step), which are not part of the schema.
-- **`<StepDependency>` with `service`** (§3 item 4, §3.1, §3.2): a Step's
-  `dependencies` may name Steps (`dependsOn` or `step`), Services (`service`),
-  and Environments (`environment`) in one list; an entry gives exactly one of
-  those keys (two, or none, is rejected); a Service may use `step:` too; a `service` entry must name a Service in `services` or
-  `externalServices` (an unknown one is rejected), may not repeat within a
-  list, and may name a required Service (satisfied when it is READY, scope
-  unchanged; the listing is what lets the Step reference the required
-  Service). Without SERVICE the `service` key is an unknown field. A Step's
-  `name` may contain `:` as in the base specification; nothing is reserved
-  (`Layer: Beauty` is a valid Step name beside a Service dependency).
-- **Scope from dependencies** (§9.1): a Service listed by one Step, by two
-  Steps, transitively through a Service that lists it, or by a Job Environment
-  (every Step whose Sessions enter it) is valid, as is a Step that lists a
-  Service it never references; a Service that no Step, Service, or Job
-  Environment lists is unused and rejected, whether or not it has dependencies
-  of its own; list order carries no meaning, so a Service may depend on one
-  listed after it.
-- **Reference without dependency** (§9 scope rules 2–5, §9.9 item 1): a
-  Step script, a Step Environment, a Service, a Job Environment, or an
-  Environment Template's Environment that references `Service.X.*` without
-  listing `service: X` is rejected, whether `X` is an inline or a required
-  Service; the reference is not an implicit dependency.
-- **Environment `dependencies`** (§4 item 8, §9.9 item 14): a Job Environment or an Environment Template's Environment may list
-  Services in `dependencies`, every entry a `service` key naming a Service of
-  the same document's `services` or, for a Job Environment of a Job Template
-  only, of the Job Template's `externalServices`, with no duplicates; a Step name, an unknown Service, a
-  duplicate, an `environment:` entry, and a list on a `stepEnvironments` entry
-  (which follows its Step's list) are each rejected. The fixtures keep the
-  listed Service's own Sessions out of the Environment with an `ON_REQUEST`
-  client Environment that the Step requests, or with a disabled entry on the
-  Service.
-- **One acyclic graph** (§3.2 constraint 12, §9.9 item 10): cycles through
-  Services only (two and three), through a Step and a Service (Step → Service
-  X → Step), through a Step and two Services, and a Service that lists itself
-  are rejected; so is a Service that a Job Environment lists, directly or
-  through a Service that depends on it, and that depends on a Step, since the
-  Job Environment puts every Step whose Sessions enter it in its scope.
-  Entering an Environment adds
-  edges too: a Service whose Session enters a `BY_DEFAULT` Environment that
-  lists another Service depends on it (valid when acyclic, rejected when the
-  other Service depends back on it, and fixed by making the Environment
-  `ON_REQUEST`), in a Job Template and within an Environment Template; two
-  Services whose Sessions each enter the other's client Environment are a
-  cycle; and a Service whose Sessions enter an Environment that lists it is the
-  cycle X → X, whether through the Environment's `activation`, in a Job
-  Template or an Environment Template, or through the Service's own
-  `environment:` entry, whether that Environment is `BY_DEFAULT` or
-  `ON_REQUEST`. There is no exception for a Service's own client Environment.
-- **Service `dependencies`** (§9 item 4): same shape as a Step's; a Service
-  may depend on Steps (complete first) and on Services (READY first, with or
-  without referencing their endpoints); an entry must name a Step of the
-  template or a Service other than itself; in an Environment Template every
-  entry uses the `service` key and names a Service of the same document, or is
-  an `environment:` entry, which follows a Step's rules with the document in
-  place of the Job Template (§1.2 item 6 constraint 5): a Step name and one
-  that declines the document's own `ALWAYS` Environment are rejected; an
-  entry may supply values to the document's own Environment
-  (`1.2--service-supplies-parameters-to-own-environment`), which are checked
-  at template validation
-  (`1.2--service-own-environment-entry-undeclared-parameter`), and such an
-  entry may not give `required: false`, as for a Job Environment
-  (`1.2--service-own-environment-entry-required-false`); a disabled
-  one may carry `parameters` or an `enableIf` expression, as a Step's may
-  (`1.2--service-disabled-environment-entry-with-parameters`,
-  `1.2--service-environment-entry-expression-enable-if`); one naming another
-  Environment is valid on its own, since it may name an earlier attachment's,
-  but when enabled it must give `required: false`
+- **Extension gating**: `services`, `externalServices`, `dependencies` on an Environment, and the string functions
+  `join_host_port`, `split_host_port`, `is_ipv4`, and `is_ipv6` require `SERVICE`; the `onWrapService*` hooks require
+  both `WRAP_ACTIONS` and `SERVICE`; `SERVICE` requires `ENV_PARAMS` and `EXPR` (§9.9). `runScope`, a field of earlier
+  RFC 0009 drafts, is an unknown property.
+- **List shape and names** (§1.1 items 8–9, §1.2 item 6, §9 item 6, §9.2, §9.3, §9.8): 1–10 elements, unique names,
+  identifiers that are not `File`; a requirement's name is not also declared inline. A `<Service>` has a closed set of
+  properties; `serviceEnvironments` is rejected as an unknown property, and so are the keys `jobServices` (on either
+  root) and `stepServices` (on a Step), which are not part of the schema.
+- **`<StepDependency>` with `service`** (§3 item 4, §3.1, §3.2): a Step's `dependencies` may name Steps (`dependsOn` or
+  `step`), Services (`service`), and Environments (`environment`) in one list; an entry gives exactly one of those keys
+  (two, or none, is rejected); a Service may use `step:` too; a `service` entry must name a Service in `services` or
+  `externalServices` (an unknown one is rejected), may not repeat within a list, and may name a required Service
+  (satisfied when it is READY, scope unchanged; the listing is what lets the Step reference the required Service).
+  Without SERVICE the `service` key is an unknown field. A Step's `name` may contain `:` as in the base specification;
+  nothing is reserved (`Layer: Beauty` is a valid Step name beside a Service dependency).
+- **Scope from dependencies** (§9.1): a Service listed by one Step, by two Steps, transitively through a Service that
+  lists it, or by a Job Environment (every Step whose Sessions enter it) is valid, as is a Step that lists a Service it
+  never references; a Service that no Step, Service, or Job Environment lists is unused and rejected, whether or not it
+  has dependencies of its own; list order carries no meaning, so a Service may depend on one listed after it.
+- **Reference without dependency** (§9 scope rules 2–5, §9.9 item 1): a Step script, a Step Environment, a Service, a
+  Job Environment, or an Environment Template's Environment that references `Service.X.*` without listing `service: X`
+  is rejected, whether `X` is an inline or a required Service; the reference is not an implicit dependency.
+- **Environment `dependencies`** (§4 item 8, §9.9 item 14): a Job Environment or an Environment Template's Environment
+  may list Services in `dependencies`, every entry a `service` key naming a Service of the same document's `services`
+  or, for a Job Environment of a Job Template only, of the Job Template's `externalServices`, with no duplicates; a Step
+  name, an unknown Service, a duplicate, an `environment:` entry, and a list on a `stepEnvironments` entry (which
+  follows its Step's list) are each rejected. The fixtures keep the listed Service's own Sessions out of the Environment
+  with an `ON_REQUEST` client Environment that the Step requests, or with a disabled entry on the Service.
+- **One acyclic graph** (§3.2 constraint 12, §9.9 item 10): cycles through Services only (two and three), through a Step
+  and a Service (Step → Service X → Step), through a Step and two Services, and a Service that lists itself are
+  rejected; so is a Service that a Job Environment lists, directly or through a Service that depends on it, and that
+  depends on a Step, since the Job Environment puts every Step whose Sessions enter it in its scope. Entering an
+  Environment adds edges too: a Service whose Session enters a `BY_DEFAULT` Environment that lists another Service
+  depends on it (valid when acyclic, rejected when the other Service depends back on it, and fixed by making the
+  Environment `ON_REQUEST`), in a Job Template and within an Environment Template; two Services whose Sessions each
+  enter the other's client Environment are a cycle; and a Service whose Sessions enter an Environment that lists it is
+  the cycle X → X, whether through the Environment's `activation`, in a Job Template or an Environment Template, or
+  through the Service's own `environment:` entry, whether that Environment is `BY_DEFAULT` or `ON_REQUEST`. There is no
+  exception for a Service's own client Environment.
+- **Service `dependencies`** (§9 item 4): same shape as a Step's; a Service may depend on Steps (complete first) and on
+  Services (READY first, with or without referencing their endpoints); an entry must name a Step of the template or a
+  Service other than itself; in an Environment Template every entry uses the `service` key and names a Service of the
+  same document, or is an `environment:` entry, which follows a Step's rules with the document in place of the Job
+  Template (§1.2 item 6 constraint 5): a Step name and one that declines the document's own `ALWAYS` Environment are
+  rejected; an entry may supply values to the document's own Environment
+  (`1.2--service-supplies-parameters-to-own-environment`), which are checked at template validation
+  (`1.2--service-own-environment-entry-undeclared-parameter`), and such an entry may not give `required: false`, as for
+  a Job Environment (`1.2--service-own-environment-entry-required-false`); a disabled one may carry `parameters` or an
+  `enableIf` expression, as a Step's may (`1.2--service-disabled-environment-entry-with-parameters`,
+  `1.2--service-environment-entry-expression-enable-if`); one naming another Environment is valid on its own, since it
+  may name an earlier attachment's, but when enabled it must give `required: false`
   (`1.2--service-requests-other-environment-optional`,
-  `1.2--service-requests-other-environment-without-required-false`); not
-  empty. A Service's
-  `environment:` entry may read `RawParam.*`, `Param.*`, `Job.Name`,
-  `Job.EnvNames`, and the Service's `let`, not `Step.Name`; §3.2 constraint 7
+  `1.2--service-requests-other-environment-without-required-false`); not empty. A Service's `environment:` entry may
+  read `RawParam.*`, `Param.*`, `Job.Name`, `Job.EnvNames`, and the Service's `let`, not `Step.Name`; §3.2 constraint 7
   holds a Service as it holds a Step.
-- **`externalServices`** (§1.1 item 9, §9.8, §9.8.1): a requirement makes the
-  listed ports' `port` and `connectAddress` available under the inline rule:
-  to Steps (script and Step Environments), inline Services, and Job
-  Environments that list `service: <name>` in `dependencies`; a Step, inline Service,
-  or Job Environment that references a required Service without listing it is
-  rejected; never `bindAddress` or an unlisted port; an entry that nothing
-  lists is rejected, like an unused inline Service; `ports` is
-  required, 1–10, unique, names not `File`, with a `protocol` of `TCP`
-  (default) or `UDP` and no port number; no other property; Job Template only.
-- **`attr.worker.preemptible`** (§3.3.2.1, §3.3.3 rule 2.1): a standard
-  attribute that any `hostRequirements` may require, with or without
-  `SERVICE`, on a Step (`3.3.2--attr-worker-preemptible-on-step`) or a
-  Service (`3.3.2--attr-worker-preemptible-on-service`). A host has at most
-  one value of it, so an `allOf` of two literal values is rejected at template
-  validation (`3.3.2--attr-worker-preemptible-all-of-two-values`), and
-  requirements for it from several sources combine as for
-  `attr.worker.os.family`: a Service that requires `false` and enters an
-  Environment that requires `true` is rejected
-  (`service-combined-preemptible-conflict`).
-- **Environment Template root** (§1.2): `$schema` and `extensions` accepted
-  (both from RFC 0010, "Changes that apply without the extension" item 4),
-  `environment` optional, at least one of `environment` or `services`.
-- **Every action inside a wrapper is wrapped** (§4.3 `WRAP_ACTIONS`
-  constraint 6): a wrapping Environment that a Task Session enters defines
-  `onWrapEnvEnter`, `onWrapTaskRun`, and `onWrapEnvExit`; one that a Service
-  Session enters defines `onWrapEnvEnter`, `onWrapEnvExit`, and all four
-  `onWrapService*` hooks, whether or not the Service's actions would use them.
-  Which kinds of Session enter it follow from RFC 0010's rules, applied to
-  Steps and Services alike. A hook for a kind of action that never runs inside the
-  wrapper is permitted, so a wrapper only Steps enter may define the Service
-  hooks, and a Step Environment wrapper may too. An Environment Template's
-  wrapper is checked on its own only for what it defines; whether a Service
-  Session enters it is checked at submission. A Service Session's stack holds
-  at most one wrap layer.
-- **Scope rules** (§7.3.1, §9, §9.9 items 1–2): a Service, inline or
-  required, visible to the scripts and Step Environments of the Steps that
-  list it, to the Services that list it, and to the Job Environments that
-  list it;
-  `bindAddress` only in the declaring Service; no `Service.*`
-  in `hostRequirements`, `<Service>.let`, a Step's `let`, or an action
-  `timeout`; `Task.*`, `Step.Name`, and a Step's `let` bindings never inside a
-  Service; `Service.File.*` only in the declaring Service's script; types
-  `int` / `string` / `path`.
-- **Port protocol** (§9 item 6 constraint 4, §9.3 item 3, §9.9 item 8):
-  `protocol` is `TCP` (default) or `UDP`, a case-sensitive literal that is not
-  `@fmtstring`; two ports may share a `port` number only when their `protocol`
+- **`externalServices`** (§1.1 item 9, §9.8, §9.8.1): a requirement makes the listed ports' `port` and `connectAddress`
+  available under the inline rule: to Steps (script and Step Environments), inline Services, and Job Environments that
+  list `service: <name>` in `dependencies`; a Step, inline Service, or Job Environment that references a required
+  Service without listing it is rejected; never `bindAddress` or an unlisted port; an entry that nothing lists is
+  rejected, like an unused inline Service; `ports` is required, 1–10, unique, names not `File`, with a `protocol` of
+  `TCP` (default) or `UDP` and no port number; no other property; Job Template only.
+- **`attr.worker.preemptible`** (§3.3.2.1, §3.3.3 rule 2.1): a standard attribute that any `hostRequirements` may
+  require, with or without `SERVICE`, on a Step (`3.3.2--attr-worker-preemptible-on-step`) or a Service
+  (`3.3.2--attr-worker-preemptible-on-service`). A host has at most one value of it, so an `allOf` of two literal values
+  is rejected at template validation (`3.3.2--attr-worker-preemptible-all-of-two-values`), and requirements for it from
+  several sources combine as for `attr.worker.os.family`: a Service that requires `false` and enters an Environment that
+  requires `true` is rejected (`service-combined-preemptible-conflict`).
+- **Environment Template root** (§1.2): `$schema` and `extensions` accepted (both from RFC 0010, "Changes that apply
+  without the extension" item 4), `environment` optional, at least one of `environment` or `services`.
+- **Every action inside a wrapper is wrapped** (§4.3 `WRAP_ACTIONS` constraint 6): a wrapping Environment that a Task
+  Session enters defines `onWrapEnvEnter`, `onWrapTaskRun`, and `onWrapEnvExit`; one that a Service Session enters
+  defines `onWrapEnvEnter`, `onWrapEnvExit`, and all four `onWrapService*` hooks, whether or not the Service's actions
+  would use them. Which kinds of Session enter it follow from RFC 0010's rules, applied to Steps and Services alike. A
+  hook for a kind of action that never runs inside the wrapper is permitted, so a wrapper only Steps enter may define
+  the Service hooks, and a Step Environment wrapper may too. An Environment Template's wrapper is checked on its own
+  only for what it defines; whether a Service Session enters it is checked at submission. A Service Session's stack
+  holds at most one wrap layer.
+- **Scope rules** (§7.3.1, §9, §9.9 items 1–2): a Service, inline or required, visible to the scripts and Step
+  Environments of the Steps that list it, to the Services that list it, and to the Job Environments that list it;
+  `bindAddress` only in the declaring Service; no `Service.*` in `hostRequirements`, `<Service>.let`, a Step's `let`, or
+  an action `timeout`; `Task.*`, `Step.Name`, and a Step's `let` bindings never inside a Service; `Service.File.*` only
+  in the declaring Service's script; types `int` / `string` / `path`.
+- **Port protocol** (§9 item 6 constraint 4, §9.3 item 3, §9.9 item 8): `protocol` is `TCP` (default) or `UDP`, a
+  case-sensitive literal that is not `@fmtstring`; two ports may share a `port` number only when their `protocol`
   differs.
-- **Health check and restart** (§9 item 7, §9.4, §9.5, §9.9 item 4):
-  `onHealthCheck` defined iff the type is `COMMAND`; every `TCP_CONNECT` port
-  declared and TCP, defaulting to every TCP port; a Service none of whose
-  ports is TCP must give a `STDOUT` or `COMMAND` check, so omitting
-  `healthCheck` or giving `TCP_CONNECT` on it is rejected; a `STDOUT` check
-  rejects `readinessIntervalSeconds`, and accepts `failureThreshold` only with
-  `healthIntervalSeconds`; `readinessIntervalSeconds` is accepted on
-  `TCP_CONNECT` as well as `COMMAND`; the keys `readinessCheck` and
-  `timeoutSeconds` are unknown and rejected; ranges of `port`,
-  `readinessIntervalSeconds`, `readinessTimeoutSeconds`, `healthIntervalSeconds`,
-  `failureThreshold`, `maxRestarts`; `@fmtstring` numeric fields (all four
-  health-check fields included) resolved at job creation in the
-  `<Service>.let` scope with a whole-field `null` meaning "not provided";
-  `completedTasks` is a literal enum, not `@fmtstring`, so a format string
-  over a parameter is rejected at validation; `completedTasks` is required
-  when `maxRestarts` is greater than 0 and may be omitted when it is 0 (§9.9
-  item 12).
-- **Extensions are per document** (§1.2 item 3): an Environment Template's
-  `extensions` apply to that document only, so an attachment that declares
-  `SERVICE`, `ENV_PARAMS`, and `EXPR` may use `services` and the §2.2.4 host/port
-  functions while the Job Template it is applied to declares no extensions.
-- **Expression Language §2.2.4**: `join_host_port`, `split_host_port`,
-  `is_ipv4`, `is_ipv6` and their signatures.
-- **Host-context paths in a Service** (Expression Language, Path Format): a
-  Service's actions, `variables`, embedded files and `<ServiceScript>.let` use
-  the service host's path format, which check doesn't know, so a Service whose
-  `onRun` uses a literal Windows path, and Windows-only `path()` expressions in
-  those fields or on a path its `<Service>.let` computes, passes check
-  (`9.6--service-host-context-windows-path`).
-- **Service names are per document** (§1.2.2 item 3): an attached
-  Service may share its name with a Service in the Job Template's `services`
-  or in another attached Environment Template; the submission is not rejected
-  for it unless a requirement names it, the Job Template's `Service.*`
-  references resolve to its inline Service, and the runner keeps same-named
-  Services from different documents distinct.
-- **Submission-time checks** (§1.2.2 items 2 and 4): each requirement matches
-  exactly one attached Service of its name declaring every listed port with the
-  same protocol (no provider, two providers, a missing port, or a protocol
-  mismatch rejects the Job); an attached wrapping Environment that a Service
-  Session enters but that lacks the `onWrapService*` hooks, such as one from a
-  document that does not declare `SERVICE`, is rejected; and a Service's
-  combined host requirements, its own with those of the Environments its
-  Session enters, must not conflict.
-- **Lifecycle** (*How Jobs Are Run* § Services): READY before any Task of a Step
-  in the scope, a Service READY before any Service that depends on it starts its
-  Session and stopped after that Service is stopped, a Service that depends on
-  Steps started only after they complete, a Service's Session spans exactly the
-  Steps in its scope and ends when the last of them completes, a Service that
-  depends on another (by listing it or by entering an Environment that lists it)
-  is stopped and started again in a new Service Session when that Service begins
-  a new Service Session, Service Sessions enter the Job Environments a Task
-  Session would (by RFC 0010's rules, with the Service's own `environment:`
-  requests, declines, and values), among those of the Service's own document and
-  earlier attachments, and a Service whose Session enters an Environment that
-  lists another Service starts after it, `onEnter` once per Session,
-  `openjd_env` and `openjd_redacted_env` from `onEnter` reach `onRun`,
-  `onHealthCheck`, and `onExit` (the latter setting the variable only with
-  `REDACTED_ENV_VARS`, masked in the log regardless), `openjd_service_ready`
-  honored only from `onRun`, `completedTasks: RERUN` vs `KEEP` on an instance
-  failure, a ready timeout is an instance failure that cancels an in-flight
-  `onHealthCheck`, the health check keeps probing after READY and
-  `failureThreshold` consecutive failures (a `COMMAND` exiting non-zero, a
-  `TCP_CONNECT` refused, a `STDOUT` heartbeat missed) make the instance
-  UNHEALTHY, which is an instance failure taking the ordinary restart decision,
-  while fewer failures change nothing and a `STDOUT` check without
-  `healthIntervalSeconds` expects no heartbeat, a start failure consumes a
-  restart and relaunches in a new Service Session, `maxRestarts` exhaustion
-  fails the scope whether before or after the first Task, a FAILED or
-  failed-scope Service still runs `onExit` if any of its actions ran and not
-  otherwise, a failing `onExit` does not fail the scope, and wrap hooks run in
-  place of the Service's actions with `WrappedService.*` populated.
+- **Health check and restart** (§9 item 7, §9.4, §9.5, §9.9 item 4): `onHealthCheck` defined iff the type is `COMMAND`;
+  every `TCP_CONNECT` port declared and TCP, defaulting to every TCP port; a Service none of whose ports is TCP must
+  give a `STDOUT` or `COMMAND` check, so omitting `healthCheck` or giving `TCP_CONNECT` on it is rejected; a `STDOUT`
+  check rejects `readinessIntervalSeconds`, and accepts `failureThreshold` only with `healthIntervalSeconds`;
+  `readinessIntervalSeconds` is accepted on `TCP_CONNECT` as well as `COMMAND`; the keys `readinessCheck` and
+  `timeoutSeconds` are unknown and rejected; ranges of `port`, `readinessIntervalSeconds`, `readinessTimeoutSeconds`,
+  `healthIntervalSeconds`, `failureThreshold`, `maxRestarts`; `@fmtstring` numeric fields (all four health-check fields
+  included) resolved at job creation in the `<Service>.let` scope with a whole-field `null` meaning "not provided";
+  `completedTasks` is a literal enum, not `@fmtstring`, so a format string over a parameter is rejected at validation;
+  `completedTasks` is required when `maxRestarts` is greater than 0 and may be omitted when it is 0 (§9.9 item 12).
+- **Extensions are per document** (§1.2 item 3): an Environment Template's `extensions` apply to that document only, so
+  an attachment that declares `SERVICE`, `ENV_PARAMS`, and `EXPR` may use `services` and the §2.2.4 host/port functions
+  while the Job Template it is applied to declares no extensions.
+- **Expression Language §2.2.4**: `join_host_port`, `split_host_port`, `is_ipv4`, `is_ipv6` and their signatures.
+- **Host-context paths in a Service** (Expression Language, Path Format): a Service's actions, `variables`, embedded
+  files and `<ServiceScript>.let` use the service host's path format, which check doesn't know, so a Service whose
+  `onRun` uses a literal Windows path, and Windows-only `path()` expressions in those fields or on a path its
+  `<Service>.let` computes, passes check (`9.6--service-host-context-windows-path`).
+- **Service names are per document** (§1.2.2 item 3): an attached Service may share its name with a Service in the Job
+  Template's `services` or in another attached Environment Template; the submission is not rejected for it unless a
+  requirement names it, the Job Template's `Service.*` references resolve to its inline Service, and the runner keeps
+  same-named Services from different documents distinct.
+- **Submission-time checks** (§1.2.2 items 2 and 4): each requirement matches exactly one attached Service of its name
+  declaring every listed port with the same protocol (no provider, two providers, a missing port, or a protocol mismatch
+  rejects the Job); an attached wrapping Environment that a Service Session enters but that lacks the `onWrapService*`
+  hooks, such as one from a document that does not declare `SERVICE`, is rejected; and a Service's combined host
+  requirements, its own with those of the Environments its Session enters, must not conflict.
+- **Lifecycle** (*How Jobs Are Run* § Services): READY before any Task of a Step in the scope, a Service READY before
+  any Service that depends on it starts its Session and stopped after that Service is stopped, a Service that depends on
+  Steps started only after they complete, a Service's Session spans exactly the Steps in its scope and ends when the
+  last of them completes, a Service that depends on another (by listing it or by entering an Environment that lists it)
+  is stopped and started again in a new Service Session when that Service begins a new Service Session, Service Sessions
+  enter the Job Environments a Task Session would (by RFC 0010's rules, with the Service's own `environment:` requests,
+  declines, and values), among those of the Service's own document and earlier attachments, and a Service whose Session
+  enters an Environment that lists another Service starts after it, `onEnter` once per Session, `openjd_env` and
+  `openjd_redacted_env` from `onEnter` reach `onRun`, `onHealthCheck`, and `onExit` (the latter setting the variable
+  only with `REDACTED_ENV_VARS`, masked in the log regardless), `openjd_service_ready` honored only from `onRun`,
+  `completedTasks: RERUN` vs `KEEP` on an instance failure, a ready timeout is an instance failure that cancels an
+  in-flight `onHealthCheck`, the health check keeps probing after READY and `failureThreshold` consecutive failures (a
+  `COMMAND` exiting non-zero, a `TCP_CONNECT` refused, a `STDOUT` heartbeat missed) make the instance UNHEALTHY, which
+  is an instance failure taking the ordinary restart decision, while fewer failures change nothing and a `STDOUT` check
+  without `healthIntervalSeconds` expects no heartbeat, a start failure consumes a restart and relaunches in a new
+  Service Session, `maxRestarts` exhaustion fails the scope whether before or after the first Task, a FAILED or
+  failed-scope Service still runs `onExit` if any of its actions ran and not otherwise, a failing `onExit` does not fail
+  the scope, and wrap hooks run in place of the Service's actions with `WrappedService.*` populated.
 
 ## How these tests are designed
 
-The RFC motivates Services with Valkey, coordinators, and caches, but none of
-those is needed to *test* the mechanism. The execution tests use small python
-TCP listeners (`socket`, `http.server`), and one UDP datagram echo, standing in
-for a service process,
-Tasks that connect to them and print what they received, and sentinel markers
-on stdout. Listeners probed by `TCP_CONNECT` or by an `onHealthCheck`
-tolerate a connection that sends nothing and may close abortively, replying
-only to a client that sent a request. The health-phase fixtures make a probe
-start failing, or a heartbeat stop, from a Task or from the service itself
-once Task 1 has been answered, and keep Task 1 running long enough for
-`failureThreshold` probes at `healthIntervalSeconds: 1` to elapse before
-Task 2 could be scheduled. The few fixtures that need state to
-survive a Service Session, or to pass between Steps, use a file in the host's
-temp directory (`tempfile.gettempdir()`) keyed by `Job.Name`, deleted by the
-Service's `onExit` or by the consuming Task, and written so that a stale file
-from an aborted run makes the fixture fail rather than pass; this assumes the
-Service Sessions and Task Sessions of one run share a host, as the reference
-runner's do. Nothing relies on a relaunch reusing the Service Session, which
-the RFC leaves to the scheduler.
+The RFC motivates Services with Valkey, coordinators, and caches, but none of those is needed to *test* the mechanism.
+The execution tests use small python TCP listeners (`socket`, `http.server`), and one UDP datagram echo, standing in for
+a service process, Tasks that connect to them and print what they received, and sentinel markers on stdout. Listeners
+probed by `TCP_CONNECT` or by an `onHealthCheck` tolerate a connection that sends nothing and may close abortively,
+replying only to a client that sent a request. The health-phase fixtures make a probe start failing, or a heartbeat
+stop, from a Task or from the service itself once Task 1 has been answered, and keep Task 1 running long enough for
+`failureThreshold` probes at `healthIntervalSeconds: 1` to elapse before Task 2 could be scheduled. The few fixtures
+that need state to survive a Service Session, or to pass between Steps, use a file in the host's temp directory
+(`tempfile.gettempdir()`) keyed by `Job.Name`, deleted by the Service's `onExit` or by the consuming Task, and written
+so that a stale file from an aborted run makes the fixture fail rather than pass; this assumes the Service Sessions and
+Task Sessions of one run share a host, as the reference runner's do. Nothing relies on a relaunch reusing the Service
+Session, which the RFC leaves to the scheduler.
 
-Fixtures that carry no `runOn` gate use `python`, the suite's portable
-interpreter. The `bash` wrappers (adapted from the `WRAP_ACTIONS` suite) are
-gated to `runOn: [posix]`; `service-wrap-service-hooks-python` is the
-cross-platform variant.
+Fixtures that carry no `runOn` gate use `python`, the suite's portable interpreter. The `bash` wrappers (adapted from
+the `WRAP_ACTIONS` suite) are gated to `runOn: [posix]`; `service-wrap-service-hooks-python` is the cross-platform
+variant.
 
 ## Layout
 
@@ -763,280 +668,183 @@ SERVICE/
 
 ## Semantics tested by the execution fixtures
 
-- **Readiness gating** (*How Jobs Are Run* Service lifecycle constraint 3): no
-  Task of a Step that lists `service: <name>` in its `dependencies` runs before
-  that Service is READY, under each of the three checks — `TCP_CONNECT`
-  (`service-tcp-connect`), `STDOUT` (`service-stdout-health-check`), and
-  `COMMAND` with `onHealthCheck` running concurrently with `onRun`
-  (`service-command-health-check`). `openjd_service_ready` is honored only from
-  `onRun` (`service-ready-message-only-from-on-run`). A `protocol: UDP` port is
-  bound by a datagram listener that signals readiness through `STDOUT`, and the
-  Task reaches it through the same `connectAddress` and `port` values a TCP port
+- **Readiness gating** (*How Jobs Are Run* Service lifecycle constraint 3): no Task of a Step that lists `service:
+  <name>` in its `dependencies` runs before that Service is READY, under each of the three checks — `TCP_CONNECT`
+  (`service-tcp-connect`), `STDOUT` (`service-stdout-health-check`), and `COMMAND` with `onHealthCheck` running
+  concurrently with `onRun` (`service-command-health-check`). `openjd_service_ready` is honored only from `onRun`
+  (`service-ready-message-only-from-on-run`). A `protocol: UDP` port is bound by a datagram listener that signals
+  readiness through `STDOUT`, and the Task reaches it through the same `connectAddress` and `port` values a TCP port
   carries (`service-udp-port-echo`).
-- **Start ordering** (constraint 2): a Service that depends on another
-  (`service: Back`) starts only once that Service is READY, and may
-  read its endpoint (`service-dependency-chain`).
-- **Stop ordering** (constraint 4): a Service that depends on another is
-  stopped first, so its `onExit` can still reach the upstream Service
-  (`service-stop-order-dependent-service-stopped-first`). That fixture covers
-  the order when a scope completes. No execution fixture checks the order of
-  constraint 4 when a listed Service fails or begins a new Service Session
-  (Service failure and restart step 8), where the dependents are stopped
-  before it; the reference runner can end the listed Service's Session first
-  (RFC 0009, Prototype).
-- **Scope from dependencies** (§9.1; How Jobs Are Run Service lifecycle
-  constraints 3, 4, 6, and 7): a Service that one Step lists is stopped, and its
-  `onExit` run, once that Step completes, while a dependent Step outside the
-  scope runs without the Service and is not ordered after its `onExit`
-  (`service-scope-stopped-before-dependent-step`); two Services each listed by
-  one Step are each scoped to their Step (`service-scope-one-step-each`); a
-  Service listed by two of three Steps persists across them, holding state
-  written by one for the other to read, and is stopped before the third Step,
-  which does not list it, runs
-  (`service-scope-two-of-three-steps-state-persists`); a Service listed only by
-  a Job Environment's `dependencies` is up for every Step through that
-  dependency alone, with the Tasks reading the variables the Environment set,
-  and outlives them all (`service-scope-via-job-environment-dependency`); a
-  Service listed only by another Service has that Service's scope, is READY
-  before it starts, and is stopped after it
-  (`service-scope-transitive-via-dependent-service`); a Step that lists a
-  Service it never references is in its scope, so the Service is READY before
-  the Task and stopped after it (`service-dependency-without-reference`); a
-  Service that no Step, Service, or Job Environment lists is rejected before the
-  Job is created (`service-scope-unused-service`).
-- **Service `dependencies`** (§9 item 4; How Jobs Are Run Service lifecycle
-  constraint 2): a Service that depends on a Step is not started until the Step
-  has completed, and then serves the Step's output to the Step that depends on
-  it (`service-dependencies-starts-after-step`).
-- **The listed Service stays out** (§4 item 8): a Service that declines its
-  `BY_DEFAULT` client Environment with a disabled entry runs without it, while
-  Task Sessions enter it and an Environment that lists nothing is entered in
-  the Service Session too
-  (`service-client-environment-not-entered-by-its-service`). A Service whose
-  Session enters an Environment that lists another Service starts after it,
-  with the Environment's variables set from its endpoint
+- **Start ordering** (constraint 2): a Service that depends on another (`service: Back`) starts only once that Service
+  is READY, and may read its endpoint (`service-dependency-chain`).
+- **Stop ordering** (constraint 4): a Service that depends on another is stopped first, so its `onExit` can still reach
+  the upstream Service (`service-stop-order-dependent-service-stopped-first`). That fixture covers the order when a
+  scope completes. No execution fixture checks the order of constraint 4 when a listed Service fails or begins a new
+  Service Session (Service failure and restart step 8), where the dependents are stopped before it; the reference runner
+  can end the listed Service's Session first (RFC 0009, Prototype).
+- **Scope from dependencies** (§9.1; How Jobs Are Run Service lifecycle constraints 3, 4, 6, and 7): a Service that one
+  Step lists is stopped, and its `onExit` run, once that Step completes, while a dependent Step outside the scope runs
+  without the Service and is not ordered after its `onExit` (`service-scope-stopped-before-dependent-step`); two
+  Services each listed by one Step are each scoped to their Step (`service-scope-one-step-each`); a Service listed by
+  two of three Steps persists across them, holding state written by one for the other to read, and is stopped before the
+  third Step, which does not list it, runs (`service-scope-two-of-three-steps-state-persists`); a Service listed only by
+  a Job Environment's `dependencies` is up for every Step through that dependency alone, with the Tasks reading the
+  variables the Environment set, and outlives them all (`service-scope-via-job-environment-dependency`); a Service
+  listed only by another Service has that Service's scope, is READY before it starts, and is stopped after it
+  (`service-scope-transitive-via-dependent-service`); a Step that lists a Service it never references is in its scope,
+  so the Service is READY before the Task and stopped after it (`service-dependency-without-reference`); a Service that
+  no Step, Service, or Job Environment lists is rejected before the Job is created (`service-scope-unused-service`).
+- **Service `dependencies`** (§9 item 4; How Jobs Are Run Service lifecycle constraint 2): a Service that depends on a
+  Step is not started until the Step has completed, and then serves the Step's output to the Step that depends on it
+  (`service-dependencies-starts-after-step`).
+- **The listed Service stays out** (§4 item 8): a Service that declines its `BY_DEFAULT` client Environment with a
+  disabled entry runs without it, while Task Sessions enter it and an Environment that lists nothing is entered in the
+  Service Session too (`service-client-environment-not-entered-by-its-service`). A Service whose Session enters an
+  Environment that lists another Service starts after it, with the Environment's variables set from its endpoint
   (`service-enters-environment-listing-other-service`).
-- **`Service.File.*` and `let`**: embedded files materialize into the Service
-  Session and resolve through `<ServiceScript>.let`; `<Service>.let` resolves
-  `Param.*` and `Job.Name` (`service-file-embedded`,
+- **`Service.File.*` and `let`**: embedded files materialize into the Service Session and resolve through
+  `<ServiceScript>.let`; `<Service>.let` resolves `Param.*` and `Job.Name` (`service-file-embedded`,
   `service-let-bindings-resolve`).
-- **`join_host_port`** composes a URL authority from `connectAddress` and
-  `port` (`service-join-host-port-url`); **`repr_sh`** of an `int` or
-  `list[int]` is the decimal form, space-joined for a list, so a port or
-  `WrappedService.Ports` needs no `string()` (`service-repr-sh-int`; without
-  `SERVICE` the call is a type error,
+- **`join_host_port`** composes a URL authority from `connectAddress` and `port` (`service-join-host-port-url`);
+  **`repr_sh`** of an `int` or `list[int]` is the decimal form, space-joined for a list, so a port or
+  `WrappedService.Ports` needs no `string()` (`service-repr-sh-int`; without `SERVICE` the call is a type error,
   `expr2.2.6--repr-sh-int-requires-service-extension.invalid`).
-- **Numeric `@fmtstring` fields** resolve at job creation; a whole-field `null`
-  leaves the port to the runtime; out-of-range or non-integer resolutions are
-  rejected at job creation (`service-numeric-fields-from-param`,
-  `service-port-from-param-out-of-range`,
-  `service-port-from-string-param-not-integer`,
+- **Numeric `@fmtstring` fields** resolve at job creation; a whole-field `null` leaves the port to the runtime;
+  out-of-range or non-integer resolutions are rejected at job creation (`service-numeric-fields-from-param`,
+  `service-port-from-param-out-of-range`, `service-port-from-string-param-not-integer`,
   `service-max-restarts-from-param-negative`).
-- **A Session of its own**: `Session.WorkingDirectory` is the Service
-  Session's, distinct from the Task's; `OPENJD_SESSION_WORKING_DIR` is set
-  (`service-session-is-its-own-session`).
-- **Environments by RFC 0010's rules** ("Services run inside Environments"):
-  the Service Session enters the `BY_DEFAULT` Job Environments and the
-  `ON_REQUEST` ones it requests, and not an `ON_REQUEST` one only the Step
-  requests; Environment `variables` reach the
-  Service's actions with the Service's own `variables` taking precedence
-  (`service-environments-follow-activation`). A Service supplies its own
-  values to a parameterized Environment, so its Session and a Task Session see
-  different configurations of one Environment
-  (`service-supplies-environment-parameters`), and an Environment's `enableIf`
-  is evaluated with the Service's values, so it may exclude the Service's
-  Session and not the Task's (`service-environment-disabled-for-service`). A
-  Service's disabled entry declines a `BY_DEFAULT` Job Environment and has no
-  effect on an attached Environment from a document that does not list
-  `ENV_PARAMS`, which its Session still enters
+- **A Session of its own**: `Session.WorkingDirectory` is the Service Session's, distinct from the Task's;
+  `OPENJD_SESSION_WORKING_DIR` is set (`service-session-is-its-own-session`).
+- **Environments by RFC 0010's rules** ("Services run inside Environments"): the Service Session enters the `BY_DEFAULT`
+  Job Environments and the `ON_REQUEST` ones it requests, and not an `ON_REQUEST` one only the Step requests;
+  Environment `variables` reach the Service's actions with the Service's own `variables` taking precedence
+  (`service-environments-follow-activation`). A Service supplies its own values to a parameterized Environment, so its
+  Session and a Task Session see different configurations of one Environment
+  (`service-supplies-environment-parameters`), and an Environment's `enableIf` is evaluated with the Service's values,
+  so it may exclude the Service's Session and not the Task's (`service-environment-disabled-for-service`). A Service's
+  disabled entry declines a `BY_DEFAULT` Job Environment and has no effect on an attached Environment from a document
+  that does not list `ENV_PARAMS`, which its Session still enters
   (`service-disabled-entry-for-pre-extension-environment`).
-- **`openjd_env` within a Service** (§9.7): variables set by `onEnter` reach
-  `onRun` and `onExit`, override declarative `variables`, and never propagate to
-  Tasks (`service-on-enter-openjd-env-reaches-on-run`); they reach every
-  `onHealthCheck` invocation of a `COMMAND` check too
-  (`service-on-enter-openjd-env-reaches-health-check`).
-  `openjd_redacted_env` from `onEnter` sets the variable for `onRun` and
-  `onExit` only when the document declares `REDACTED_ENV_VARS`, and its value
-  is masked in the log either way
-  (`service-on-enter-openjd-redacted-env-with-extension`,
-  `service-on-enter-openjd-redacted-env-without-extension`).
-- **Session end** (constraints 6–7): a Service's Session is ended, and its
-  `onExit` run, when the scope fails (`service-on-exit-runs-after-task-failure`,
-  `service-max-restarts-exhausted-task-never-runs`); a failing `onExit` does not
-  fail the scope (`service-on-exit-failure-does-not-fail-scope`); `onExit` is
-  not run when no action of the Service ran, as when the `onEnter` of an
-  Environment only the Service requests fails with no restarts left
+- **`openjd_env` within a Service** (§9.7): variables set by `onEnter` reach `onRun` and `onExit`, override declarative
+  `variables`, and never propagate to Tasks (`service-on-enter-openjd-env-reaches-on-run`); they reach every
+  `onHealthCheck` invocation of a `COMMAND` check too (`service-on-enter-openjd-env-reaches-health-check`).
+  `openjd_redacted_env` from `onEnter` sets the variable for `onRun` and `onExit` only when the document declares
+  `REDACTED_ENV_VARS`, and its value is masked in the log either way
+  (`service-on-enter-openjd-redacted-env-with-extension`, `service-on-enter-openjd-redacted-env-without-extension`).
+- **Session end** (constraints 6–7): a Service's Session is ended, and its `onExit` run, when the scope fails
+  (`service-on-exit-runs-after-task-failure`, `service-max-restarts-exhausted-task-never-runs`); a failing `onExit` does
+  not fail the scope (`service-on-exit-failure-does-not-fail-scope`); `onExit` is not run when no action of the Service
+  ran, as when the `onEnter` of an Environment only the Service requests fails with no restarts left
   (`service-start-failure-no-restarts-on-exit-not-run`).
-- **External Services** (§1.2.2): a services-plus-environment attachment
-  publishes an endpoint to a Job Template that knows nothing of `SERVICE`; the
-  attachment's parameters are Job Parameters; a services-only attachment whose
-  Service nothing in the Job lists is accepted but the Service never starts
-  (`service-external-client-environment`,
-  `service-external-parameter-override`,
-  `service-external-services-only-attachment`); the attachment's `extensions`
-  gate the §2.2.4 host/port functions for its own `variables` while the Job
-  Template declares none
-  (`service-external-client-environment-uses-service-functions`). An attached
-  Service's Session enters the Environments of its own document and of earlier
-  attachments only, never a later attachment's or the Job Template's, while
-  the Task Session enters all of them
-  (`service-external-enters-only-earlier-documents-environments`). Each
-  attached Service declines its own document's client Environment. An attached
-  Service may supply values to its own document's Environment
-  (`service-external-supplies-parameters-to-own-environment`), and request an
-  earlier attachment's with `required: false` and values of its own
-  (`service-external-requests-earlier-attachment-environment`), which has no
-  effect where no earlier attachment defines it
-  (`service-external-optional-request-without-attachment`). Such a request is
-  checked when the Job is created, so a key the Environment does not declare
-  rejects the Job (`service-external-request-undeclared-parameter`), and so
-  does an enabled one without `required: false` when its `enableIf` is known
-  only then (`service-external-enabled-request-without-required-false`). An
-  attached Service with an empty scope is absent for job creation's checks of
-  values, so an undeclared key or a wrong-typed value in its entry for an
-  earlier attachment's Environment is not reported
-  (`service-external-unused-service-entry-values-unchecked`) until a Step lists
-  the Service
-  (`service-external-unused-service-entry-values-checked-when-listed`). An
-  attached Service may also decline an earlier attachment's `BY_DEFAULT`
-  Environment, here one with a parameter it does not supply
-  (`service-external-declines-earlier-attachment-environment`) and an RFC 0008
-  wrapper that cannot wrap it
-  (`service-external-declines-earlier-attachment-wrapper`), but not an
-  `ALWAYS` one
-  (`service-external-declines-earlier-attachment-always-environment`). An
-  Environment from a document that does not list `ENV_PARAMS` behaves as
-  `ALWAYS`, and a disabled entry for it has no effect and is not an error, as
-  for a Step: the Service's Session still enters it
-  (`service-external-disabled-entry-for-pre-extension-environment`), and so
-  enters a wrapper from such a document that cannot wrap it, which rejects the
-  Job (`service-external-disabled-entry-for-pre-extension-wrapper`). Its
-  disabled entry resolves to its own document's Environment first
-  (`service-external-own-environment-hides-earlier-same-name`), and otherwise
-  among earlier attachments' Environments, whatever their `activation`. A name
-  that two or more earlier attachments share is not an error: the entry refers
-  to each, declining each `BY_DEFAULT` one
-  (`service-external-declines-ambiguous-earlier-environments`), having no
-  effect on one from a document without `ENV_PARAMS`
-  (`service-external-disabled-entry-for-ambiguous-pre-extension-environments`),
-  and being an error for an `ALWAYS` one
-  (`service-external-declines-ambiguous-earlier-always-environment`), as for a
-  Step. A disabled entry for an `ON_REQUEST` Environment has no effect
-  (`service-external-disabled-entry-for-earlier-on-request-environment`). One
-  that names the Job Template's Environment, a later attachment's (even
-  `ALWAYS`), or no Environment at all has no effect, whatever `required` says
-  (`service-external-disabled-entry-matching-nothing-ignored`).
-- **Service names are per document** (§1.2.2 item 3): an attached
-  Service named like an inline Service, or like another attachment's Service
-  when nothing requires the name, is accepted; each document's Environment
-  lists its own, so both start, each resolving its own `Service.<name>.*`
-  (`service-external-same-name-as-inline-service`,
-  `service-external-same-name-in-two-attachments`); with the RFC's Valkey Job
-  Template and queue-cache attachment both declaring `Cache`, the Task's
-  `Service.Cache.*` reaches the Job Template's Cache while the attached client
-  Environment's `VALKEY_HOST` / `VALKEY_PORT` reach the queue's, on different
-  ports, and neither answer leaks to the other consumer
-  (`service-external-same-name-both-consumed`).
-- **`externalServices`** (§1.1 item 9, §1.2.2 item 2, §9.8): a requirement
-  satisfied by one attachment makes `Service.Ext.main.port` and
-  `.connectAddress` resolve in the Task of a Step that lists `service: Ext`,
-  and in a Job Environment of the Job Template that lists `service: Ext`, to
-  the attached Service's endpoint
-  (`service-required-satisfied-by-attachment`,
-  `service-required-in-job-environment`); a Job whose requirement has no
-  provider, two providers, a provider lacking the port, or a provider with the
-  other protocol is rejected at submission (`service-required-no-provider`,
-  `service-required-two-providers`,
-  `service-required-provider-missing-port`,
+- **External Services** (§1.2.2): a services-plus-environment attachment publishes an endpoint to a Job Template that
+  knows nothing of `SERVICE`; the attachment's parameters are Job Parameters; a services-only attachment whose Service
+  nothing in the Job lists is accepted but the Service never starts (`service-external-client-environment`,
+  `service-external-parameter-override`, `service-external-services-only-attachment`); the attachment's `extensions`
+  gate the §2.2.4 host/port functions for its own `variables` while the Job Template declares none
+  (`service-external-client-environment-uses-service-functions`). An attached Service's Session enters the Environments
+  of its own document and of earlier attachments only, never a later attachment's or the Job Template's, while the Task
+  Session enters all of them (`service-external-enters-only-earlier-documents-environments`). Each attached Service
+  declines its own document's client Environment. An attached Service may supply values to its own document's
+  Environment (`service-external-supplies-parameters-to-own-environment`), and request an earlier attachment's with
+  `required: false` and values of its own (`service-external-requests-earlier-attachment-environment`), which has no
+  effect where no earlier attachment defines it (`service-external-optional-request-without-attachment`). Such a request
+  is checked when the Job is created, so a key the Environment does not declare rejects the Job
+  (`service-external-request-undeclared-parameter`), and so does an enabled one without `required: false` when its
+  `enableIf` is known only then (`service-external-enabled-request-without-required-false`). An attached Service with an
+  empty scope is absent for job creation's checks of values, so an undeclared key or a wrong-typed value in its entry
+  for an earlier attachment's Environment is not reported (`service-external-unused-service-entry-values-unchecked`)
+  until a Step lists the Service (`service-external-unused-service-entry-values-checked-when-listed`). An attached
+  Service may also decline an earlier attachment's `BY_DEFAULT` Environment, here one with a parameter it does not
+  supply (`service-external-declines-earlier-attachment-environment`) and an RFC 0008 wrapper that cannot wrap it
+  (`service-external-declines-earlier-attachment-wrapper`), but not an `ALWAYS` one
+  (`service-external-declines-earlier-attachment-always-environment`). An Environment from a document that does not list
+  `ENV_PARAMS` behaves as `ALWAYS`, and a disabled entry for it has no effect and is not an error, as for a Step: the
+  Service's Session still enters it (`service-external-disabled-entry-for-pre-extension-environment`), and so enters a
+  wrapper from such a document that cannot wrap it, which rejects the Job
+  (`service-external-disabled-entry-for-pre-extension-wrapper`). Its disabled entry resolves to its own document's
+  Environment first (`service-external-own-environment-hides-earlier-same-name`), and otherwise among earlier
+  attachments' Environments, whatever their `activation`. A name that two or more earlier attachments share is not an
+  error: the entry refers to each, declining each `BY_DEFAULT` one
+  (`service-external-declines-ambiguous-earlier-environments`), having no effect on one from a document without
+  `ENV_PARAMS` (`service-external-disabled-entry-for-ambiguous-pre-extension-environments`), and being an error for an
+  `ALWAYS` one (`service-external-declines-ambiguous-earlier-always-environment`), as for a Step. A disabled entry for
+  an `ON_REQUEST` Environment has no effect (`service-external-disabled-entry-for-earlier-on-request-environment`). One
+  that names the Job Template's Environment, a later attachment's (even `ALWAYS`), or no Environment at all has no
+  effect, whatever `required` says (`service-external-disabled-entry-matching-nothing-ignored`).
+- **Service names are per document** (§1.2.2 item 3): an attached Service named like an inline Service, or like another
+  attachment's Service when nothing requires the name, is accepted; each document's Environment lists its own, so both
+  start, each resolving its own `Service.<name>.*` (`service-external-same-name-as-inline-service`,
+  `service-external-same-name-in-two-attachments`); with the RFC's Valkey Job Template and queue-cache attachment both
+  declaring `Cache`, the Task's `Service.Cache.*` reaches the Job Template's Cache while the attached client
+  Environment's `VALKEY_HOST` / `VALKEY_PORT` reach the queue's, on different ports, and neither answer leaks to the
+  other consumer (`service-external-same-name-both-consumed`).
+- **`externalServices`** (§1.1 item 9, §1.2.2 item 2, §9.8): a requirement satisfied by one attachment makes
+  `Service.Ext.main.port` and `.connectAddress` resolve in the Task of a Step that lists `service: Ext`, and in a Job
+  Environment of the Job Template that lists `service: Ext`, to the attached Service's endpoint
+  (`service-required-satisfied-by-attachment`, `service-required-in-job-environment`); a Job whose requirement has no
+  provider, two providers, a provider lacking the port, or a provider with the other protocol is rejected at submission
+  (`service-required-no-provider`, `service-required-two-providers`, `service-required-provider-missing-port`,
   `service-required-protocol-mismatch`).
-- **Failure and restart**: on an instance failure, `RERUN` cancels the running
-  Task without counting a failure, relaunches `onRun`, and reruns completed
-  Tasks against the new instance; `KEEP` lets the running Task finish and keeps
-  completed results, gating only not-yet-started Tasks on the new instance
-  (`service-rerun-relaunch`, `service-keep-relaunch`). Under `RERUN`, a Step
-  outside the scope that depends on a returned Step runs its completed Tasks
-  again too (`service-rerun-reruns-dependent-step`), and a Service that lists
-  a returned Step is stopped and launched again only after that Step's second
-  run, keeping its scope's completed Tasks under `KEEP`
-  (`service-rerun-restarts-service-listing-returned-step`). Exhausting
-  `maxRestarts`
-  makes the Service FAILED and fails its scope, whether before any Task runs
-  (`service-max-restarts-exhausted*`) or after some Tasks have completed, in
-  which case the remaining Tasks never start and `onExit` runs
-  (`service-keep-max-restarts-exhausted-mid-scope`). A ready timeout is an
-  instance failure: the in-flight `onHealthCheck` is canceled, no Task runs, and
-  `onExit` runs (`service-readiness-timeout-fails-scope`). An `openjd_fail`
-  message from `onRun` is an instance failure in itself: the runtime cancels
-  `onRun` — the instance never gets to print past it — and relaunches with the
-  message as the reason (`service-on-run-openjd-fail-cancels-and-relaunches`);
-  from `onEnter` the message fails the action whatever its exit status, a start
-  failure that with `maxRestarts` 0 fails the scope while `onExit` still runs
-  (`service-on-enter-openjd-fail-exit-zero-is-start-failure`). A start failure —
-  the `onEnter` of an Environment only the Service requests exiting non-zero —
-  consumes a restart and the relaunch begins a new Service Session with a new
+- **Failure and restart**: on an instance failure, `RERUN` cancels the running Task without counting a failure,
+  relaunches `onRun`, and reruns completed Tasks against the new instance; `KEEP` lets the running Task finish and keeps
+  completed results, gating only not-yet-started Tasks on the new instance (`service-rerun-relaunch`,
+  `service-keep-relaunch`). Under `RERUN`, a Step outside the scope that depends on a returned Step runs its completed
+  Tasks again too (`service-rerun-reruns-dependent-step`), and a Service that lists a returned Step is stopped and
+  launched again only after that Step's second run, keeping its scope's completed Tasks under `KEEP`
+  (`service-rerun-restarts-service-listing-returned-step`). Exhausting `maxRestarts` makes the Service FAILED and fails
+  its scope, whether before any Task runs (`service-max-restarts-exhausted*`) or after some Tasks have completed, in
+  which case the remaining Tasks never start and `onExit` runs (`service-keep-max-restarts-exhausted-mid-scope`). A
+  ready timeout is an instance failure: the in-flight `onHealthCheck` is canceled, no Task runs, and `onExit` runs
+  (`service-readiness-timeout-fails-scope`). An `openjd_fail` message from `onRun` is an instance failure in itself: the
+  runtime cancels `onRun` — the instance never gets to print past it — and relaunches with the message as the reason
+  (`service-on-run-openjd-fail-cancels-and-relaunches`); from `onEnter` the message fails the action whatever its exit
+  status, a start failure that with `maxRestarts` 0 fails the scope while `onExit` still runs
+  (`service-on-enter-openjd-fail-exit-zero-is-start-failure`). A start failure — the `onEnter` of an Environment only
+  the Service requests exiting non-zero — consumes a restart and the relaunch begins a new Service Session with a new
   working directory, re-entering the Environments and re-running `onEnter`
-  (`service-start-failure-relaunches-in-new-session`). When an upstream Service
-  begins a new Service Session, every Service that lists it, as in this fixture,
-  is stopped and started again in a new Service Session once the upstream is
-  READY; whether a relaunch after an instance failure reuses the Session is the
-  scheduler's choice, so the fixture asserts that the dependent's `onEnter` ran
-  as many times as the upstream's and that the Task served after the relaunch
+  (`service-start-failure-relaunches-in-new-session`). When an upstream Service begins a new Service Session, every
+  Service that lists it, as in this fixture, is stopped and started again in a new Service Session once the upstream is
+  READY; whether a relaunch after an instance failure reuses the Session is the scheduler's choice, so the fixture
+  asserts that the dependent's `onEnter` ran as many times as the upstream's and that the Task served after the relaunch
   reached the upstream's new instance through the dependent
-  (`service-dependent-restarts-when-upstream-gets-new-session`). A Task
-  Session that entered a client Environment of a Service that then begins a
-  new Service Session runs no further Tasks, so every later Task reads the
-  new endpoint from the Environment's `variables`, in a new Session
-  (`service-new-session-ends-client-sessions`).
-- **Health after READY** (§9.4, *How Jobs Are Run* Service failure and restart):
-  the probe that proved readiness keeps running every `healthIntervalSeconds`,
-  and `failureThreshold` consecutive failures make the instance UNHEALTHY, an
-  instance failure that takes the ordinary restart decision. A `COMMAND` probe
-  that starts exiting non-zero after Task 1 gets instance 1 canceled and, under
-  `maxRestarts: 1` and `KEEP`, a second instance that serves the remaining Tasks
-  (`service-health-command-fails-after-ready-relaunches`); a probe that fails
-  twice and recovers under `failureThreshold: 3` changes nothing
-  (`service-health-threshold-tolerates-blips`); a `TCP_CONNECT` probe refused by
-  a process that closed its listener but is still running makes the instance
-  UNHEALTHY, and with no restarts left the Job fails and `onExit` runs
-  (`service-health-tcp-port-closed-while-process-hangs`); a `STDOUT` check with
-  `healthIntervalSeconds` treats `openjd_service_ready` as a heartbeat and fails
-  the instance when it stops (`service-health-stdout-heartbeat-missed`), while
-  one without expects no heartbeat and a single ready line serves the whole Job
-  (`service-health-stdout-no-heartbeat-configured`).
-- **Wrap hooks** (§4.3 `WRAP_ACTIONS` constraint 6, §4.3.1): the four
-  `onWrapService*` hooks of a wrapping Environment the Service requests run in place of the
-  Service's actions with `WrappedAction.*` and the parallel `WrappedService.*`
-  lists; the
-  wrapped `onRun`'s `openjd_service_ready` and the health check's exit status
-  are recognized through the wrap script; `onWrapEnvEnter`/`onWrapEnvExit` wrap
-  the inner Environments the Service Session enters; the wrapper is not entered
-  for the Task (`service-wrap-service-scoped-hooks`,
-  `service-wrap-env-hooks-wrap-inner-environment-in-service-session`,
-  `service-wrap-service-hooks-python`). An `ON_REQUEST` wrapper that only
-  Steps request coexists with a Service
+  (`service-dependent-restarts-when-upstream-gets-new-session`). A Task Session that entered a client Environment of a
+  Service that then begins a new Service Session runs no further Tasks, so every later Task reads the new endpoint from
+  the Environment's `variables`, in a new Session (`service-new-session-ends-client-sessions`).
+- **Health after READY** (§9.4, *How Jobs Are Run* Service failure and restart): the probe that proved readiness keeps
+  running every `healthIntervalSeconds`, and `failureThreshold` consecutive failures make the instance UNHEALTHY, an
+  instance failure that takes the ordinary restart decision. A `COMMAND` probe that starts exiting non-zero after Task 1
+  gets instance 1 canceled and, under `maxRestarts: 1` and `KEEP`, a second instance that serves the remaining Tasks
+  (`service-health-command-fails-after-ready-relaunches`); a probe that fails twice and recovers under
+  `failureThreshold: 3` changes nothing (`service-health-threshold-tolerates-blips`); a `TCP_CONNECT` probe refused by a
+  process that closed its listener but is still running makes the instance UNHEALTHY, and with no restarts left the Job
+  fails and `onExit` runs (`service-health-tcp-port-closed-while-process-hangs`); a `STDOUT` check with
+  `healthIntervalSeconds` treats `openjd_service_ready` as a heartbeat and fails the instance when it stops
+  (`service-health-stdout-heartbeat-missed`), while one without expects no heartbeat and a single ready line serves the
+  whole Job (`service-health-stdout-no-heartbeat-configured`).
+- **Wrap hooks** (§4.3 `WRAP_ACTIONS` constraint 6, §4.3.1): the four `onWrapService*` hooks of a wrapping Environment
+  the Service requests run in place of the Service's actions with `WrappedAction.*` and the parallel `WrappedService.*`
+  lists; the wrapped `onRun`'s `openjd_service_ready` and the health check's exit status are recognized through the wrap
+  script; `onWrapEnvEnter`/`onWrapEnvExit` wrap the inner Environments the Service Session enters; the wrapper is not
+  entered for the Task (`service-wrap-service-scoped-hooks`,
+  `service-wrap-env-hooks-wrap-inner-environment-in-service-session`, `service-wrap-service-hooks-python`). An
+  `ON_REQUEST` wrapper that only Steps request coexists with a Service
   (`service-wrapper-on-request-for-steps-with-service`).
-- **Submission-time checks** (§1.2.2 item 4): a wrapping Environment that a
-  Service Session enters but that lacks the `onWrapService*` hooks is rejected
-  — from a document without `SERVICE` attached to a Job declaring a Service,
-  from a document that declares `SERVICE` but defines three hooks, or from a
-  document without `ENV_PARAMS` that an attached Service's disabled entry
-  cannot decline (`service-wrapper-without-service-declaration`,
-  `service-wrapper-three-hooks-entered-by-service`,
-  `service-external-disabled-entry-for-pre-extension-wrapper`). A Service whose own host
-  requirements conflict with those of an Environment its Session enters is
-  rejected (`service-combined-host-requirements-conflict`), and so is one that
-  requires non-preemptible capacity and enters an Environment that requires
-  preemptible capacity (`service-combined-preemptible-conflict`). A Service's
-  enabled `environment:` entry that supplies a parameter to an attached Environment
-  that declares none, here one from a document that does not list
-  `ENV_PARAMS`, is rejected even with `required: false`, as a Step's is
-  (Template Schemas §3.2 constraint 5;
-  `service-entry-supplies-parameters-to-environment-without-definitions`).
+- **Submission-time checks** (§1.2.2 item 4): a wrapping Environment that a Service Session enters but that lacks the
+  `onWrapService*` hooks is rejected — from a document without `SERVICE` attached to a Job declaring a Service, from a
+  document that declares `SERVICE` but defines three hooks, or from a document without `ENV_PARAMS` that an attached
+  Service's disabled entry cannot decline (`service-wrapper-without-service-declaration`,
+  `service-wrapper-three-hooks-entered-by-service`, `service-external-disabled-entry-for-pre-extension-wrapper`). A
+  Service whose own host requirements conflict with those of an Environment its Session enters is rejected
+  (`service-combined-host-requirements-conflict`), and so is one that requires non-preemptible capacity and enters an
+  Environment that requires preemptible capacity (`service-combined-preemptible-conflict`). A Service's enabled
+  `environment:` entry that supplies a parameter to an attached Environment that declares none, here one from a document
+  that does not list `ENV_PARAMS`, is rejected even with `required: false`, as a Step's is (Template Schemas §3.2
+  constraint 5; `service-entry-supplies-parameters-to-environment-without-definitions`).
 
 ## Running the tests
 
-`SERVICE` is an unreleased extension, so the runner's default pattern skips this folder (see
-[Unreleased Extensions](../../README.md#unreleased-extensions)). Name the folder to run it. From the repo root:
+`SERVICE` is an unreleased extension, so the runner's default pattern skips this folder (see [Unreleased
+Extensions](../../README.md#unreleased-extensions)). Name the folder to run it. From the repo root:
 
 ```bash
 # Run just the SERVICE extension tests
@@ -1054,74 +862,50 @@ uv run conformance-tests/run_openjd_cli_tests.py --include-unreleased '2023-09/*
 
 ## Writing your own runner
 
-See the top-level [conformance README](../../README.md) for the standard
-runner contract. The behavior specific to `SERVICE`:
+See the top-level [conformance README](../../README.md) for the standard runner contract. The behavior specific to
+`SERVICE`:
 
-1. When a template declares `extensions: [SERVICE, ENV_PARAMS, EXPR]`, the
-   runner must accept `services`, `externalServices`, `dependencies` on a Job
-   Environment (`service` entries only), the `service: <name>` entry in every
-   `dependencies` list, and `environment:` entries on Steps and Services, each
-   entry giving exactly one of `dependsOn`, `step`,
-   `service`, and `environment`; compute each Service's scope from those lists
-   (§9.1: the Steps that list it, directly or through other Services, plus
-   every Step whose Sessions enter a Job Environment that lists it); reject an
-   unused Service or `externalServices` entry, a `Service.*` reference from a
-   Step, Service, or Job Environment that does not list the dependency, a
-   `dependencies` list on a Step Environment, a `dependencies` entry on an
-   Environment naming a Step or an Environment, and a cycle in the combined
-   Step/Service graph, in which a Job Environment that lists a Service adds an
-   edge to it from every Step and Service whose Sessions enter it, with no
-   exception for the listed Service's own Sessions; and validate
-   every `<Service>` and `<ServiceRequirement>` per Template Schemas §9.9.
-   Without `SERVICE` it must reject those fields, the `service` key included;
-   with `SERVICE` but without `ENV_PARAMS` or `EXPR` it must reject the
-   template. `runScope`, `jobServices`, and `stepServices` are unknown
+1. When a template declares `extensions: [SERVICE, ENV_PARAMS, EXPR]`, the runner must accept `services`,
+   `externalServices`, `dependencies` on a Job Environment (`service` entries only), the `service: <name>` entry in
+   every `dependencies` list, and `environment:` entries on Steps and Services, each entry giving exactly one of
+   `dependsOn`, `step`, `service`, and `environment`; compute each Service's scope from those lists (§9.1: the Steps
+   that list it, directly or through other Services, plus every Step whose Sessions enter a Job Environment that lists
+   it); reject an unused Service or `externalServices` entry, a `Service.*` reference from a Step, Service, or Job
+   Environment that does not list the dependency, a `dependencies` list on a Step Environment, a `dependencies` entry on
+   an Environment naming a Step or an Environment, and a cycle in the combined Step/Service graph, in which a Job
+   Environment that lists a Service adds an edge to it from every Step and Service whose Sessions enter it, with no
+   exception for the listed Service's own Sessions; and validate every `<Service>` and `<ServiceRequirement>` per
+   Template Schemas §9.9. Without `SERVICE` it must reject those fields, the `service` key included; with `SERVICE` but
+   without `ENV_PARAMS` or `EXPR` it must reject the template. `runScope`, `jobServices`, and `stepServices` are unknown
    properties.
-2. `openjd run` with `--env` must add an Environment Template's `services` to
-   the Job as external Services, scoped by the same rules as inline ones over
-   the combined Job and never started when nothing lists them, match each
-   `externalServices` entry to exactly one attached Service of that name
-   declaring the listed ports with the same protocols (§1.2.2 item 2,
-   rejecting the run otherwise), apply the submission-time wrapper check of
-   §1.2.2 item 4, treat the attachment's `parameterDefinitions` as Job
-   Parameters, and keep a Service of one document distinct from a same-named
-   Service of another (§1.2.2 item 3): a Job Template's `Service.*` references
-   resolve to its own `services` and `externalServices`, and an Environment
-   Template's within that document. It must resolve an attached Service's
-   `environment:` entries among the Environments of its own document and of
-   earlier attachments (§1.2 item 6 constraint 5), the document's own first,
-   and apply them by RFC 0010's rules for a Step's entries (Template Schemas
-   §3.2 and §3.2.1). An enabled entry that does not name the document's own
-   Environment must give `required: false`.
-3. Before any Task of a Step runs, every Service whose scope includes the Step
-   must be started in a Service Session of its own — after the Steps in its
-   `dependencies` have completed and the Services in it are READY,
-   entering the Job Environments its Sessions enter (chosen by RFC 0010's
-   rules as for a Step, among those of its own document and of earlier
-   attachments), with its own effective values,
-   allocating its ports in each port's own `protocol` space,
-   running `onEnter`, launching `onRun`, and probing it with its health check
-   every `readinessIntervalSeconds` — and be READY.
-   `Service.<name>.<port>.port` and `.connectAddress` must resolve in the
-   Task's actions to an endpoint that reaches the process.
-4. Once READY, the runner must keep probing every `healthIntervalSeconds`
-   (`TCP_CONNECT` and `COMMAND`; `STDOUT` only when the field is given, as a
-   heartbeat deadline for `openjd_service_ready`), count consecutive failures,
-   reset the count on a success, and on `failureThreshold` failures mark the
-   instance UNHEALTHY, cancel `onRun` by its cancelation method, wait for it to
-   exit, and take the restart decision below.
-5. An `onRun` exit while the scope has work, a ready timeout, or an UNHEALTHY
-   instance is an instance failure governed by `restartPolicy`: relaunch up to
-   `maxRestarts` times, applying `completedTasks`; otherwise fail the scope. A
-   failure before `onRun` is launched (an Environment's or the Service's
-   `onEnter` exiting non-zero) is a start failure that consumes a restart and
-   must be relaunched in a new Service Session. In every case the Service
-   Session must be ended (`onRun` and any in-flight `onHealthCheck` canceled,
-   `onExit` run if any action of the Service ran, Environments exited) when the
-   scope completes or fails — that is, when no Step in the Service's scope has
-   a Task left to run — a Service being stopped before any Service it depends
-   on.
-6. Under `WRAP_ACTIONS`, a wrapping Environment that a Service Session enters
-   must run its `onWrapService*` hooks in place of the Service's
-   actions with `WrappedAction.*` and `WrappedService.*` populated, scanning
-   the wrap script's stdout for `openjd_*` messages.
+2. `openjd run` with `--env` must add an Environment Template's `services` to the Job as external Services, scoped by
+   the same rules as inline ones over the combined Job and never started when nothing lists them, match each
+   `externalServices` entry to exactly one attached Service of that name declaring the listed ports with the same
+   protocols (§1.2.2 item 2, rejecting the run otherwise), apply the submission-time wrapper check of §1.2.2 item 4,
+   treat the attachment's `parameterDefinitions` as Job Parameters, and keep a Service of one document distinct from a
+   same-named Service of another (§1.2.2 item 3): a Job Template's `Service.*` references resolve to its own `services`
+   and `externalServices`, and an Environment Template's within that document. It must resolve an attached Service's
+   `environment:` entries among the Environments of its own document and of earlier attachments (§1.2 item 6 constraint
+   5), the document's own first, and apply them by RFC 0010's rules for a Step's entries (Template Schemas §3.2 and
+   §3.2.1). An enabled entry that does not name the document's own Environment must give `required: false`.
+3. Before any Task of a Step runs, every Service whose scope includes the Step must be started in a Service Session of
+   its own — after the Steps in its `dependencies` have completed and the Services in it are READY, entering the Job
+   Environments its Sessions enter (chosen by RFC 0010's rules as for a Step, among those of its own document and of
+   earlier attachments), with its own effective values, allocating its ports in each port's own `protocol` space,
+   running `onEnter`, launching `onRun`, and probing it with its health check every `readinessIntervalSeconds` — and be
+   READY. `Service.<name>.<port>.port` and `.connectAddress` must resolve in the Task's actions to an endpoint that
+   reaches the process.
+4. Once READY, the runner must keep probing every `healthIntervalSeconds` (`TCP_CONNECT` and `COMMAND`; `STDOUT` only
+   when the field is given, as a heartbeat deadline for `openjd_service_ready`), count consecutive failures, reset the
+   count on a success, and on `failureThreshold` failures mark the instance UNHEALTHY, cancel `onRun` by its cancelation
+   method, wait for it to exit, and take the restart decision below.
+5. An `onRun` exit while the scope has work, a ready timeout, or an UNHEALTHY instance is an instance failure governed
+   by `restartPolicy`: relaunch up to `maxRestarts` times, applying `completedTasks`; otherwise fail the scope. A
+   failure before `onRun` is launched (an Environment's or the Service's `onEnter` exiting non-zero) is a start failure
+   that consumes a restart and must be relaunched in a new Service Session. In every case the Service Session must be
+   ended (`onRun` and any in-flight `onHealthCheck` canceled, `onExit` run if any action of the Service ran,
+   Environments exited) when the scope completes or fails — that is, when no Step in the Service's scope has a Task left
+   to run — a Service being stopped before any Service it depends on.
+6. Under `WRAP_ACTIONS`, a wrapping Environment that a Service Session enters must run its `onWrapService*` hooks in
+   place of the Service's actions with `WrappedAction.*` and `WrappedService.*` populated, scanning the wrap script's
+   stdout for `openjd_*` messages.
