@@ -1,10 +1,10 @@
-# Section 1.2.2 (RFC 0009): an attached Service with an empty scope is absent
-# for the checks made only when the Job is created, including those of its
-# entries for its own document's Environment. Unused's entry for Own supplies
-# Jobs, an INT, from the Job Parameter N, a STRING whose default "many" is
-# known only at job creation. Nothing lists Unused, so the value is not
-# checked, the Job is created, its Task runs, and Unused is never started. The
-# counterpart
+# Section 1.2.2 (RFC 0009): an attached Service with an empty scope is left
+# out of the checks of its environment: entries made only when the Job is
+# created, including those of its entries for its own document's Environment.
+# Unused's entry for Own supplies Jobs, an INT, from the Job Parameter N, a
+# STRING whose default "many" is known only at job creation. Nothing lists
+# Unused, so the value is not checked, the Job is created, its Task runs, and
+# Unused is never started. The counterpart
 # service-external-unused-service-own-environment-entry-literal-value-rejected.invalid
 # supplies the literal "many", which template validation of the Environment
 # Template rejects whatever Unused's scope.
