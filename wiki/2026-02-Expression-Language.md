@@ -408,7 +408,7 @@ Names that Resolve Nowhere below) and the comprehension has type
 `list[nulltype]`: only a run that keeps no element can succeed, and a run that keeps one reports
 the error. An iterable whose type cannot be iterated is the exception: no run binds the loop
 variable, and the comprehension is the error a run reports, or `list[nulltype]` when the iterable
-may also be the empty list or `null`. Elements of a known iterable before the first unknown condition are evaluated as
+may also be the empty list (`null` cannot be iterated). Elements of a known iterable before the first unknown condition are evaluated as
 usual, and a failure on one that is kept is reported. See
 [List Comprehensions](#137-list-comprehensions).
 
@@ -1326,8 +1326,8 @@ the elements it keeps are known:
   `int` for a `range_expr`, and `any` for `any`, for a type variable that static type checking
   leaves unbound (such as the `T3` of a `list[T3]` element), or for `noreturn`. For a union it is
   the union of its members' element types (`list[int] | list[string]` gives `int | string`); a
-  member whose type cannot be iterated contributes nothing, since a run that takes it fails. A
-  `nulltype` element type or member contributes nothing (see [section 1.2.1](#121-expression-types)). `T` is the type
+  member whose type cannot be iterated, `nulltype` among them, contributes nothing, since a run
+  that takes it fails. A `nulltype` element type contributes nothing (see [section 1.2.1](#121-expression-types)). `T` is the type
   of `expr` with `var` of that type, with a `nulltype` member removed: a list cannot hold `null`,
   so a run whose `expr` produces `null` fails. The comprehension has type `list[T | nulltype]`.
   For example, `[x * 2 for x in values]` with `values: list[int]` has type `list[int | nulltype]`,
@@ -1360,12 +1360,13 @@ the elements it keeps are known:
   `[strr(x) for x in values]` fails static type checking. An `iterable` that cannot be iterated
   is an error, whether its value is known or only its type: `[x for x in Task.Param.Frame]` with
   an `INT` task parameter `Frame` fails static type checking, as it fails every run.
-- If the value of `iterable` is not known and every member of its type is `bool`, `int`,
-  `float`, `string` or `path`, which cannot be iterated, it is that error, whether the type is a
-  symbol's or an operation's. If its members are such types, the empty list, or `null`, and at
-  least one cannot be iterated (`int?`, `int | list[nulltype]`), no run keeps an element, and the
-  comprehension has type `list[nulltype]` (a run whose `iterable` is `null` fails, as for an
-  `iterable` that can only be `null`, below). In either case `var` is not bound in any run;
+- If the value of `iterable` is not known and every member of its type is `nulltype`, `bool`,
+  `int`, `float`, `string` or `path`, which cannot be iterated (a run whose `iterable` is `null`
+  fails as well), it is that error, whether the type is a symbol's or an operation's:
+  `[x for x in (Task.Param.Frame if Param.UseFrame else None)]`, whose `iterable` is an `int?`,
+  fails static type checking. If its members are such types and the empty list, with at least one
+  of each (`int | list[nulltype]`, `list[nulltype]?`), no run keeps an element, and the
+  comprehension has type `list[nulltype]`. In either case `var` is not bound in any run;
   `condition` and `expr` are type-checked with `var` of type `any`, and only a reference that
   resolves nowhere in them is reported. A member of unknown type (`any`, a type variable that
   static type checking leaves unbound, or `noreturn`, which fails the run itself), a list, or a
@@ -1373,8 +1374,8 @@ the elements it keeps are known:
   errors, the error is suppressed in a part of the expression a run may skip (see
   [Static Type Checking via Unresolved Values](#static-type-checking-via-unresolved-values)):
   `[x for x in Task.Param.Frame] if Param.UseFrame else []` passes static type checking.
-- If the value of `iterable` is not known and it can only be the empty list, or `null` (which
-  fails every run), `expr` is not type-checked, and the comprehension has type `list[nulltype]`.
+- If the value of `iterable` is not known and it can only be the empty list, `expr` is not
+  type-checked, and the comprehension has type `list[nulltype]`.
 
 Examples:
 - `[['-e', e] for e in Task.Environment]` transforms `["A=1", "B=2"]` into

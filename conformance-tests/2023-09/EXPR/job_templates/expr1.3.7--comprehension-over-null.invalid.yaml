@@ -1,0 +1,20 @@
+# Template validation does not know which branch a run takes, but both are
+# null, which cannot be iterated: every run fails, so static type checking
+# reports it (§1.3.7).
+specificationVersion: jobtemplate-2023-09
+extensions:
+- EXPR
+name: TestJob
+parameterDefinitions:
+- name: UseFrame
+  type: BOOL
+  default: false
+steps:
+- name: Step1
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - "-c"
+        - "print(r'{{ [x for x in (None if Param.UseFrame else None)] }}')"
