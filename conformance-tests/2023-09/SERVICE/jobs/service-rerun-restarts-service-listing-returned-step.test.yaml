@@ -6,8 +6,10 @@
 # first instance exits while Build runs, after Load has completed, so Load is
 # returned and runs again. Index, still READY with Query to run, is stopped
 # and launched a second time after Load's second run, and not before. Its
-# restart consumes none of its restarts (it has none), and under its
-# `completedTasks: KEEP` Build's completed Task keeps its result.
+# restart consumes none of its restarts (it has none), and its own
+# `completedTasks: KEEP` governs Build's Task: kept if it has completed, and
+# left to finish if it is still running when Index is stopped. Either way it
+# does not run again, so no Build output names Index's second launch.
 #
 # Store's instances, Load's runs, and Index's launches are counted with
 # markers in the host's temp directory keyed by Job.Name. Build writes a
