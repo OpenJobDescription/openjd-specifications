@@ -222,7 +222,11 @@ of it. An external Service's scope is computed over the combined Job by the same
 every Step whose Sessions enter that Environment, and the Service declines that Environment for its own Sessions; or a
 Step, Service, or Job Environment of the Job Template lists it in its `dependencies`, through an `externalServices`
 requirement. Either way it runs only when some Step falls in its scope. An attached Service that nothing in the combined
-Job lists has an empty scope and is never started; this is not an error.
+Job lists has an empty scope and is never started; this is not an error. An attached Service with an empty scope is
+absent for job creation's checks of values: errors in the values of its `environment:` entries for another document's
+Environment are not reported, and an evaluation or resolution for it does not count as one for a Step under
+[§3.2](#32-stepdependency) (the paragraph before constraint 10). Errors in its entries for its own document's
+*environment*, which are found when that document is validated on its own, are reported whatever its scope.
 
 A `Service.*` reference resolves within its own document: in an Environment Template to the document's *services*, in a
 Job Template to its *services* or *externalServices* (see [Value References](#731-value-references)). No reference
@@ -1352,9 +1356,11 @@ are resolved too (see *enableIf* in [&lt;StepDependency&gt;](#32-stepdependency)
    enabled entry, constraints 5 and 6 are checked against that Environment's *envParameterDefinitions*, constraint 6
    only where the Environment is not disabled for the Step ([§3.2.2](#322-effective-environment-parameter-values) item
    3), whatever *required* says. So an enabled entry that supplies a key the Environment does not declare rejects the
-   submission, naming the entry, the Environment, and the key, even with `required: false`. That includes every key
-   for an Environment that declares no *envParameterDefinitions*, such as an Environment without `ENV_PARAMS` active
-   ([&lt;Environment&gt;](#4-environment) *activation*), as constraint 5 says.
+   submission, naming the entry, the Environment, and the key, even with `required: false`. That includes every key for
+   an Environment that declares no *envParameterDefinitions*, such as an Environment without `ENV_PARAMS` active
+   ([&lt;Environment&gt;](#4-environment) *activation*), as constraint 5 says. An error in an attached Service's entry
+   for another document's Environment is not reported when the Service's scope is empty
+   ([§1.2.2](#122-services-from-environment-templates)).
 2. If none does, then for an enabled entry with `required: true`, the submission must be rejected, naming the entry and
    the missing Environment. Any other entry is ignored.
 3. If two or more do, then for an enabled entry, the submission must be rejected, naming the entry and the ambiguous
