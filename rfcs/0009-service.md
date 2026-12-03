@@ -691,7 +691,7 @@ such Services to every Job submitted through it, matches each `externalServices`
 keeps same-named Services of different documents apart, and checks attached wrapping Environments. It says that an
 attached Service that nothing lists is never started, and that an attached Service with an empty scope is left out of
 two rules applied when the Job is created: the checks of its `environment:` entries' parameter values made only then,
-and of the parameters it must supply to another document's Environments, are not made, and an evaluation of an
+and of the parameters it must supply where those are checked only then, are not made, and an evaluation of an
 Environment's *enableIf*, or a resolution of its *hostRequirements*, for it does not count as one for a Step. Its other
 job-creation checks, except those limited to Services with a non-empty scope such as the wrapper check, are made, and
 errors that template validation of its document finds are reported, whatever its scope. It says that wherever the
@@ -1211,7 +1211,7 @@ alongside this RFC. It is built on commit
 implements RFC 0010, on [OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs) `main` at
 `da74c336`. It implements the extension in `openjd-model`, `openjd-expr`, `openjd-sessions`, and `openjd-cli`, where
 `openjd run` is a single-host scheduler for Services. At this RFC's head, on Linux, its `openjd check` and `openjd run`
-pass all 396 tests under `conformance-tests/2023-09/SERVICE` and all 481 under `conformance-tests/2023-09/ENV_PARAMS`
+pass all 398 tests under `conformance-tests/2023-09/SERVICE` and all 481 under `conformance-tests/2023-09/ENV_PARAMS`
 that run there (3 more run only on Windows).
 
 These parts of the proposal changed while the prototype was developed alongside it:
@@ -1236,7 +1236,7 @@ These parts of the proposal changed while the prototype was developed alongside 
    the Steps' is left to implementations; the prototype reports them after the Steps' in each §7.4.1 step of RFC 0010.
    An Environment's *enableIf* evaluated, or its *hostRequirements* resolved, for a Service counts as one for a Step,
    except for an attached Service with an empty scope, which job creation leaves out of this rule and of the checks of
-   its `environment:` entries' values
+   its `environment:` entries' values and of the parameters it must supply
    ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)).
 4. **A Service enters only Environments of its own and earlier documents.** When a queue's Service could enter every
    Environment of the Job, an Environment that a later document added could list a Service and close a cycle that no
