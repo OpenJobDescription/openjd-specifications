@@ -1,9 +1,10 @@
 # Section 1.2.2 (RFC 0009): an attached Service that nothing in the combined
-# Job lists has an empty scope and is absent for job creation's checks of
-# values. Unused's enabled entry for the earlier attachment's Environment
-# Tools supplies Version, which Tools does not declare, and a value for Jobs
-# that is not an INT. Neither is reported, the Job is created, its Task runs,
-# and Unused is never started. The counterpart
+# Job lists has an empty scope and is left out of the checks of its
+# environment: entries made only when the Job is created. Unused's enabled
+# entry for the earlier attachment's Environment Tools supplies Version, which
+# Tools does not declare, and a value for Jobs that is not an INT. Neither is
+# reported, the Job is created, its Task runs, and Unused is never started.
+# The counterpart
 # service-external-unused-service-entry-values-checked-when-listed.invalid
 # lists Unused from the Step, and the same entry rejects the submission.
 template:
