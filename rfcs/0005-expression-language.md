@@ -2088,8 +2088,8 @@ When static type checking cannot evaluate it, because the value of the iterable,
 for one of its elements, is not known, its type covers every result a run can build, the empty one
 included. The loop variable has the iterable's element type (`E` for `list[E]`, `int` for
 `range_expr`, `any` for `any` or an unbound type variable such as `T3`, the union of the members'
-element types for a union, with a `nulltype` element type or member contributing nothing and a
-member whose type cannot be iterated giving `any`). Let `T` be the type of `expr` with the loop
+element types for a union, with a `nulltype` element type or member, and a member whose type
+cannot be iterated, contributing nothing). Let `T` be the type of `expr` with the loop
 variable of that type, with a `nulltype` member removed, since a list cannot hold `null`. The
 comprehension is `list[T | nulltype]`. It is `list[nulltype]`, the only result a run can succeed
 with, when nothing is left of `T`, `T` is `noreturn`, every form of `T` is a list of lists (each
@@ -2109,9 +2109,15 @@ known for. A filter typed `noreturn` from operands whose values are not known ca
 this sense: it fails the run itself, and the comprehension is typed from `expr`; one that fails on
 known operands fails to type-check. If the iterable's value is not known and it can only be the
 empty list, or `null`, `expr` is not type-checked and the comprehension is `list[nulltype]`. An
-iterable whose value is known and cannot be iterated is an error; one whose value is not known and
-whose type cannot be iterated binds the loop variable to `any`, since its type may come from typing
-an operation on values of unknown type, and a run reports it.
+iterable that cannot be iterated is an error, whether its value is known or only its type: one
+whose value is not known and whose type has only members that are `bool`, `int`, `float`, `string`
+or `path` fails every run (`[x for x in Task.Param.Frame]` with an `INT` task parameter). One whose
+members are such types, the empty list or `null`, with at least one that cannot be iterated, keeps
+no element in any run and is `list[nulltype]`. In both cases the filter and `expr` are type-checked
+with the loop variable of type `any` only to report a name that resolves nowhere. A member of
+unknown type (`any`, an unbound type variable, or `noreturn`), a list or a `range_expr` lets the
+iterable be iterated. Like other type errors, the error is suppressed in a part of the expression a
+run may skip.
 
 Examples:
 - `[['-e', e] for e in Task.Environment]` transforms `["A=1", "B=2"]` into
