@@ -382,7 +382,9 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
    its endpoint through its Step's `dependencies`), runs no further Tasks. The scheduler ends it, exiting its
    **Environments** as at the end of any **Session**, and forms new **Sessions** for the remaining Tasks once the
    **Service** is **READY**. A Task that such a **Session** is running then was already handled by step 1: canceled and
-   requeued under `RERUN`, or left to finish or fail on its own under `KEEP`, after which the **Session** ends. A
+   requeued under `RERUN`, or left to finish or fail on its own under `KEEP`, after which the **Session** ends. When a
+   dependent **Service** begins a new **Service Session** because of this step, the upstream **Service**'s
+   `completedTasks` governs a Task that such a **Session** is running, as step 1 ran for the upstream **Service**. A
    relaunch within the same **Service Session** keeps the same ports and requires nothing of these **Sessions**.
 
 A Task failure never fails a **Service**. Because a lost host takes the **Service**'s state with it, authors of stateful
