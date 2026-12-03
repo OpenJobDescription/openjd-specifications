@@ -1235,8 +1235,8 @@ These parts of the proposal changed while the prototype was developed alongside 
    (`CreatedJob::service_environment_statuses`). The order in which Job creation reports a Service's errors relative to
    the Steps' is left to implementations; the prototype reports them after the Steps' in each §7.4.1 step of RFC 0010.
    An Environment's *enableIf* evaluated, or its *hostRequirements* resolved, for a Service counts as one for a Step,
-   except for an attached Service with an empty scope, which job creation leaves out of this rule and of the checks of
-   the parameters its `environment:` entries supply and it must supply
+   except for an attached Service with an empty scope, which job creation leaves out of this rule and of the checks,
+   made only then, of the parameters its `environment:` entries supply and of those it must supply
    ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)).
 4. **A Service enters only Environments of its own and earlier documents.** When a queue's Service could enter every
    Environment of the Job, an Environment that a later document added could list a Service and close a cycle that no
