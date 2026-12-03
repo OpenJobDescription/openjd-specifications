@@ -688,10 +688,13 @@ Template's Service's `environment:` entries resolve, and that one requesting an 
 `required: false` (see [Services run inside Environments](#services-run-inside-environments)). The new
 [§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates) says how the scheduler applies
 such Services to every Job submitted through it, matches each `externalServices` entry to exactly one attached Service,
-keeps same-named Services of different documents apart, and checks attached wrapping Environments. It says that wherever
-the `SERVICE` rules speak of a Job Environment, an attached Environment counts as one. It also says that each Job gets
-its own instance of an external Service and that the limit of 10 Services applies to each document, and it lists the
-only checks that need the combined Job (see [External Services via the Environment Template, not a new template
+keeps same-named Services of different documents apart, and checks attached wrapping Environments. It says that an
+attached Service that nothing lists is never started, and that an attached Service with an empty scope is absent for job
+creation's checks of values: errors in its `environment:` entries for another document's Environment are not reported,
+and an evaluation or resolution for it does not count as one for a Step. It says that wherever the `SERVICE` rules speak
+of a Job Environment, an attached Environment counts as one. It also says that each Job gets its own instance of an
+external Service and that the limit of 10 Services applies to each document, and it lists the only checks that need the
+combined Job (see [External Services via the Environment Template, not a new template
 type](#external-services-via-the-environment-template-not-a-new-template-type) and [Service names are per
 document](#service-names-are-per-document)).
 

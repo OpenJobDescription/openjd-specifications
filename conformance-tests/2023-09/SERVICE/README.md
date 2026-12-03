@@ -709,6 +709,7 @@ SERVICE/
     ├── service-external-same-name-in-two-attachments.test.yaml
     ├── service-external-services-only-attachment.test.yaml
     ├── service-external-supplies-parameters-to-own-environment.test.yaml
+    ├── service-external-unused-service-entry-values-unchecked.test.yaml
     ├── service-external-client-environment.test.yaml
     ├── service-required-in-job-environment.test.yaml
     ├── service-required-satisfied-by-attachment.test.yaml
@@ -743,6 +744,7 @@ SERVICE/
     ├── service-external-declines-earlier-attachment-always-environment.invalid.test.yaml
     ├── service-external-disabled-entry-for-pre-extension-wrapper.invalid.test.yaml
     ├── service-external-request-undeclared-parameter.invalid.test.yaml
+    ├── service-external-unused-service-entry-values-checked-when-listed.invalid.test.yaml
     ├── service-max-restarts-exhausted.invalid.test.yaml
     ├── service-max-restarts-from-param-negative.invalid.test.yaml
     ├── service-port-from-param-out-of-range.invalid.test.yaml
@@ -889,6 +891,12 @@ SERVICE/
   rejects the Job (`service-external-request-undeclared-parameter`), and so
   does an enabled one without `required: false` when its `enableIf` is known
   only then (`service-external-enabled-request-without-required-false`). An
+  attached Service with an empty scope is absent for job creation's checks of
+  values, so an undeclared key or a wrong-typed value in its entry for an
+  earlier attachment's Environment is not reported
+  (`service-external-unused-service-entry-values-unchecked`) until a Step lists
+  the Service
+  (`service-external-unused-service-entry-values-checked-when-listed`). An
   attached Service may also decline an earlier attachment's `BY_DEFAULT`
   Environment, here one with a parameter it does not supply
   (`service-external-declines-earlier-attachment-environment`) and an RFC 0008
