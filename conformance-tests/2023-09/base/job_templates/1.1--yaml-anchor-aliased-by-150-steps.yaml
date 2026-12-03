@@ -1,0 +1,1368 @@
+# Tests a YAML anchor that 150 aliases refer to (Spec 1.1, YAML 1.2 format)
+# This is the shape PyYAML safe_dump writes when every step shares one
+# stepEnvironments list. YAML 1.2 sets no limit on aliases per anchor.
+specificationVersion: jobtemplate-2023-09
+name: SharedStepEnvironments
+steps:
+- name: Step0
+  stepEnvironments: &id001
+  - name: SharedEnv
+    variables:
+      SHARED: 'yes'
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step1
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step2
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step3
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step4
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step5
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step6
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step7
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step8
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step9
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step10
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step11
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step12
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step13
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step14
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step15
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step16
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step17
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step18
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step19
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step20
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step21
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step22
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step23
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step24
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step25
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step26
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step27
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step28
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step29
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step30
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step31
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step32
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step33
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step34
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step35
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step36
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step37
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step38
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step39
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step40
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step41
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step42
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step43
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step44
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step45
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step46
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step47
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step48
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step49
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step50
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step51
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step52
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step53
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step54
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step55
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step56
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step57
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step58
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step59
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step60
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step61
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step62
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step63
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step64
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step65
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step66
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step67
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step68
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step69
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step70
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step71
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step72
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step73
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step74
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step75
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step76
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step77
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step78
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step79
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step80
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step81
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step82
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step83
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step84
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step85
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step86
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step87
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step88
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step89
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step90
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step91
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step92
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step93
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step94
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step95
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step96
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step97
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step98
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step99
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step100
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step101
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step102
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step103
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step104
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step105
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step106
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step107
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step108
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step109
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step110
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step111
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step112
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step113
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step114
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step115
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step116
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step117
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step118
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step119
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step120
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step121
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step122
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step123
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step124
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step125
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step126
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step127
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step128
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step129
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step130
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step131
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step132
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step133
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step134
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step135
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step136
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step137
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step138
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step139
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step140
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step141
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step142
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step143
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step144
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step145
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step146
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step147
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step148
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step149
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
+- name: Step150
+  stepEnvironments: *id001
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print('hi')
