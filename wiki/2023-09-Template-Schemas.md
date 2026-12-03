@@ -222,12 +222,14 @@ of it. An external Service's scope is computed over the combined Job by the same
 every Step whose Sessions enter that Environment, and the Service declines that Environment for its own Sessions; or a
 Step, Service, or Job Environment of the Job Template lists it in its `dependencies`, through an `externalServices`
 requirement. Either way it runs only when some Step falls in its scope. An attached Service that nothing in the combined
-Job lists has an empty scope and is never started; this is not an error. An attached Service with an empty scope is
-absent for the checks made only when the Job is created: none of them is made for any of its `environment:` entries,
-whichever document's Environment an entry names, and an evaluation of an Environment's *enableIf*, or a resolution of
-its *hostRequirements*, for it does not count as one for a Step under [§3.2](#32-stepdependency) (the paragraph before
-constraint 10). An error that template validation of its document finds, such as a literal value in an entry for that
-document's *environment* that the parameter's type does not accept, is reported whatever its scope.
+Job lists has an empty scope and is never started; this is not an error. An attached Service with an empty scope is left
+out of two rules applied when the Job is created: none of the checks of its `environment:` entries made only then is
+made, whichever document's Environment an entry names, and an evaluation of an Environment's *enableIf*, or a resolution
+of its *hostRequirements*, for it does not count as one for a Step under [§3.2](#32-stepdependency) (the paragraph
+before constraint 10). Its other checks made when the Job is created, such as that a *maxRestarts* given as a format
+string resolves to 0 or greater ([§9.5.1](#951-numeric-fmtstring-fields)), are made whatever its scope. An error that
+template validation of its document finds, such as a literal value in an entry for that document's *environment* that
+the parameter's type does not accept, is reported whatever its scope.
 
 A `Service.*` reference resolves within its own document: in an Environment Template to the document's *services*, in a
 Job Template to its *services* or *externalServices* (see [Value References](#731-value-references)). No reference
@@ -3891,13 +3893,16 @@ Where:
 
    A Task returned to the queue by `RERUN` has not failed: the requeue does not use one of the Task's own retries. A
    Task can therefore run again on top of its own retries: once for each restart of this Service, which this Service's
-   *maxRestarts* bounds, and once for each new Service Session that a Service it depends on, directly or transitively,
-   forces on it, which that Service's *maxRestarts* bounds.
+   *maxRestarts* bounds; once for each new Service Session that a Service it depends on, directly or transitively,
+   forces on it, which that Service's *maxRestarts* bounds; and once for each restart of a `RERUN` Service that returns
+   a Step that this Service, or a Service it depends on, lists, which that `RERUN` Service's *maxRestarts* bounds (see
+   [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart) step 7).
 
    If *maxRestarts* is greater than 0, *completedTasks* must be provided (for a *maxRestarts* given as a format string,
-   checked when it is resolved at job creation). When *maxRestarts* is 0 it may be omitted, and then matters in two
-   cases: when a Service this one depends on begins a new Service Session, where an omitted value is read as `RERUN`
-   (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)), and for suspension, since a Service may be
+   checked when it is resolved at job creation). When *maxRestarts* is 0 it may be omitted, and then matters in three
+   cases: when a Service this one depends on begins a new Service Session, and when a `RERUN` returns a Step that this
+   Service, or a Service it depends on, lists, where in both an omitted value is read as `RERUN` (see [How Jobs Are
+   Run](How-Jobs-Are-Run#service-failure-and-restart) steps 7 and 8); and for suspension, since a Service may be
    suspended only if its *completedTasks* is `KEEP` (see [How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle)).
 
 #### 9.5.1. Numeric `@fmtstring` fields
