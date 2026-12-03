@@ -722,6 +722,7 @@ SERVICE/
     ├── service-readiness-timeout-fails-scope.test.yaml
     ├── service-rerun-relaunch.test.yaml
     ├── service-rerun-reruns-dependent-step.test.yaml
+    ├── service-rerun-restarts-service-listing-returned-step.test.yaml
     ├── service-start-failure-no-restarts-on-exit-not-run.test.yaml
     ├── service-start-failure-relaunches-in-new-session.test.yaml
     │  # Health checks after READY
@@ -954,7 +955,11 @@ SERVICE/
   completed results, gating only not-yet-started Tasks on the new instance
   (`service-rerun-relaunch`, `service-keep-relaunch`). Under `RERUN`, a Step
   outside the scope that depends on a returned Step runs its completed Tasks
-  again too (`service-rerun-reruns-dependent-step`). Exhausting `maxRestarts`
+  again too (`service-rerun-reruns-dependent-step`), and a Service that lists
+  a returned Step is stopped and launched again only after that Step's second
+  run, keeping its scope's completed Tasks under `KEEP`
+  (`service-rerun-restarts-service-listing-returned-step`). Exhausting
+  `maxRestarts`
   makes the Service FAILED and fails its scope, whether before any Task runs
   (`service-max-restarts-exhausted*`) or after some Tasks have completed, in
   which case the remaining Tasks never start and `onExit` runs
