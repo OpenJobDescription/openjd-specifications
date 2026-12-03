@@ -371,10 +371,11 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
    paragraph says, and the **Service** is stopped only once each such **Session** has exited those **Environments**, as
    lifecycle constraint 6 requires when a scope completes. Its `completedTasks`, and that of each **Service** that
    depends on it, applies to that **Service**'s own scope as step 8's first paragraph says. Where this **Service**, or a
-   **Service** that depends on it, has no **Service Session** (its scope completed, or it is suspended), its
-   `completedTasks` is applied to its scope's completed Tasks in the same way, and it is started again when a Step of
-   its scope next becomes schedulable. The Steps that the `RERUN` of this **Service**, or of a **Service** that depends
-   on it, returns are handled by this step in turn.
+   **Service** that depends on it, has no **Service Session** (its scope completed without its becoming **FAILED**, or
+   it is suspended), its `completedTasks` is applied to its scope's completed Tasks in the same way, and it is started
+   again when a Step of its scope next becomes schedulable. A **FAILED** **Service** stays **FAILED**, and nothing of
+   its scope is returned for it. The Steps that the `RERUN` of this **Service**, or of a **Service** that depends on it,
+   returns are handled by this step in turn.
 8. **Dependents of a relaunched Service.** When a **Service** begins a new **Service Session** (after a start failure,
    host loss, suspected port conflict, suspension, relocation, or a stop under step 7), every **Service** that depends
    on it, directly or transitively, by listing it or by entering an **Environment** that lists it, holds endpoint values
