@@ -62,6 +62,17 @@ steps:
 
 **More frames.** The 100 Tasks the old Job has are kept, and 100 Tasks are added.
 
+The old and new Jobs' templates, with the parameters filled in:
+
+```diff
+@@ -7,4 +7,4 @@
+     parameterSpace:
+       taskParameterDefinitions:
+-        - {name: Frame, type: INT, range: "1-100"}
++        - {name: Frame, type: INT, range: "1-200"}
+     script: {actions: {onRun: {command: render, args: ["{{Task.Param.Frame}}"]}}}
+```
+
 ```console
 $ openjd diff frames.yaml --old-parameter Frames=1-100 --new-parameter Frames=1-200 --plan
 frames.yaml: old parameters -> new parameters
@@ -82,6 +93,17 @@ kinds: ParameterValue, TaskAppend
 
 **Fewer frames.** Tasks 51 to 100 are removed. A system that refuses to remove work it already did can refuse the
 `TaskRemove` kind.
+
+The old and new Jobs' templates, with the parameters filled in:
+
+```diff
+@@ -7,4 +7,4 @@
+     parameterSpace:
+       taskParameterDefinitions:
+-        - {name: Frame, type: INT, range: "1-100"}
++        - {name: Frame, type: INT, range: "1-50"}
+     script: {actions: {onRun: {command: render, args: ["{{Task.Param.Frame}}"]}}}
+```
 
 ```console
 $ openjd diff frames.yaml --old-parameter Frames=1-100 --new-parameter Frames=1-50 --plan
@@ -138,11 +160,18 @@ steps:
           args: ["{{Param.Scene}}", "{{Task.Param.Frame}}", "{{Task.Param.Eye}}"]
 ```
 
-`render_v2.yaml` changes this from `render_v1.yaml`:
+`render_v2.yaml` adds `right` to the `Eye` range. The old and new Jobs' templates, with the parameters filled in:
 
 ```diff
+@@ -8,6 +8,6 @@
+     parameterSpace:
+       taskParameterDefinitions:
+-        - {name: Frame, type: INT, range: "1-100"}
 -        - {name: Eye, type: STRING, range: [left]}
++        - {name: Frame, type: INT, range: "1-200"}
 +        - {name: Eye, type: STRING, range: [left, right]}
+     script:
+       actions:
 ```
 
 ```console
@@ -183,11 +212,15 @@ steps:
     script: {actions: {onRun: {command: render, args: ["{{Task.Param.Frame}}"]}}}
 ```
 
-`origin_both_v2.yaml` changes this from `origin_both_v1.yaml`:
+`origin_both_v2.yaml` appends `,50` to the range. The old and new Jobs' templates, with the parameters filled in:
 
 ```diff
--        - {name: Frame, type: INT, range: "{{Param.Frames}}"}
-+        - {name: Frame, type: INT, range: "{{Param.Frames}},50"}
+@@ -7,4 +7,4 @@
+     parameterSpace:
+       taskParameterDefinitions:
+-        - {name: Frame, type: INT, range: "1-10"}
++        - {name: Frame, type: INT, range: "1-20,50"}
+     script: {actions: {onRun: {command: render, args: ["{{Task.Param.Frame}}"]}}}
 ```
 
 ```console
@@ -270,6 +303,39 @@ steps:
 Frames: "1-150"
 ```
 
+The old and new Jobs' templates, with the parameters filled in:
+
+```diff
+@@ -1,15 +1,24 @@
+ specificationVersion: jobtemplate-2023-09
+-name: Shot 42
++name: Shot 42 (final)
+ parameterDefinitions:
+   - {name: Frames, type: STRING, default: "1-100"}
+   - {name: Scene, type: PATH}
++  - {name: Codec, type: STRING, default: h264}
+ steps:
+   - name: Render
+     parameterSpace:
+       taskParameterDefinitions:
+-        - {name: Frame, type: INT, range: "1-100"}
++        - {name: Frame, type: INT, range: "1-150"}
+     script:
+       actions:
+         onRun:
+           command: render
+-          args: ["//srv/shot042.blend", "--frame", "{{Task.Param.Frame}}"]
++          args: ["//srv/shot042.blend", "--frame", "{{Task.Param.Frame}}", "--denoise"]
++  - name: Encode
++    dependencies:
++      - dependsOn: Render
++    script:
++      actions:
++        onRun:
++          command: encode
++          args: ["--frames", "1-150", "--codec", "h264"]
+```
+
 The plan writes the Job and its parameters first, then the changed Step and its new Tasks, then the new Step.
 
 ```console
@@ -303,6 +369,39 @@ kinds: JobMetadata, ParameterValue, ParameterAdd, StepScript, StepAdd, TaskAppen
 **A `null` value.** The new side's `Frames` is not given, so it takes its default, `1-100`. The old side rendered 200
 frames, so 100 Tasks are removed. `--stat` prints one line per Step.
 
+The old and new Jobs' templates, with the parameters filled in:
+
+```diff
+@@ -1,15 +1,24 @@
+ specificationVersion: jobtemplate-2023-09
+-name: Shot 42
++name: Shot 42 (final)
+ parameterDefinitions:
+   - {name: Frames, type: STRING, default: "1-100"}
+   - {name: Scene, type: PATH}
++  - {name: Codec, type: STRING, default: h264}
+ steps:
+   - name: Render
+     parameterSpace:
+       taskParameterDefinitions:
+-        - {name: Frame, type: INT, range: "1-200"}
++        - {name: Frame, type: INT, range: "1-100"}
+     script:
+       actions:
+         onRun:
+           command: render
+-          args: ["//srv/shot042.blend", "--frame", "{{Task.Param.Frame}}"]
++          args: ["//srv/shot042.blend", "--frame", "{{Task.Param.Frame}}", "--denoise"]
++  - name: Encode
++    dependencies:
++      - dependsOn: Render
++    script:
++      actions:
++        onRun:
++          command: encode
++          args: ["--frames", "1-100", "--codec", "h264"]
+```
+
 ```console
 $ openjd diff shot_v1.yaml shot_v2.yaml -p file://params.json --old-parameter Frames=1-200 --new-parameter '{"Frames": null}' --stat
 shot_v1.yaml -> shot_v2.yaml
@@ -334,7 +433,11 @@ steps:
 `new_dimension_v2.yaml` changes this from `new_dimension_v1.yaml`:
 
 ```diff
+@@ -6,3 +6,4 @@
+       taskParameterDefinitions:
+         - {name: Frame, type: INT, range: "1-10"}
 +        - {name: Eye, type: STRING, range: [left, right]}
+     script: {actions: {onRun: {command: render, args: ["{{Task.Param.Frame}}"]}}}
 ```
 
 ```console
@@ -373,8 +476,13 @@ steps:
 `dimension_order_v2.yaml` changes this from `dimension_order_v1.yaml`:
 
 ```diff
+@@ -5,5 +5,5 @@
+     parameterSpace:
+       taskParameterDefinitions:
 +        - {name: Eye, type: STRING, range: [left, right]}
+         - {name: Frame, type: INT, range: "1-3"}
 -        - {name: Eye, type: STRING, range: [left, right]}
+     script: {actions: {onRun: {command: render, args: ["{{Task.Param.Frame}}", "{{Task.Param.Eye}}"]}}}
 ```
 
 ```console
@@ -411,8 +519,12 @@ steps:
 `chunk_size_v2.yaml` changes this from `chunk_size_v1.yaml`:
 
 ```diff
+@@ -6,4 +6,4 @@
+     parameterSpace:
+       taskParameterDefinitions:
 -        - {name: Frame, type: "CHUNK[INT]", range: "1-20", chunks: {defaultTaskCount: 5, rangeConstraint: CONTIGUOUS}}
 +        - {name: Frame, type: "CHUNK[INT]", range: "1-20", chunks: {defaultTaskCount: 10, rangeConstraint: CONTIGUOUS}}
+     script: {actions: {onRun: {command: render, args: ["{{Task.Param.Frame}}"]}}}
 ```
 
 ```console
@@ -477,6 +589,30 @@ steps:
 **A parameter that the Job name, a Job Environment and one Step read.** `Render` doesn't read `Shot`, and it is
 unchanged.
 
+The old and new Jobs' templates, with the parameters filled in:
+
+```diff
+@@ -1,5 +1,5 @@
+ specificationVersion: jobtemplate-2023-09
+ extensions: [EXPR]
+-name: "Shot 010"
++name: "Shot 020"
+ parameterDefinitions:
+   - {name: Shot, type: STRING, default: "010"}
+@@ -9,5 +9,5 @@
+   - name: Setup
+     variables:
+-      SHOT_LABEL: "shot-010"
++      SHOT_LABEL: "shot-020"
+ steps:
+   - name: Render
+@@ -30,3 +30,3 @@
+         onRun:
+           command: encode
+-          args: ["--shot", "010"]
++          args: ["--shot", "020"]
+```
+
 ```console
 $ openjd diff shot_expr.yaml --old-parameter Shot=010 --new-parameter Shot=020 --plan
 shot_expr.yaml: old parameters -> new parameters
@@ -535,6 +671,9 @@ steps:
 `runtime_task_param_v2.yaml` changes this from `runtime_task_param_v1.yaml`:
 
 ```diff
+@@ -6,3 +6,3 @@
+       taskParameterDefinitions:
+         - {name: Frame, type: INT, range: "1-3"}
 -    script: {actions: {onRun: {command: render, args: ["frame-{{Task.Param.Frame}}"]}}}
 +    script: {actions: {onRun: {command: render, args: ["--frame", "{{Task.Param.Frame}}"]}}}
 ```
@@ -574,8 +713,12 @@ steps:
 `let_step_unused_v2.yaml` changes this from `let_step_unused_v1.yaml`:
 
 ```diff
+@@ -4,4 +4,4 @@
+ steps:
+   - name: Render
 -    let: ["unused = 1"]
 +    let: ["unused = 2"]
+     script: {actions: {onRun: {command: render}}}
 ```
 
 ```console
@@ -609,8 +752,13 @@ steps:
 `param_description_v2.yaml` changes this from `param_description_v1.yaml`:
 
 ```diff
+@@ -2,5 +2,5 @@
+ name: Demo
+ parameterDefinitions:
 -  - {name: Quality, type: STRING, default: low, description: first cut}
 +  - {name: Quality, type: STRING, default: low, description: final}
+ steps:
+   - name: Render
 ```
 
 ```console
@@ -642,8 +790,12 @@ steps:
 `step_renamed_v2.yaml` changes this from `step_renamed_v1.yaml`:
 
 ```diff
+@@ -2,4 +2,4 @@
+ name: Demo
+ steps:
 -  - name: Render
 +  - name: Beauty
+     script: {actions: {onRun: {command: render}}}
 ```
 
 ```console
@@ -680,7 +832,11 @@ steps:
 `step_dependencies_v2.yaml` changes this from `step_dependencies_v1.yaml`:
 
 ```diff
+@@ -5,3 +5,4 @@
+     script: {actions: {onRun: {command: render}}}
+   - name: Composite
 +    dependencies: [{dependsOn: Render}]
+     script: {actions: {onRun: {command: comp}}}
 ```
 
 ```console
