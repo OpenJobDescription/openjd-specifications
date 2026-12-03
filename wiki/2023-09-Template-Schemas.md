@@ -1319,8 +1319,9 @@ resolve, and the `required: false` rule for them, in [Environment Template](#12-
 what is known before the Job is created, [§4.5](#45-environmentparameterdefinition-extension-env_params),
 [§7.4](#74-template-processing-stages), [§7.4.1](#741-job-creation-with-env_params), and [§7.6](#76-expression-fields)
 rule 6 do, they apply in the same way to a Service and its Sessions, over the Environments that
-[&lt;Environment&gt;](#4-environment) item 8 makes available to it. Wherever the `ENV_PARAMS` rules say what happens to
-an *enableIf* that is evaluated for no Step, or *hostRequirements* that are resolved for no Step, as
+[&lt;Environment&gt;](#4-environment) item 8 makes available to it (for an attached Service with an empty scope, see
+[§1.2.2](#122-services-from-environment-templates)). Wherever the `ENV_PARAMS` rules say what happens to an *enableIf*
+that is evaluated for no Step, or *hostRequirements* that are resolved for no Step, as
 [&lt;Environment&gt;](#4-environment) items 5 and 6 and [§7.4.1](#741-job-creation-with-env_params) steps 6 and 8 do, an
 evaluation or resolution for a Service counts as one for a Step, except for an attached Service with an empty scope
 ([§1.2.2](#122-services-from-environment-templates)). With the `SERVICE` extension, these constraints also
