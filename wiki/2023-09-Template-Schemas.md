@@ -224,10 +224,11 @@ Step, Service, or Job Environment of the Job Template lists it in its `dependenc
 requirement. Either way it runs only when some Step falls in its scope. An attached Service that nothing in the combined
 Job lists has an empty scope and is never started; this is not an error. An attached Service with an empty scope is left
 out of two rules applied when the Job is created: the checks of its `environment:` entries' parameter values made only
-then ([§3.2.1](#321-resolving-external-environments) item 1, and resolving a value given as a format string) are not
-made, whichever document's Environment an entry names, and an evaluation of an Environment's *enableIf*, or a resolution
-of its *hostRequirements*, for it does not count as one for a Step under [§3.2](#32-stepdependency) (the paragraph
-before constraint 10). Other checks made when the Job is created, such as that a *maxRestarts* given as a format string
+then ([§3.2.1](#321-resolving-external-environments) item 1, resolving a value given as a format string, and
+[§3.2](#32-stepdependency) constraint 7 for another document's Environments that apply to it) are not made, whichever
+document's Environment an entry names, and an evaluation of an Environment's *enableIf*, or a resolution of its
+*hostRequirements*, for it does not count as one for a Step under [§3.2](#32-stepdependency) (the paragraph before
+constraint 10). Other checks made when the Job is created, such as that a *maxRestarts* given as a format string
 resolves to 0 or greater ([§9.5.1](#951-numeric-fmtstring-fields)), are made whatever its scope, unless the rule itself
 is limited to Services with a non-empty scope, as item 4 below is. So an ambiguous name in an enabled entry (§3.2.1 item
 3), or an enabled entry for another document's Environment without `required: false` ([§1.2](#12-environment-template)
