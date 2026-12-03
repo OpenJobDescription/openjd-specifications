@@ -690,15 +690,16 @@ Template's Service's `environment:` entries resolve, and that one requesting an 
 such Services to every Job submitted through it, matches each `externalServices` entry to exactly one attached Service,
 keeps same-named Services of different documents apart, and checks attached wrapping Environments. It says that an
 attached Service that nothing lists is never started, and that an attached Service with an empty scope is left out of
-two rules applied when the Job is created: the checks of its `environment:` entries' parameter values made only then are
-not made, and an evaluation of an Environment's *enableIf*, or a resolution of its *hostRequirements*, for it does not
-count as one for a Step. Its other job-creation checks, except those limited to Services with a non-empty scope such as
-the wrapper check, are made, and errors that template validation of its document finds are reported, whatever its scope.
-It says that wherever the `SERVICE` rules speak of a Job Environment, an attached Environment counts as one. It also
-says that each Job gets its own instance of an external Service and that the limit of 10 Services applies to each
-document, and it lists the only checks that need the combined Job (see [External Services via the Environment Template,
-not a new template type](#external-services-via-the-environment-template-not-a-new-template-type) and [Service names are
-per document](#service-names-are-per-document)).
+two rules applied when the Job is created: the checks of its `environment:` entries' parameter values made only then,
+and of the parameters it must supply to another document's Environments, are not made, and an evaluation of an
+Environment's *enableIf*, or a resolution of its *hostRequirements*, for it does not count as one for a Step. Its other
+job-creation checks, except those limited to Services with a non-empty scope such as the wrapper check, are made, and
+errors that template validation of its document finds are reported, whatever its scope. It says that wherever the
+`SERVICE` rules speak of a Job Environment, an attached Environment counts as one. It also says that each Job gets its
+own instance of an external Service and that the limit of 10 Services applies to each document, and it lists the only
+checks that need the combined Job (see [External Services via the Environment Template, not a new template
+type](#external-services-via-the-environment-template-not-a-new-template-type) and [Service names are per
+document](#service-names-are-per-document)).
 
 The [§5](../wiki/2023-09-Template-Schemas.md#5-action) table of default timeouts gains the four Service actions, with a
 note that a `timeout` on `onRun` is measured from launch and that its expiry is an instance failure, and
@@ -864,11 +865,11 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
   policy, FAILED, relocation, host loss, `RERUN` and Step dependencies, and the Services that depend on a relaunched
   one. A Service that lists a Step that a `RERUN` returns is handled as a dependent of a Service that begins a new
   Service Session is, except that it starts again only after that Step has completed again. Each Service handled this
-  way, or as such a dependent, whether stopped now or already stopped, applies its own `completedTasks` to its own
-  scope, and a Task is returned to the queue when any rule that applies to it returns it. When a Service begins a new
-  Service Session, every open Session that entered an Environment listing it, or a Step Environment of a Step that lists
-  it, runs no further Tasks and is ended, since those Environments' `variables` and actions hold the old endpoint. The
-  section ends with advice for authors of stateful Services (see [`onRun` exiting is always a
+  way, or as such a dependent, whether stopped now or already stopped without failing, applies its own `completedTasks`
+  to its own scope, and a Task is returned to the queue when any rule that applies to it returns it. When a Service
+  begins a new Service Session, every open Session that entered an Environment listing it, or a Step Environment of a
+  Step that lists it, runs no further Tasks and is ended, since those Environments' `variables` and actions hold the old
+  endpoint. The section ends with advice for authors of stateful Services (see [`onRun` exiting is always a
   failure](#onrun-exiting-is-always-a-failure) and [Start failures consume a
   restart](#start-failures-consume-a-restart)).
 * [Services from Environment Templates](../wiki/How-Jobs-Are-Run.md#services-from-environment-templates) describes
@@ -981,9 +982,9 @@ Under `RERUN`, a Step outside the scope that depends on a returned Step has its 
 the queue too (step 7 of [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart)). Its
 Tasks consumed the scope's results, which `RERUN` says depend on the lost instance, so keeping them would let stale data
 flow on to later Steps. A Service that lists a returned Step consumed them too, so it is stopped, or has its
-`completedTasks` applied if it had already stopped, as are the Services that depend on it, and it starts again only
-after that Step has completed again. Each of them applies its own `completedTasks` to its own scope, and a Task is
-returned when any rule that applies to it returns it, since a Task that one rule returns cannot keep its result.
+`completedTasks` applied if it had already stopped without failing, as are the Services that depend on it, and it starts
+again only after that Step has completed again. Each of them applies its own `completedTasks` to its own scope, and a
+Task is returned when any rule that applies to it returns it, since a Task that one rule returns cannot keep its result.
 
 The values name what the author knows, whether the Tasks' results depend on the instance, rather
 than what the scheduler does with them. Naming them by Task outcome would not fit: under either
@@ -1210,7 +1211,7 @@ alongside this RFC. It is built on commit
 implements RFC 0010, on [OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs) `main` at
 `da74c336`. It implements the extension in `openjd-model`, `openjd-expr`, `openjd-sessions`, and `openjd-cli`, where
 `openjd run` is a single-host scheduler for Services. At this RFC's head, on Linux, its `openjd check` and `openjd run`
-pass all 394 tests under `conformance-tests/2023-09/SERVICE` and all 481 under `conformance-tests/2023-09/ENV_PARAMS`
+pass all 396 tests under `conformance-tests/2023-09/SERVICE` and all 481 under `conformance-tests/2023-09/ENV_PARAMS`
 that run there (3 more run only on Windows).
 
 These parts of the proposal changed while the prototype was developed alongside it:
@@ -1252,7 +1253,8 @@ These parts of the proposal changed while the prototype was developed alongside 
 6. **A Service that lists a Step that a `RERUN` returns.** Step 7 of [Service failure and
    restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) returned only the Steps that depend on a returned
    Step, though a Service that lists one consumed its results in the same way. Step 7 now stops such a Service, or
-   applies its `completedTasks` if it had stopped, and starts it again only once the Step has completed again.
+   applies its `completedTasks` if it had stopped without failing, and starts it again only once the Step has completed
+   again.
 7. **Smaller rules the prototype made explicit.** `openjd_fail` from `onRun` is itself an instance failure; every
    `Wrapped*` group is in scope in a hook's `timeout` and `cancelation`; a Service whose scope completes is not stopped
    while a Session is still inside an Environment that lists it, or a Step Environment of a Step that lists it, and the
