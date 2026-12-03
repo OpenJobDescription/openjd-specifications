@@ -720,9 +720,10 @@ A Step, a Service, a Job Environment, or an Environment Template's `environment`
   Environment, to each Service that Environment lists, with no exception. Constraint 12 also says at which stage a cycle
   is reported. The paragraph before constraint 10 says that every `ENV_PARAMS` rule that speaks of a Step's entries,
   effective values, set of Environments, or Sessions applies in the same way to a Service, for example §3 item 4,
-  §3.2.1, §3.2.2, §3.3, §4 items 3–7 and the bullets after §4's item list, §4.5, §7.4, §7.4.1, and §7.6 rule 6, and
-  that an evaluation or resolution for a Service counts as one for a Step wherever RFC 0010's rules speak of an
-  `enableIf` evaluated, or `hostRequirements` resolved, for no Step.
+  §3.2.1, §3.2.2, §3.3, §4 items 3–7 and the bullets after §4's item list, §4.5, §7.4, §7.4.1, and §7.6 rule 6, and that
+  an evaluation or resolution for a Service counts as one for a Step wherever RFC 0010's rules speak of an `enableIf`
+  evaluated, or `hostRequirements` resolved, for no Step, except for an attached Service with an empty scope
+  ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)).
 * [§3](../wiki/2023-09-Template-Schemas.md#3-steptemplate) item 4 says that a Step's `dependencies` may name Services,
   and the paragraph after the item list that a Step need not repeat a Step dependency that a Service it lists already
   carries. *stepEnvironments* constraint 3 points to the rule that a Step Environment has no `dependencies` of its own.
@@ -860,12 +861,14 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
 * [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) defines instance failures and
   start failures and the scheduler's steps after one: canceling or keeping running Tasks, relaunching under the restart
   policy, FAILED, relocation, host loss, `RERUN` and Step dependencies, and the Services that depend on a relaunched
-  one. A Service that lists a Step that a `RERUN` returns is stopped, or has its own `completedTasks` applied if it had
-  stopped, and starts again only after that Step has completed again. When a Service begins a new Service Session, every
-  open Session that entered an Environment listing it, or a Step Environment of a Step that lists it, runs no further
-  Tasks and is ended, since those Environments' `variables` and actions hold the old endpoint. The section ends with
-  advice for authors of stateful Services (see [`onRun` exiting is always a failure](#onrun-exiting-is-always-a-failure)
-  and [Start failures consume a restart](#start-failures-consume-a-restart)).
+  one. A Service that lists a Step that a `RERUN` returns is stopped after the Services that depend on it, which start
+  again as its dependents, or has its own `completedTasks` applied if it had stopped; that `completedTasks` governs the
+  Tasks of its scope that the `RERUN` does not already return or cancel, and the Service starts again only after that
+  Step has completed again. When a Service begins a new Service Session, every open Session that entered an Environment
+  listing it, or a Step Environment of a Step that lists it, runs no further Tasks and is ended, since those
+  Environments' `variables` and actions hold the old endpoint. The section ends with advice for authors of stateful
+  Services (see [`onRun` exiting is always a failure](#onrun-exiting-is-always-a-failure) and [Start failures consume a
+  restart](#start-failures-consume-a-restart)).
 * [Services from Environment Templates](../wiki/How-Jobs-Are-Run.md#services-from-environment-templates) describes
   queue-supplied Services and their client Environments, as in the [queue-supplied
   cache](#a-queue-supplied-cache-with-client-configuration) example.
@@ -964,8 +967,8 @@ The two motivating examples pull in opposite directions: a cache loses nothing o
 coordinator that loses its state has invalidated every result produced against it. No single behavior is correct, so the
 policy is per-Service, and because neither answer is safe to assume the field has no default: an author who allows a
 relaunch must say what a relaunch means for completed Tasks. When `maxRestarts` is 0 no relaunch can happen and the
-field is needed only when a Service this one depends on begins a new Service Session, where an omitted value is read as
-`RERUN`, or when a scheduler would suspend the Service, which needs `KEEP`.
+field is needed only when a Service this one depends on begins a new Service Session, or a `RERUN` returns a Step this
+one lists, where an omitted value is read as `RERUN`, or when a scheduler would suspend the Service, which needs `KEEP`.
 
 The same distinction decides what happens to Tasks running at the moment of failure (requeued under
 `RERUN`, left to finish or fail on their own under `KEEP`) and whether a scheduler may suspend an
@@ -975,7 +978,9 @@ Under `RERUN`, a Step outside the scope that depends on a returned Step has its 
 the queue too (step 7 of [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart)). Its
 Tasks consumed the scope's results, which `RERUN` says depend on the lost instance, so keeping them would let stale data
 flow on to later Steps. A Service that lists a returned Step consumed them too, so it is stopped, or has its
-`completedTasks` applied if it had already stopped, and starts again only after that Step has completed again.
+`completedTasks` applied if it had already stopped, and starts again only after that Step has completed again. Its own
+`completedTasks` decides only the Tasks of its scope that the `RERUN` does not already return or cancel, since a Task
+the `RERUN` returns cannot keep its result.
 
 The values name what the author knows, whether the Tasks' results depend on the instance, rather
 than what the scheduler does with them. Naming them by Task outcome would not fit: under either
@@ -1245,11 +1250,11 @@ These parts of the proposal changed while the prototype was developed alongside 
    applies its `completedTasks` if it had stopped, and starts it again only once the Step has completed again.
 7. **Smaller rules the prototype made explicit.** `openjd_fail` from `onRun` is itself an instance failure; every
    `Wrapped*` group is in scope in a hook's `timeout` and `cancelation`; a Service is not stopped while a Session is
-   still inside an Environment that lists it, and the Session exits only those Environments and the ones entered after
-   them; a Service's embedded files stay in place until its Session ends; the `STDOUT` heartbeat deadline is re-armed by
-   each line; the Services that depend on a Service that begins a new Service Session are stopped and restarted in
-   dependency order; `repr_sh` accepts `int` and `list[int]`; and RFC 0010's rules for empty, discarded, and
-   one-expression host requirements apply to a Service's own `hostRequirements`.
+   still inside an Environment that lists it, or a Step Environment of a Step that lists it, and the Session exits only
+   those Environments and the ones entered after them; a Service's embedded files stay in place until its Session ends;
+   the `STDOUT` heartbeat deadline is re-armed by each line; the Services that depend on a Service that begins a new
+   Service Session are stopped and restarted in dependency order; `repr_sh` accepts `int` and `list[int]`; and RFC
+   0010's rules for empty, discarded, and one-expression host requirements apply to a Service's own `hostRequirements`.
 
 These were hard to implement or are left open:
 
