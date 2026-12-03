@@ -753,8 +753,8 @@ SERVICE/
   is checked when the Job is created, so a key the Environment does not declare rejects the Job
   (`service-external-request-undeclared-parameter`), and so does an enabled one without `required: false` when its
   `enableIf` is known only then (`service-external-enabled-request-without-required-false`). An attached Service with an
-  empty scope is absent for the checks made only when the Job is created, so an undeclared key or a wrong-typed value in
-  its entry for an earlier attachment's Environment is not reported
+  empty scope is left out of the checks of its `environment:` entries made only when the Job is created, so an
+  undeclared key or a wrong-typed value in its entry for an earlier attachment's Environment is not reported
   (`service-external-unused-service-entry-values-unchecked`) until a Step lists the Service
   (`service-external-unused-service-entry-values-checked-when-listed`), and neither is a value for its own document's
   Environment that is known only at job creation

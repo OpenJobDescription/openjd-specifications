@@ -689,15 +689,15 @@ Template's Service's `environment:` entries resolve, and that one requesting an 
 [§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates) says how the scheduler applies
 such Services to every Job submitted through it, matches each `externalServices` entry to exactly one attached Service,
 keeps same-named Services of different documents apart, and checks attached wrapping Environments. It says that an
-attached Service that nothing lists is never started, and that an attached Service with an empty scope is absent for the
-checks made only when the Job is created: none is made for any of its `environment:` entries, and an evaluation of an
-Environment's *enableIf*, or a resolution of its *hostRequirements*, for it does not count as one for a Step, while an
-error that template validation of its document finds is reported whatever its scope. It says that wherever the `SERVICE`
-rules speak of a Job Environment, an attached Environment counts as one. It also says that each Job gets its own
-instance of an external Service and that the limit of 10 Services applies to each document, and it lists the only checks
-that need the combined Job (see [External Services via the Environment Template, not a new template
-type](#external-services-via-the-environment-template-not-a-new-template-type) and [Service names are per
-document](#service-names-are-per-document)).
+attached Service that nothing lists is never started, and that an attached Service with an empty scope is left out of
+two rules applied when the Job is created: none of the checks of its `environment:` entries made only then is made, and
+an evaluation of an Environment's *enableIf*, or a resolution of its *hostRequirements*, for it does not count as one
+for a Step. Its other checks are made, and errors that template validation of its document finds are reported, whatever
+its scope. It says that wherever the `SERVICE` rules speak of a Job Environment, an attached Environment counts as one.
+It also says that each Job gets its own instance of an external Service and that the limit of 10 Services applies to
+each document, and it lists the only checks that need the combined Job (see [External Services via the Environment
+Template, not a new template type](#external-services-via-the-environment-template-not-a-new-template-type) and [Service
+names are per document](#service-names-are-per-document)).
 
 The [§5](../wiki/2023-09-Template-Schemas.md#5-action) table of default timeouts gains the four Service actions, with a
 note that a `timeout` on `onRun` is measured from launch and that its expiry is an instance failure, and
@@ -861,13 +861,14 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
 * [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) defines instance failures and
   start failures and the scheduler's steps after one: canceling or keeping running Tasks, relaunching under the restart
   policy, FAILED, relocation, host loss, `RERUN` and Step dependencies, and the Services that depend on a relaunched
-  one. A Service that lists a Step that a `RERUN` returns is stopped after the Services that depend on it, which start
-  again as its dependents, or has its own `completedTasks` applied if it had stopped; that `completedTasks` governs the
-  Tasks of its scope that the `RERUN` does not already return or cancel, and the Service starts again only after that
-  Step has completed again. When a Service begins a new Service Session, every open Session that entered an Environment
-  listing it, or a Step Environment of a Step that lists it, runs no further Tasks and is ended, since those
-  Environments' `variables` and actions hold the old endpoint. The section ends with advice for authors of stateful
-  Services (see [`onRun` exiting is always a failure](#onrun-exiting-is-always-a-failure) and [Start failures consume a
+  one. A Service that lists a Step that a `RERUN` returns is handled as a dependent of a Service that begins a new
+  Service Session is, except that it starts again only after that Step has completed again. Each Service stopped this
+  way, or as such a dependent, applies its own `completedTasks` to its own scope, and a Task is returned to the queue,
+  canceled first if it is running, when any rule that applies to it returns it. When a Service begins a new Service
+  Session, every open Session that entered an Environment listing it, or a Step Environment of a Step that lists it,
+  runs no further Tasks and is ended, since those Environments' `variables` and actions hold the old endpoint. The
+  section ends with advice for authors of stateful Services (see [`onRun` exiting is always a
+  failure](#onrun-exiting-is-always-a-failure) and [Start failures consume a
   restart](#start-failures-consume-a-restart)).
 * [Services from Environment Templates](../wiki/How-Jobs-Are-Run.md#services-from-environment-templates) describes
   queue-supplied Services and their client Environments, as in the [queue-supplied
@@ -967,8 +968,9 @@ The two motivating examples pull in opposite directions: a cache loses nothing o
 coordinator that loses its state has invalidated every result produced against it. No single behavior is correct, so the
 policy is per-Service, and because neither answer is safe to assume the field has no default: an author who allows a
 relaunch must say what a relaunch means for completed Tasks. When `maxRestarts` is 0 no relaunch can happen and the
-field is needed only when a Service this one depends on begins a new Service Session, or a `RERUN` returns a Step this
-one lists, where an omitted value is read as `RERUN`, or when a scheduler would suspend the Service, which needs `KEEP`.
+field is needed only when a Service this one depends on begins a new Service Session, or a `RERUN` returns a Step that
+this one, or a Service it depends on, lists, where an omitted value is read as `RERUN`, or when a scheduler would
+suspend the Service, which needs `KEEP`.
 
 The same distinction decides what happens to Tasks running at the moment of failure (requeued under
 `RERUN`, left to finish or fail on their own under `KEEP`) and whether a scheduler may suspend an
@@ -978,9 +980,9 @@ Under `RERUN`, a Step outside the scope that depends on a returned Step has its 
 the queue too (step 7 of [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart)). Its
 Tasks consumed the scope's results, which `RERUN` says depend on the lost instance, so keeping them would let stale data
 flow on to later Steps. A Service that lists a returned Step consumed them too, so it is stopped, or has its
-`completedTasks` applied if it had already stopped, and starts again only after that Step has completed again. Its own
-`completedTasks` decides only the Tasks of its scope that the `RERUN` does not already return or cancel, since a Task
-the `RERUN` returns cannot keep its result.
+`completedTasks` applied if it had already stopped, as are the Services that depend on it, and it starts again only
+after that Step has completed again. Each of them applies its own `completedTasks` to its own scope, and a Task is
+returned when any rule that applies to it returns it, since a Task that one rule returns cannot keep its result.
 
 The values name what the author knows, whether the Tasks' results depend on the instance, rather
 than what the scheduler does with them. Naming them by Task outcome would not fit: under either
@@ -1201,13 +1203,14 @@ management system may show them to anyone who can see the Job. They are not secr
 The prototype is commit
 [`98125325`](https://github.com/mwiebe/openjd-rs/commit/9812532510e63a3f82d1fbd8042658ffc9ab24d8), the head of the
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
-alongside this RFC. It is built on the [`env-params-full`](https://github.com/mwiebe/openjd-rs/tree/env-params-full)
-branch of mwiebe/openjd-rs, which implements RFC 0010, at commit `14c647fc`, on
-[OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs) `main` at `da74c336`. It implements the
-extension in `openjd-model`, `openjd-expr`, `openjd-sessions`, and `openjd-cli`, where `openjd run` is a single-host
-scheduler for Services. At this RFC's head, on Linux, its `openjd check` and `openjd run` pass all 394 tests under
-`conformance-tests/2023-09/SERVICE` and all 481 under `conformance-tests/2023-09/ENV_PARAMS` that run there (3 more run
-only on Windows).
+alongside this RFC. It is built on commit
+[`14c647fc`](https://github.com/mwiebe/openjd-rs/commit/14c647fc1dc736c2297586c122743c3e53021aab) of the
+[`env-params-full`](https://github.com/mwiebe/openjd-rs/tree/env-params-full) branch of mwiebe/openjd-rs, which
+implements RFC 0010, on [OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs) `main` at
+`da74c336`. It implements the extension in `openjd-model`, `openjd-expr`, `openjd-sessions`, and `openjd-cli`, where
+`openjd run` is a single-host scheduler for Services. At this RFC's head, on Linux, its `openjd check` and `openjd run`
+pass all 394 tests under `conformance-tests/2023-09/SERVICE` and all 481 under `conformance-tests/2023-09/ENV_PARAMS`
+that run there (3 more run only on Windows).
 
 These parts of the proposal changed while the prototype was developed alongside it:
 
@@ -1230,8 +1233,8 @@ These parts of the proposal changed while the prototype was developed alongside 
    (`CreatedJob::service_environment_statuses`). The order in which Job creation reports a Service's errors relative to
    the Steps' is left to implementations; the prototype reports them after the Steps' in each §7.4.1 step of RFC 0010.
    An Environment's *enableIf* evaluated, or its *hostRequirements* resolved, for a Service counts as one for a Step,
-   except for an attached Service with an empty scope, which the checks made only at job creation leave out
-   ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)).
+   except for an attached Service with an empty scope, which job creation leaves out of this rule and of the checks of
+   its `environment:` entries ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)).
 4. **A Service enters only Environments of its own and earlier documents.** When a queue's Service could enter every
    Environment of the Job, an Environment that a later document added could list a Service and close a cycle that no
    single document contains. With this rule, every cycle is within one document (see [Service Sessions enter the Job's
@@ -1249,12 +1252,13 @@ These parts of the proposal changed while the prototype was developed alongside 
    Step, though a Service that lists one consumed its results in the same way. Step 7 now stops such a Service, or
    applies its `completedTasks` if it had stopped, and starts it again only once the Step has completed again.
 7. **Smaller rules the prototype made explicit.** `openjd_fail` from `onRun` is itself an instance failure; every
-   `Wrapped*` group is in scope in a hook's `timeout` and `cancelation`; a Service is not stopped while a Session is
-   still inside an Environment that lists it, or a Step Environment of a Step that lists it, and the Session exits only
-   those Environments and the ones entered after them; a Service's embedded files stay in place until its Session ends;
-   the `STDOUT` heartbeat deadline is re-armed by each line; the Services that depend on a Service that begins a new
-   Service Session are stopped and restarted in dependency order; `repr_sh` accepts `int` and `list[int]`; and RFC
-   0010's rules for empty, discarded, and one-expression host requirements apply to a Service's own `hostRequirements`.
+   `Wrapped*` group is in scope in a hook's `timeout` and `cancelation`; a Service whose scope completes is not stopped
+   while a Session is still inside an Environment that lists it, or a Step Environment of a Step that lists it, and the
+   Session exits only those Environments and the ones entered after them; a Service's embedded files stay in place until
+   its Session ends; the `STDOUT` heartbeat deadline is re-armed by each line; the Services that depend on a Service
+   that begins a new Service Session are stopped and restarted in dependency order; `repr_sh` accepts `int` and
+   `list[int]`; and RFC 0010's rules for empty, discarded, and one-expression host requirements apply to a Service's own
+   `hostRequirements`.
 
 These were hard to implement or are left open:
 
