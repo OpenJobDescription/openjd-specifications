@@ -1239,11 +1239,12 @@ These parts of the proposal changed while the prototype was developed alongside 
    supply values to its own document's Environment (see the
    [rationale](#an-environment-templates-service-requests-another-documents-environment-only-optionally)).
 6. **Smaller rules the prototype made explicit.** `openjd_fail` from `onRun` is itself an instance failure; every
-   `Wrapped*` group is in scope in a hook's `timeout` and `cancelation`; a Service is not stopped while a Session that
-   entered an Environment listing it is open; a Service's embedded files stay in place until its Session ends; the
-   `STDOUT` heartbeat deadline is re-armed by each line; the Services that depend on a Service that begins a new Service
-   Session are stopped and restarted in dependency order; `repr_sh` accepts `int` and `list[int]`; and RFC 0010's rules
-   for empty, discarded, and one-expression host requirements apply to a Service's own `hostRequirements`.
+   `Wrapped*` group is in scope in a hook's `timeout` and `cancelation`; a Service is not stopped while a Session is
+   still inside an Environment that lists it, and the Session exits only those Environments and the ones entered after
+   them; a Service's embedded files stay in place until its Session ends; the `STDOUT` heartbeat deadline is re-armed by
+   each line; the Services that depend on a Service that begins a new Service Session are stopped and restarted in
+   dependency order; `repr_sh` accepts `int` and `list[int]`; and RFC 0010's rules for empty, discarded, and
+   one-expression host requirements apply to a Service's own `hostRequirements`.
 
 These were hard to implement or are left open:
 
