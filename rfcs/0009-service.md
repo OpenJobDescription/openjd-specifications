@@ -1272,10 +1272,14 @@ These were hard to implement or are left open:
   output. The health phase adds a probe loop that outlives readiness, counts consecutive failures, and turns the
   threshold into a cancelation of `onRun`.
 - **Python (openjd-model-for-python, openjd-sessions-for-python)**: As RFC 0010 says, openjd-model-for-python includes
-  Rust-backed bindings to openjd-rs, and openjd-sessions-for-python a Session that runs on them. Python gets `SERVICE`
-  the same way, by extending the bindings to the new models, Job creation for Services, the Service Session, and the
-  `Service.*` scope, rather than from a second implementation. The pure-Python pydantic model would need the same
-  changes as `openjd-model` to support the extension itself.
+  Rust-backed bindings to openjd-rs, and openjd-sessions-for-python a Session that runs on them. No bindings for
+  `SERVICE` exist yet: the `env-params` branches of
+  [mwiebe/openjd-model-for-python](https://github.com/mwiebe/openjd-model-for-python/tree/env-params) and
+  [mwiebe/openjd-sessions-for-python](https://github.com/mwiebe/openjd-sessions-for-python/tree/env-params) cover RFC
+  0010 only, and expose none of the Service models, Job creation for Services, the Service Session, or the `Service.*`
+  scope that the prototype adds to openjd-rs. Python would get `SERVICE` by extending the bindings to those, rather
+  than from a second implementation. The pure-Python pydantic model would need the same changes as `openjd-model` to
+  support the extension itself.
 - **Schedulers**: This is where most of the work lives. A scheduler must place Services, allocate
   ports, guarantee cross-host reachability over each port's protocol, gate Task scheduling on
   readiness, keep probing after READY, track instance failures, implement `KEEP`/`RERUN`, and stop
