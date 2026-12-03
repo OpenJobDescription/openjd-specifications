@@ -406,7 +406,9 @@ type-checked once with the loop variable unresolved, and the comprehension's typ
 empty list. If they fail, the error is suppressed (unless it names something that does not exist, see
 Names that Resolve Nowhere below) and the comprehension has type
 `list[nulltype]`: only a run that keeps no element can succeed, and a run that keeps one reports
-the error. Elements of a known iterable before the first unknown condition are evaluated as
+the error. An iterable whose type cannot be iterated is the exception: no run binds the loop
+variable, and the comprehension is the error a run reports, or `list[nulltype]` when the iterable
+may also be the empty list or `null`. Elements of a known iterable before the first unknown condition are evaluated as
 usual, and a failure on one that is kept is reported. See
 [List Comprehensions](#137-list-comprehensions).
 
@@ -1362,7 +1364,8 @@ the elements it keeps are known:
   `float`, `string` or `path`, which cannot be iterated, it is that error, whether the type is a
   symbol's or an operation's. If its members are such types, the empty list, or `null`, and at
   least one cannot be iterated (`int?`, `int | list[nulltype]`), no run keeps an element, and the
-  comprehension has type `list[nulltype]`. In either case `var` is not bound in any run;
+  comprehension has type `list[nulltype]` (a run whose `iterable` is `null` fails, as for an
+  `iterable` that can only be `null`, below). In either case `var` is not bound in any run;
   `condition` and `expr` are type-checked with `var` of type `any`, and only a reference that
   resolves nowhere in them is reported. A member of unknown type (`any`, a type variable that
   static type checking leaves unbound, or `noreturn`, which fails the run itself), a list, or a
