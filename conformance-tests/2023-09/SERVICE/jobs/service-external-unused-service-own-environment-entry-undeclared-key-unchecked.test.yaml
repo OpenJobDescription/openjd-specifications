@@ -1,0 +1,62 @@
+# Section 1.2.2 (RFC 0009): an attached Service that nothing in the combined
+# Job lists has an empty scope and is left out of the checks of the parameters
+# its environment: entries supply wherever they are made only when the Job is
+# created, including for its own document's Environment. Unused's entry for
+# its document's ON_REQUEST Environment Tools supplies Bogus, which Tools does
+# not declare, and has an enableIf that reads a Job Parameter, so template
+# validation of the document does not check the entry. Nothing lists Unused,
+# so no error is reported, the Job is created, its Task runs, and Unused is
+# never started. The counterpart
+# service-external-unused-service-own-environment-entry-undeclared-key-checked-when-listed.invalid
+# lists Unused from the Step, and the same documents reject the submission.
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: ExternalUnusedServiceOwnEnvironmentEntryUndeclaredKeyUnchecked
+  steps:
+  - name: Use
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('TASK_RAN')"]
+
+environments:
+- specificationVersion: environment-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  parameterDefinitions:
+  - name: Use
+    type: INT
+    default: 1
+  environment:
+    name: Tools
+    activation: ON_REQUEST
+    envParameterDefinitions:
+    - name: Jobs
+      type: INT
+      default: 1
+    variables:
+      TOOLS_JOBS: "{{ Env.Param.Jobs }}"
+  services:
+  - name: Unused
+    dependencies:
+    - environment: Tools
+      enableIf: "Param.Use == 1"
+      parameters:
+        Bogus: "3"
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "import time; print('SERVICE_STARTED', flush=True); print('openjd_service_ready: up', flush=True); time.sleep(600)"]
+          cancelation:
+            mode: TERMINATE
+
+expected:
+  output:
+  - TASK_RAN
+  forbidden:
+  - SERVICE_STARTED
