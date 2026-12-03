@@ -1192,19 +1192,15 @@ management system may show them to anyone who can see the Job. They are not secr
 ## Prototype
 
 The prototype is commit
-[`60684ab0`](https://github.com/mwiebe/openjd-rs/commit/60684ab0599196094f6aa349cbaf7355f3acadf1), the head of the
+[`f73e80f4`](https://github.com/mwiebe/openjd-rs/commit/f73e80f4e73a314bd86590f797c2c35e98abf57b), the head of the
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
 alongside this RFC. It is built on the [`env-params-full`](https://github.com/mwiebe/openjd-rs/tree/env-params-full)
-branch of mwiebe/openjd-rs, which implements RFC 0010, at commit `4e85f18f`, on
-[OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs) `main` at `99327147`. It implements the
+branch of mwiebe/openjd-rs, which implements RFC 0010, at commit `14c647fc`, on
+[OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs) `main` at `da74c336`. It implements the
 extension in `openjd-model`, `openjd-expr`, `openjd-sessions`, and `openjd-cli`, where `openjd run` is a single-host
-scheduler for Services. At this RFC's head, on Linux, its `openjd check` and `openjd run` pass all 376 tests under
-`conformance-tests/2023-09/SERVICE` and 476 of the 481 under `conformance-tests/2023-09/ENV_PARAMS` that run there (3
-more run only on Windows). The five it fails test RFC 0010's rule that job creation evaluates an Environment's
-*enableIf*, and resolves its *hostRequirements*, to report their errors even where no Step's Sessions enter it: for a
-Step for which it is superseded, and otherwise once for the Job
-([§4](../wiki/2023-09-Template-Schemas.md#4-environment) items 5–7). Its base predates that rule. None of the five uses
-Services.
+scheduler for Services. At this RFC's head, on Linux, its `openjd check` and `openjd run` pass all 392 tests under
+`conformance-tests/2023-09/SERVICE` and all 481 under `conformance-tests/2023-09/ENV_PARAMS` that run there (3 more run
+only on Windows).
 
 These parts of the proposal changed while the prototype was developed alongside it:
 
@@ -1226,6 +1222,9 @@ These parts of the proposal changed while the prototype was developed alongside 
    `environment:` entries applies per Service, and each Service has its own list of Environment statuses
    (`CreatedJob::service_environment_statuses`). The order in which Job creation reports a Service's errors relative to
    the Steps' is left to implementations; the prototype reports them after the Steps' in each §7.4.1 step of RFC 0010.
+   An Environment's *enableIf* evaluated, or its *hostRequirements* resolved, for a Service counts as one for a Step,
+   except for an attached Service with an empty scope, which job creation's checks of values leave out
+   ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)).
 4. **A Service enters only Environments of its own and earlier documents.** When a queue's Service could enter every
    Environment of the Job, an Environment that a later document added could list a Service and close a cycle that no
    single document contains. With this rule, every cycle is within one document (see [Service Sessions enter the Job's
@@ -1238,7 +1237,11 @@ These parts of the proposal changed while the prototype was developed alongside 
    such an Environment with a disabled entry. It now lets the Service request one too, with `required: false`, and
    supply values to its own document's Environment (see the
    [rationale](#an-environment-templates-service-requests-another-documents-environment-only-optionally)).
-6. **Smaller rules the prototype made explicit.** `openjd_fail` from `onRun` is itself an instance failure; every
+6. **A Service that lists a Step that a `RERUN` returns.** Step 7 of [Service failure and
+   restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) returned only the Steps that depend on a returned
+   Step, though a Service that lists one consumed its results in the same way. Step 7 now stops such a Service, or
+   applies its `completedTasks` if it had stopped, and starts it again only once the Step has completed again.
+7. **Smaller rules the prototype made explicit.** `openjd_fail` from `onRun` is itself an instance failure; every
    `Wrapped*` group is in scope in a hook's `timeout` and `cancelation`; a Service is not stopped while a Session is
    still inside an Environment that lists it, and the Session exits only those Environments and the ones entered after
    them; a Service's embedded files stay in place until its Session ends; the `STDOUT` heartbeat deadline is re-armed by
@@ -1256,7 +1259,14 @@ These were hard to implement or are left open:
    specification's order is clear; the prototype's scheduler would need restructuring to follow it in every case. No
    execution fixture checks this order, so the conformance suite does not show the gap (see its
    [README](../conformance-tests/2023-09/SERVICE/README.md#semantics-tested-by-the-execution-fixtures)).
-3. **Questions the specification leaves to implementations.** Whether a port released by one Service Session may be
+3. **Which Steps a consuming Service's `RERUN` returns.** `openjd run` holds a Service that lists a returned Step until
+   the Step has completed again, and applies the Service's own `completedTasks`, as step 7 of [Service failure and
+   restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) requires. In some interleavings of failures,
+   though, which Steps the `RERUN` of such a consuming Service returns can differ from what step 7 gives, and a Service
+   can wait for a Step that does not run again, because the runner decides it from the Services' states when it holds
+   the Service and again at the requeue, and those states can change in between. The prototype records the cases in
+   `specs/service-extension-status.md`.
+4. **Questions the specification leaves to implementations.** Whether a port released by one Service Session may be
    given to a later one in the same Job, and what a runner without Task retries, such as `openjd run`, does with a Task
    that fails against an UNREADY `KEEP` Service. For ports, the prototype never gives a released number to a different
    Service within a run, though a Service's own fixed `port` is granted again to its later Sessions. A Task that fails
