@@ -618,6 +618,7 @@ SERVICE/
     ├── service-external-unused-service-missing-parameter-unchecked.test.yaml
     ├── service-external-unused-service-own-environment-missing-parameter-unchecked.test.yaml
     ├── service-external-unused-service-own-environment-entry-job-creation-value-unchecked.test.yaml
+    ├── service-external-unused-service-own-environment-entry-undeclared-key-unchecked.test.yaml
     ├── service-external-client-environment.test.yaml
     ├── service-required-in-job-environment.test.yaml
     ├── service-required-satisfied-by-attachment.test.yaml
@@ -657,6 +658,7 @@ SERVICE/
     ├── service-external-unused-service-missing-parameter-checked-when-listed.invalid.test.yaml
     ├── service-external-unused-service-own-environment-missing-parameter-checked-when-listed.invalid.test.yaml
     ├── service-external-unused-service-own-environment-entry-literal-value-rejected.invalid.test.yaml
+    ├── service-external-unused-service-own-environment-entry-undeclared-key-checked-when-listed.invalid.test.yaml
     ├── service-max-restarts-exhausted.invalid.test.yaml
     ├── service-max-restarts-from-param-negative.invalid.test.yaml
     ├── service-port-from-param-out-of-range.invalid.test.yaml
@@ -757,13 +759,16 @@ SERVICE/
   is checked when the Job is created, so a key the Environment does not declare rejects the Job
   (`service-external-request-undeclared-parameter`), and so does an enabled one without `required: false` when its
   `enableIf` is known only then (`service-external-enabled-request-without-required-false`). An attached Service with an
-  empty scope is left out of the checks of its `environment:` entries' values made only when the Job is created, so an
-  undeclared key or a wrong-typed value in its entry for an earlier attachment's Environment is not reported
-  (`service-external-unused-service-entry-values-unchecked`) until a Step lists the Service
-  (`service-external-unused-service-entry-values-checked-when-listed`), and neither is a value for its own document's
-  Environment that is known only at job creation
-  (`service-external-unused-service-own-environment-entry-job-creation-value-unchecked`). A literal wrong-typed value
-  there is found by template validation of its document and rejects the Job whatever its scope
+  empty scope is left out of the checks of the parameters its `environment:` entries supply, and of those it must
+  supply, made only when the Job is created, so an undeclared key or a wrong-typed value in its entry for an earlier
+  attachment's Environment is not reported (`service-external-unused-service-entry-values-unchecked`) until a Step lists
+  the Service (`service-external-unused-service-entry-values-checked-when-listed`), and neither is a value for its own
+  document's Environment that is known only at job creation
+  (`service-external-unused-service-own-environment-entry-job-creation-value-unchecked`), nor an undeclared key in its
+  entry for its own document's Environment whose *enableIf* is known only then
+  (`service-external-unused-service-own-environment-entry-undeclared-key-unchecked`,
+  `service-external-unused-service-own-environment-entry-undeclared-key-checked-when-listed`). A literal wrong-typed
+  value there is found by template validation of its document and rejects the Job whatever its scope
   (`service-external-unused-service-own-environment-entry-literal-value-rejected`). Nor is a parameter without a default
   of an earlier attachment's `BY_DEFAULT` Environment that it does not supply (constraint 7) reported while nothing
   lists it (`service-external-unused-service-missing-parameter-unchecked`); it is once a Step does
