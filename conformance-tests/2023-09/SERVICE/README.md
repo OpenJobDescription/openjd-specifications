@@ -615,6 +615,7 @@ SERVICE/
     ├── service-external-services-only-attachment.test.yaml
     ├── service-external-supplies-parameters-to-own-environment.test.yaml
     ├── service-external-unused-service-entry-values-unchecked.test.yaml
+    ├── service-external-unused-service-missing-parameter-unchecked.test.yaml
     ├── service-external-unused-service-own-environment-entry-job-creation-value-unchecked.test.yaml
     ├── service-external-client-environment.test.yaml
     ├── service-required-in-job-environment.test.yaml
@@ -652,6 +653,7 @@ SERVICE/
     ├── service-external-disabled-entry-for-pre-extension-wrapper.invalid.test.yaml
     ├── service-external-request-undeclared-parameter.invalid.test.yaml
     ├── service-external-unused-service-entry-values-checked-when-listed.invalid.test.yaml
+    ├── service-external-unused-service-missing-parameter-checked-when-listed.invalid.test.yaml
     ├── service-external-unused-service-own-environment-entry-literal-value-rejected.invalid.test.yaml
     ├── service-max-restarts-exhausted.invalid.test.yaml
     ├── service-max-restarts-from-param-negative.invalid.test.yaml
@@ -760,8 +762,11 @@ SERVICE/
   Environment that is known only at job creation
   (`service-external-unused-service-own-environment-entry-job-creation-value-unchecked`). A literal wrong-typed value
   there is found by template validation of its document and rejects the Job whatever its scope
-  (`service-external-unused-service-own-environment-entry-literal-value-rejected`). An attached Service may also decline
-  an earlier attachment's `BY_DEFAULT` Environment, here one with a parameter it does not supply
+  (`service-external-unused-service-own-environment-entry-literal-value-rejected`). Nor is a parameter without a default
+  of an earlier attachment's `BY_DEFAULT` Environment that it does not supply (constraint 7) reported while nothing
+  lists it (`service-external-unused-service-missing-parameter-unchecked`); it is once a Step does
+  (`service-external-unused-service-missing-parameter-checked-when-listed`). An attached Service may also decline an
+  earlier attachment's `BY_DEFAULT` Environment, here one with a parameter it does not supply
   (`service-external-declines-earlier-attachment-environment`) and an RFC 0008 wrapper that cannot wrap it
   (`service-external-declines-earlier-attachment-wrapper`), but not an `ALWAYS` one
   (`service-external-declines-earlier-attachment-always-environment`). An Environment from a document that does not list
