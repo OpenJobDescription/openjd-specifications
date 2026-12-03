@@ -1192,7 +1192,7 @@ management system may show them to anyone who can see the Job. They are not secr
 ## Prototype
 
 The prototype is commit
-[`f73e80f4`](https://github.com/mwiebe/openjd-rs/commit/f73e80f4e73a314bd86590f797c2c35e98abf57b), the head of the
+[`98125325`](https://github.com/mwiebe/openjd-rs/commit/9812532510e63a3f82d1fbd8042658ffc9ab24d8), the head of the
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
 alongside this RFC. It is built on the [`env-params-full`](https://github.com/mwiebe/openjd-rs/tree/env-params-full)
 branch of mwiebe/openjd-rs, which implements RFC 0010, at commit `14c647fc`, on
@@ -1262,9 +1262,10 @@ These were hard to implement or are left open:
 3. **Which Steps a consuming Service's `RERUN` returns.** `openjd run` holds a Service that lists a returned Step until
    the Step has completed again, and applies the Service's own `completedTasks`, as step 7 of [Service failure and
    restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) requires. In some interleavings of failures,
-   though, which Steps the `RERUN` of such a consuming Service returns can differ from what step 7 gives, and a Service
-   can wait for a Step that does not run again, because the runner decides it from the Services' states when it holds
-   the Service and again at the requeue, and those states can change in between. The prototype records the cases in
+   though, which Steps the `RERUN` of such a consuming Service returns can differ from what step 7 gives, a Service can
+   wait for a Step that does not run again, and in one case a Service can start before a Step it lists has run again
+   (lifecycle constraint 2), because the runner decides it from the Services' states when it holds the Service and
+   again at the requeue, and those states can change in between. The prototype records the cases in
    `specs/service-extension-status.md`.
 4. **Questions the specification leaves to implementations.** Whether a port released by one Service Session may be
    given to a later one in the same Job, and what a runner without Task retries, such as `openjd run`, does with a Task
