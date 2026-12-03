@@ -16,27 +16,27 @@ printed by it.
 
 These are the rules the examples below follow. Each links to the section that shows it.
 
-- **Steps are matched by name.** A Step with the same name in both Jobs is the same Step. Renaming a Step removes it
-  and adds a new one, and its Tasks are not kept ([§7](#7-steps)).
-- **A Task is identified by its Task parameter values**, such as `Frame=7, Eye=left`. A Task with the same values in
-  both Jobs is the same Task, so a system can keep its state. A Task in only one Job is added or removed
-  ([§1](#1-changing-a-parameter-value), [§2](#2-changing-the-template-and-its-parameters)).
-- **Adding or removing a Task parameter replaces every Task of the Step**, even when no argument reads it: every
-  Task's values change, so no Task matches ([§4](#4-when-tasks-cant-be-kept)).
-- **Some Steps can't match Tasks one to one.** When a Step's Tasks are chunked (`CHUNK[INT]`) or combined by
-  association (`combination: "(A, B)"`), a change to its parameter space replaces every Task
-  ([§4](#4-when-tasks-cant-be-kept)).
-- **A Step's Tasks have no order.** The [Template Schemas](2023-09-Template-Schemas#34-stepparameterspacedefinition) map a Step to a set of Tasks. When only the order
-  of the Task parameter definitions changes, `openjd diff` reports that the order of the Tasks changed. Whether that
-  matters, and whether to keep or replace the Tasks, is for the system applying the change to decide
-  ([§4](#4-when-tasks-cant-be-kept)).
-- **A change reaches only what reads it.** A parameter change affects the Job name, the Steps and the Environments
-  whose resolved values read the parameter. A Step's Tasks change only when its parameter space reads it
-  ([§5](#5-what-a-worker-host-sees)).
-- **Some changes are only in the template**, such as a description or a `let` binding that nothing reads. The Job built
-  from it is the same ([§6](#6-changes-only-the-template-shows)).
-- **A dependency belongs to the dependent Step.** Making `B` depend on `A` changes `B` only
-  ([§7](#7-steps)).
+1. **Steps are matched by name.** A Step with the same name in both Jobs is the same Step. Renaming a Step removes it
+   and adds a new one, and its Tasks are not kept ([§7](#7-steps)).
+2. **A Task is identified by its Task parameter values**, such as `Frame=7, Eye=left`. A Task with the same values in
+   both Jobs is the same Task, so a system can keep its state. A Task in only one Job is added or removed
+   ([§1](#1-changing-a-parameter-value), [§2](#2-changing-the-template-and-its-parameters)).
+3. **Adding or removing a Task parameter replaces every Task of the Step**, even when no argument reads it: every
+   Task's values change, so no Task matches ([§4](#4-when-tasks-cant-be-kept)).
+4. **Some Steps can't match Tasks one to one.** When a Step's Tasks are chunked (`CHUNK[INT]`) or combined by
+   association (`combination: "(A, B)"`), a change to its parameter space replaces every Task
+   ([§4](#4-when-tasks-cant-be-kept)).
+5. **A Step's Tasks have no order.** The [Template Schemas](2023-09-Template-Schemas#34-stepparameterspacedefinition) map a Step to a set of Tasks. When only the order
+   of the Task parameter definitions changes, `openjd diff` reports that the order of the Tasks changed. Whether that
+   matters, and whether to keep or replace the Tasks, is for the system applying the change to decide
+   ([§4](#4-when-tasks-cant-be-kept)).
+6. **A change reaches only what reads it.** A parameter change affects the Job name, the Steps and the Environments
+   whose resolved values read the parameter. A Step's Tasks change only when its parameter space reads it
+   ([§5](#5-what-a-worker-host-sees)).
+7. **Some changes are only in the template**, such as a description or a `let` binding that nothing reads. The Job built
+   from it is the same ([§6](#6-changes-only-the-template-shows)).
+8. **A dependency belongs to the dependent Step.** Making `B` depend on `A` changes `B` only
+   ([§7](#7-steps)).
 
 The examples run `openjd diff` on one template under two sets of parameter values, or on an old and a new template.
 Its flags and output format are described in the openjd-rs [`diff` specification](https://github.com/OpenJobDescription/openjd-rs/blob/main/specs/cli/diff.md).
