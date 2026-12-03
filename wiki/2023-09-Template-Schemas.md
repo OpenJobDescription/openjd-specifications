@@ -223,10 +223,11 @@ every Step whose Sessions enter that Environment, and the Service declines that 
 Step, Service, or Job Environment of the Job Template lists it in its `dependencies`, through an `externalServices`
 requirement. Either way it runs only when some Step falls in its scope. An attached Service that nothing in the combined
 Job lists has an empty scope and is never started; this is not an error. An attached Service with an empty scope is
-absent for job creation's checks of values: errors in the values of its `environment:` entries for another document's
-Environment are not reported, and an evaluation or resolution for it does not count as one for a Step under
-[§3.2](#32-stepdependency) (the paragraph before constraint 10). Errors in its entries for its own document's
-*environment*, which are found when that document is validated on its own, are reported whatever its scope.
+absent for the checks made only when the Job is created: none of them is made for any of its `environment:` entries,
+whichever document's Environment an entry names, and an evaluation of an Environment's *enableIf*, or a resolution of
+its *hostRequirements*, for it does not count as one for a Step under [§3.2](#32-stepdependency) (the paragraph before
+constraint 10). An error that template validation of its document finds, such as a literal value in an entry for that
+document's *environment* that the parameter's type does not accept, is reported whatever its scope.
 
 A `Service.*` reference resolves within its own document: in an Environment Template to the document's *services*, in a
 Job Template to its *services* or *externalServices* (see [Value References](#731-value-references)). No reference
@@ -1321,7 +1322,8 @@ rule 6 do, they apply in the same way to a Service and its Sessions, over the En
 [&lt;Environment&gt;](#4-environment) item 8 makes available to it. Wherever the `ENV_PARAMS` rules say what happens to
 an *enableIf* that is evaluated for no Step, or *hostRequirements* that are resolved for no Step, as
 [&lt;Environment&gt;](#4-environment) items 5 and 6 and [§7.4.1](#741-job-creation-with-env_params) steps 6 and 8 do, an
-evaluation or resolution for a Service counts as one for a Step. With the `SERVICE` extension, these constraints also
+evaluation or resolution for a Service counts as one for a Step, except for an attached Service with an empty scope
+([§1.2.2](#122-services-from-environment-templates)). With the `SERVICE` extension, these constraints also
 apply:
 
 10. *dependsOn* must name a Step of the same Job Template, and *service* a Service of the same document's `services` or,
@@ -1358,9 +1360,8 @@ are resolved too (see *enableIf* in [&lt;StepDependency&gt;](#32-stepdependency)
    3), whatever *required* says. So an enabled entry that supplies a key the Environment does not declare rejects the
    submission, naming the entry, the Environment, and the key, even with `required: false`. That includes every key for
    an Environment that declares no *envParameterDefinitions*, such as an Environment without `ENV_PARAMS` active
-   ([&lt;Environment&gt;](#4-environment) *activation*), as constraint 5 says. An error in an attached Service's entry
-   for another document's Environment is not reported when the Service's scope is empty
-   ([§1.2.2](#122-services-from-environment-templates)).
+   ([&lt;Environment&gt;](#4-environment) *activation*), as constraint 5 says. These checks are not made for an attached
+   Service's entries when the Service's scope is empty ([§1.2.2](#122-services-from-environment-templates)).
 2. If none does, then for an enabled entry with `required: true`, the submission must be rejected, naming the entry and
    the missing Environment. Any other entry is ignored.
 3. If two or more do, then for an enabled entry, the submission must be rejected, naming the entry and the ambiguous
