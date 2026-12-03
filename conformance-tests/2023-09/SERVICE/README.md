@@ -615,6 +615,7 @@ SERVICE/
     ├── service-external-services-only-attachment.test.yaml
     ├── service-external-supplies-parameters-to-own-environment.test.yaml
     ├── service-external-unused-service-entry-values-unchecked.test.yaml
+    ├── service-external-unused-service-own-environment-entry-job-creation-value-unchecked.test.yaml
     ├── service-external-client-environment.test.yaml
     ├── service-required-in-job-environment.test.yaml
     ├── service-required-satisfied-by-attachment.test.yaml
@@ -651,6 +652,7 @@ SERVICE/
     ├── service-external-disabled-entry-for-pre-extension-wrapper.invalid.test.yaml
     ├── service-external-request-undeclared-parameter.invalid.test.yaml
     ├── service-external-unused-service-entry-values-checked-when-listed.invalid.test.yaml
+    ├── service-external-unused-service-own-environment-entry-literal-value-rejected.invalid.test.yaml
     ├── service-max-restarts-exhausted.invalid.test.yaml
     ├── service-max-restarts-from-param-negative.invalid.test.yaml
     ├── service-port-from-param-out-of-range.invalid.test.yaml
@@ -751,11 +753,16 @@ SERVICE/
   is checked when the Job is created, so a key the Environment does not declare rejects the Job
   (`service-external-request-undeclared-parameter`), and so does an enabled one without `required: false` when its
   `enableIf` is known only then (`service-external-enabled-request-without-required-false`). An attached Service with an
-  empty scope is absent for job creation's checks of values, so an undeclared key or a wrong-typed value in its entry
-  for an earlier attachment's Environment is not reported (`service-external-unused-service-entry-values-unchecked`)
-  until a Step lists the Service (`service-external-unused-service-entry-values-checked-when-listed`). An attached
-  Service may also decline an earlier attachment's `BY_DEFAULT` Environment, here one with a parameter it does not
-  supply (`service-external-declines-earlier-attachment-environment`) and an RFC 0008 wrapper that cannot wrap it
+  empty scope is absent for the checks made only when the Job is created, so an undeclared key or a wrong-typed value in
+  its entry for an earlier attachment's Environment is not reported
+  (`service-external-unused-service-entry-values-unchecked`) until a Step lists the Service
+  (`service-external-unused-service-entry-values-checked-when-listed`), and neither is a value for its own document's
+  Environment that is known only at job creation
+  (`service-external-unused-service-own-environment-entry-job-creation-value-unchecked`). A literal wrong-typed value
+  there is found by template validation of its document and rejects the Job whatever its scope
+  (`service-external-unused-service-own-environment-entry-literal-value-rejected`). An attached Service may also decline
+  an earlier attachment's `BY_DEFAULT` Environment, here one with a parameter it does not supply
+  (`service-external-declines-earlier-attachment-environment`) and an RFC 0008 wrapper that cannot wrap it
   (`service-external-declines-earlier-attachment-wrapper`), but not an `ALWAYS` one
   (`service-external-declines-earlier-attachment-always-environment`). An Environment from a document that does not list
   `ENV_PARAMS` behaves as `ALWAYS`, and a disabled entry for it has no effect and is not an error, as for a Step: the

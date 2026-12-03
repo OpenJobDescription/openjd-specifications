@@ -689,12 +689,13 @@ Template's Service's `environment:` entries resolve, and that one requesting an 
 [§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates) says how the scheduler applies
 such Services to every Job submitted through it, matches each `externalServices` entry to exactly one attached Service,
 keeps same-named Services of different documents apart, and checks attached wrapping Environments. It says that an
-attached Service that nothing lists is never started, and that an attached Service with an empty scope is absent for job
-creation's checks of values: errors in its `environment:` entries for another document's Environment are not reported,
-and an evaluation or resolution for it does not count as one for a Step. It says that wherever the `SERVICE` rules speak
-of a Job Environment, an attached Environment counts as one. It also says that each Job gets its own instance of an
-external Service and that the limit of 10 Services applies to each document, and it lists the only checks that need the
-combined Job (see [External Services via the Environment Template, not a new template
+attached Service that nothing lists is never started, and that an attached Service with an empty scope is absent for the
+checks made only when the Job is created: none is made for any of its `environment:` entries, and an evaluation of an
+Environment's *enableIf*, or a resolution of its *hostRequirements*, for it does not count as one for a Step, while an
+error that template validation of its document finds is reported whatever its scope. It says that wherever the `SERVICE`
+rules speak of a Job Environment, an attached Environment counts as one. It also says that each Job gets its own
+instance of an external Service and that the limit of 10 Services applies to each document, and it lists the only checks
+that need the combined Job (see [External Services via the Environment Template, not a new template
 type](#external-services-via-the-environment-template-not-a-new-template-type) and [Service names are per
 document](#service-names-are-per-document)).
 
@@ -859,11 +860,12 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
 * [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) defines instance failures and
   start failures and the scheduler's steps after one: canceling or keeping running Tasks, relaunching under the restart
   policy, FAILED, relocation, host loss, `RERUN` and Step dependencies, and the Services that depend on a relaunched
-  one. When a Service begins a new Service Session, every open Session that entered an Environment listing it, or a Step
-  Environment of a Step that lists it, runs no further Tasks and is ended, since those Environments' `variables` and
-  actions hold the old endpoint. The section ends with advice for authors of stateful Services (see [`onRun` exiting is
-  always a failure](#onrun-exiting-is-always-a-failure) and [Start failures consume a
-  restart](#start-failures-consume-a-restart)).
+  one. A Service that lists a Step that a `RERUN` returns is stopped, or has its own `completedTasks` applied if it had
+  stopped, and starts again only after that Step has completed again. When a Service begins a new Service Session, every
+  open Session that entered an Environment listing it, or a Step Environment of a Step that lists it, runs no further
+  Tasks and is ended, since those Environments' `variables` and actions hold the old endpoint. The section ends with
+  advice for authors of stateful Services (see [`onRun` exiting is always a failure](#onrun-exiting-is-always-a-failure)
+  and [Start failures consume a restart](#start-failures-consume-a-restart)).
 * [Services from Environment Templates](../wiki/How-Jobs-Are-Run.md#services-from-environment-templates) describes
   queue-supplied Services and their client Environments, as in the [queue-supplied
   cache](#a-queue-supplied-cache-with-client-configuration) example.
@@ -972,8 +974,8 @@ idle Service (only under `KEEP`, since under `RERUN` suspension would discard ev
 Under `RERUN`, a Step outside the scope that depends on a returned Step has its completed and running Tasks returned to
 the queue too (step 7 of [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart)). Its
 Tasks consumed the scope's results, which `RERUN` says depend on the lost instance, so keeping them would let stale data
-flow on to later Steps. A Service that lists a returned Step consumed them too, so it is stopped and started again once
-that Step has completed again, under its own `completedTasks`.
+flow on to later Steps. A Service that lists a returned Step consumed them too, so it is stopped, or has its
+`completedTasks` applied if it had already stopped, and starts again only after that Step has completed again.
 
 The values name what the author knows, whether the Tasks' results depend on the instance, rather
 than what the scheduler does with them. Naming them by Task outcome would not fit: under either
@@ -1198,7 +1200,7 @@ alongside this RFC. It is built on the [`env-params-full`](https://github.com/mw
 branch of mwiebe/openjd-rs, which implements RFC 0010, at commit `14c647fc`, on
 [OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs) `main` at `da74c336`. It implements the
 extension in `openjd-model`, `openjd-expr`, `openjd-sessions`, and `openjd-cli`, where `openjd run` is a single-host
-scheduler for Services. At this RFC's head, on Linux, its `openjd check` and `openjd run` pass all 392 tests under
+scheduler for Services. At this RFC's head, on Linux, its `openjd check` and `openjd run` pass all 394 tests under
 `conformance-tests/2023-09/SERVICE` and all 481 under `conformance-tests/2023-09/ENV_PARAMS` that run there (3 more run
 only on Windows).
 
@@ -1223,7 +1225,7 @@ These parts of the proposal changed while the prototype was developed alongside 
    (`CreatedJob::service_environment_statuses`). The order in which Job creation reports a Service's errors relative to
    the Steps' is left to implementations; the prototype reports them after the Steps' in each §7.4.1 step of RFC 0010.
    An Environment's *enableIf* evaluated, or its *hostRequirements* resolved, for a Service counts as one for a Step,
-   except for an attached Service with an empty scope, which job creation's checks of values leave out
+   except for an attached Service with an empty scope, which the checks made only at job creation leave out
    ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)).
 4. **A Service enters only Environments of its own and earlier documents.** When a queue's Service could enter every
    Environment of the Job, an Environment that a later document added could list a Service and close a cycle that no
