@@ -1324,7 +1324,7 @@ the elements it keeps are known:
   `int` for a `range_expr`, and `any` for `any` or for a type variable that static type checking
   leaves unbound (such as the `T3` of a `list[T3]` element). For a union it is the union of its
   members' element types (`list[int] | list[string]` gives `int | string`); a member whose type
-  cannot be iterated gives `any`, as for an `iterable` of that type (below). A `nulltype` element
+  cannot be iterated contributes nothing, since a run that takes it fails. A `nulltype` element
   type or member contributes nothing (see [section 1.2.1](#121-expression-types)). `T` is the type
   of `expr` with `var` of that type, with a `nulltype` member removed: a list cannot hold `null`,
   so a run whose `expr` produces `null` fails. The comprehension has type `list[T | nulltype]`.
@@ -1355,9 +1355,16 @@ the elements it keeps are known:
   `expr` is reported, since it fails every run that evaluates it whatever the values (see Names
   that Resolve Nowhere in
   [Static Type Checking via Unresolved Values](#static-type-checking-via-unresolved-values)):
-  `[strr(x) for x in values]` fails static type checking. An `iterable` whose value is known and cannot be iterated is an error. One whose
-  value is not known and whose type cannot be iterated binds `any`: its type may come from
-  typing an operation on values of unknown type, so a run reports it.
+  `[strr(x) for x in values]` fails static type checking. An `iterable` that cannot be iterated
+  is an error, whether its value is known or only its type: `[x for x in Task.Param.Frame]` with
+  an `INT` task parameter `Frame` fails static type checking, as it fails every run. The type of
+  an `iterable` whose value is not known cannot be iterated when it has no member that is a list,
+  a `range_expr`, `nulltype`, or of unknown type (`any`, or a type variable that static type
+  checking leaves unbound): `bool`, `int`, `float`, `string`, `path`, or a union of them, whether
+  it is the type of a symbol or of an operation. Like other type errors, the error is suppressed
+  in a part of the expression a run may skip (see
+  [Static Type Checking via Unresolved Values](#static-type-checking-via-unresolved-values)):
+  `[x for x in Task.Param.Frame] if Param.UseFrame else []` passes static type checking.
 - If the value of `iterable` is not known and it can only be the empty list, or `null` (which
   fails every run), `expr` is not type-checked, and the comprehension has type `list[nulltype]`.
 
