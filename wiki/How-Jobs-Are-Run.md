@@ -276,11 +276,13 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
    run, whether because every Task completed or because the scope failed or was canceled), when the **Service** is
    relocated, or when the **Session** fails to start. A **Service** whose scope completes must have its **Session**
    ended whatever its state, including **UNREADY**, **UNHEALTHY**, and **FAILED**, so that partial state is cleaned up.
-   When a **Service**'s scope completes, the **Service** is not stopped while any **Session** that entered an
-   **Environment** listing it is still open; the scheduler ends those **Sessions** (exiting their **Environments**)
-   first, and it exits the Step **Environments** of a Step that lists the **Service**, in the **Sessions** that ran it,
-   before stopping the **Service**, so an **Environment**'s `onExit` that reaches the **Service** still finds it
-   **READY**.
+   When a **Service**'s scope completes, the **Service** is not stopped while any **Session** is still inside an
+   **Environment** that lists it, or inside a Step **Environment** of a Step that lists it. In each such **Session** the
+   scheduler first exits those **Environments**, together with every **Environment** entered after them, in reverse
+   order, so an **Environment**'s `onExit` that reaches the **Service** still finds it **READY**; the **Session** may
+   stay open for Tasks that need none of them. [Service failure and restart](#service-failure-and-restart) step 8 ends
+   the whole **Session** instead, because after a new **Service Session** the **Session**'s Tasks would otherwise keep
+   running with the old endpoint; after the scope completes, nothing later in the **Session** reads it.
 7. Before a **Service Session** ends: any running **Action** is canceled with its own cancelation method; `onExit` runs
    if it is defined and any **Action** of the **Service** has run; then every **Environment** entered is exited in
    reverse order, as at the end of any **Session**. Then the working directory is deleted and the host's allocated
