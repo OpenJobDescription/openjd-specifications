@@ -354,9 +354,16 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
    Tasks are returned to the queue as well, whether the scheduler cancels them at once or lets them finish and then
    returns them, and none of this counts as a Task failure. Step dependencies are then resolved again from scratch.
    `RERUN` says that the results of the scope's Tasks depend on the lost instance, and a dependent Step's Tasks consumed
-   those results, so their results are not valid either. A **Service** that had been stopped because its scope
-   completed, and whose scope includes a returned Step, is started again, in a new **Service Session**, when that Step
-   next becomes schedulable.
+   those results, so their results are not valid either. A **Service** that lists a returned Step in its `dependencies`
+   consumed that Step's results too, for the same reason. One that has a **Service Session** is stopped and started
+   again as a dependent is in step 8: the stop consumes none of its restarts, and its own `completedTasks` applies to
+   its own scope. One that had been stopped because its scope completed has its `completedTasks` applied in the same
+   way: under `RERUN`, or when its restart policy gives none, its scope's completed Tasks are returned to the queue, and
+   under `KEEP` they keep their results. Either way it is started again, in a new **Service Session**, when a Step of
+   its scope next becomes schedulable, and not before the returned Step has completed again (lifecycle constraint 2). A
+   **Service** that lists a Step that such a **Service**'s `RERUN` returns is handled in the same way in turn. A
+   **Service** that had been stopped because its scope completed, and whose scope includes a returned Step, is started
+   again, in a new **Service Session**, when that Step next becomes schedulable.
 8. **Dependents of a relaunched Service.** When a **Service** begins a new **Service Session** (after a start failure,
    host loss, suspected port conflict, suspension, or relocation), every **Service** that depends on it, directly or
    transitively, by listing it or by entering an **Environment** that lists it, holds endpoint values that are no longer

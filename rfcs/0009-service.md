@@ -972,7 +972,8 @@ idle Service (only under `KEEP`, since under `RERUN` suspension would discard ev
 Under `RERUN`, a Step outside the scope that depends on a returned Step has its completed and running Tasks returned to
 the queue too (step 7 of [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart)). Its
 Tasks consumed the scope's results, which `RERUN` says depend on the lost instance, so keeping them would let stale data
-flow on to later Steps.
+flow on to later Steps. A Service that lists a returned Step consumed them too, so it is stopped and started again once
+that Step has completed again, under its own `completedTasks`.
 
 The values name what the author knows, whether the Tasks' results depend on the instance, rather
 than what the scheduler does with them. Naming them by Task outcome would not fit: under either
