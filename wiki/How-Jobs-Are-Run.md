@@ -281,9 +281,9 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
    **Environment** that lists it, or inside a Step **Environment** of a Step that lists it. In each such **Session** the
    scheduler first exits those **Environments**, together with every **Environment** entered after them, in reverse
    order, so an **Environment**'s `onExit` that reaches the **Service** still finds it **READY**; the **Session** may
-   stay open for Tasks that need none of them. [Service failure and restart](#service-failure-and-restart) step 8 ends
-   the whole **Session** instead, because after a new **Service Session** the **Session**'s Tasks would otherwise keep
-   running with the old endpoint; after the scope completes, nothing later in the **Session** reads it.
+   stay open for Tasks that need none of them. [Service failure and restart](#service-failure-and-restart) steps 7 and 8
+   end the whole **Session** instead, because after a new **Service Session** the **Session**'s Tasks would otherwise
+   keep running with the old endpoint; after the scope completes, nothing later in the **Session** reads it.
 7. Before a **Service Session** ends: any running **Action** is canceled with its own cancelation method; `onExit` runs
    if it is defined and any **Action** of the **Service** has run; then every **Environment** entered is exited in
    reverse order, as at the end of any **Session**. Then the working directory is deleted and the host's allocated
