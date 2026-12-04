@@ -604,7 +604,7 @@ the wiki sections it links, with "Step" read as "Service".
 | **UNREADY / READY / UNHEALTHY / FAILED** | The four Service states the scheduler tracks ([Service lifecycle](../wiki/How-Jobs-Are-Run.md#service-lifecycle)). |
 | **Instance** | One launch of a Service's `onRun` action. A Service has one instance at a time; a restart creates a new instance. |
 | **External Service**, **attached Service** | A Service supplied to a Job by the scheduler from an Environment Template, rather than declared in the Job Template. The two names mean the same Service: *external* from the Job Template's point of view, *attached* because the Environment Template that defines it is attached to the submission. |
-| **Required Service**, **requirement** | An external Service that a Job Template reads the endpoint of, and the `externalServices` entry, the requirement, that names it and the ports it uses. |
+| **Requirement**, **required Service** | An entry of a Job Template's `externalServices`: it names an external Service whose endpoint the Job Template reads, and the ports it uses. The Service it names is a *required Service*. |
 | **Inline Service** | A Service declared in the Job Template's own `services` list, as opposed to an external Service. |
 | **Environment selection** | Which Environments a Session enters, as RFC 0010 decides it from each Environment's `activation`, `enableIf`, and `exclusiveGroup` and from the entity's `environment:` entries (RFC 0010, [Which Sessions enter an Environment](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md#which-sessions-enter-an-environment)). A Service's Sessions are selected exactly as a Step's are, among the Environments that [Services run inside Environments](#services-run-inside-environments) makes available to the Service. |
 | **Request, decline, applies** | As RFC 0010 defines them for a Step ([§3.2](../wiki/2023-09-Template-Schemas.md#32-stepdependency) *environment* and constraint 7), with "Step" read as "Service". |
@@ -697,7 +697,9 @@ such Services to every Job submitted through it, matches each `externalServices`
 keeps same-named Services of different documents apart, and checks attached wrapping Environments. It says that an
 attached Service that nothing lists is never started, and which job-creation checks an attached Service with an empty
 scope is left out of: steps 5 to 8 of [§7.4.1](../wiki/2023-09-Template-Schemas.md#741-job-creation-with-env_params),
-so that a queue Service no Job uses cannot reject a Job. It says that wherever the `SERVICE` rules
+so that a value, `enableIf`, or combined-requirements error that only it would meet does not reject a Job. The errors
+that §7.4.1 steps 2 to 4 and template validation of its document find, and its other job-creation checks, are still
+reported. It says that wherever the `SERVICE` rules
 speak of a Job Environment, an attached Environment counts as one. It also says that each Job gets its own instance of
 an external Service and that the limit of 10 Services applies to each document, and it lists the only checks that need
 the combined Job (see [External Services via the Environment Template, not a new template
@@ -863,9 +865,11 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
   scheduler must satisfy: ports and addresses fixed before any action runs, ordering against `dependencies`, Tasks held
   until their Services are READY, stop order, one Session and one `onRun` at a time, when a Service Session ends and
   what happens before it does, a new Service Session after one ends, lazy start, suspension of a `KEEP` Service, and
-  probes in flight when `onRun` exits. Whenever a Service that has not FAILED is stopped on a host that is still
-  available, each Session still inside an Environment that lists it is first made to exit that Environment, so the
-  Environment's `onExit` still reaches the Service; a FAILED Service's Session ends at once. The Basic Example
+  probes in flight when `onRun` exits. Whenever the Service Session of a Service that has not FAILED ends on a host
+  that is still available, each Session still inside an Environment that lists the Service, or a Step Environment of a
+  Step that lists it, first exits those Environments, so their `onExit` runs before the Service Session is torn down.
+  When the scope completes, such a Session may stay open; for every other end, the whole Session is ended. A FAILED
+  Service's Session ends at once. The Basic Example
   [Execution order](#execution-order) shows the order.
 * [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) defines instance failures and
   start failures and the scheduler's steps after one: canceling or keeping running Tasks, relaunching under the restart
@@ -973,10 +977,11 @@ the name stays the same either way, so nothing that references the port changes.
 The two motivating examples pull in opposite directions: a cache loses nothing of consequence when it restarts, while a
 coordinator that loses its state has invalidated every result produced against it. No single behavior is correct, so the
 policy is per-Service, and because neither answer is safe to assume the field has no default: an author who allows a
-relaunch must say what a relaunch means for completed Tasks. When `maxRestarts` is 0 no relaunch can happen and the
-field is needed only when a Service this one depends on begins a new Service Session, or a `RERUN` returns a Step that
-this one, or a Service it depends on, lists, where an omitted value is read as `RERUN`, since that is the reading that
-never keeps a result the author did not vouch for, or when a scheduler would suspend the Service, which needs `KEEP`.
+relaunch must say what a relaunch means for completed Tasks. When `maxRestarts` is 0 no relaunch after a failure can
+happen and the field is needed only when a Service this one depends on begins a new Service Session, or a `RERUN`
+returns a Step that this one, or a Service it depends on, lists, where an omitted value is read as `RERUN`, since that
+is the reading that never keeps a result the author did not vouch for, or when a scheduler would suspend the Service,
+which needs `KEEP`.
 
 The same distinction decides what happens to Tasks running at the moment of failure (requeued under
 `RERUN`, left to finish or fail on their own under `KEEP`) and whether a scheduler may suspend an
@@ -1290,9 +1295,12 @@ These were hard to implement or are left open:
    target. Running `onHealthCheck` while `onRun` runs needed a second action slot with its own cancelation, and the
    attribution rules of [§9.7.1](../wiki/2023-09-Template-Schemas.md#971-concurrency-of-onhealthcheck-with-onrun).
 2. **Stop order on failure.** When a listed Service fails or begins a new Session, the prototype can end its Session
-   before it stops the READY Services that list it, so a dependent's `onExit` can run after the listed Service's. The
-   specification's order is clear; the prototype's scheduler would need restructuring to follow it in every case. No
-   execution fixture checks this order, so the conformance suite does not show the gap (see its
+   before it stops the READY Services that list it, so a dependent's `onExit` can run after the listed Service's. For
+   the same reason, a Service that is relaunched in a new Service Session has its old Session ended before a Task
+   Session inside an Environment that lists it exits that Environment, which lifecycle constraint 6 orders the other
+   way; a dependent that step 8 stops does wait for that Task Session. The specification's order is clear; the
+   prototype's scheduler would need restructuring to follow it in every case. No execution fixture checks either order,
+   so the conformance suite does not show the gap (see its
    [README](../conformance-tests/2023-09/SERVICE/README.md#semantics-tested-by-the-execution-fixtures)).
 3. **Which Steps a consuming Service's `RERUN` returns.** `openjd run` holds a Service that lists a returned Step until
    the Step has completed again, and applies the Service's own `completedTasks`, as step 7 of [Service failure and
@@ -1305,10 +1313,10 @@ These were hard to implement or are left open:
 4. **Choices the specification leaves to implementations.** How Jobs Are Run constraint 7 says a scheduler should not
    give a released port to a different Service of the same Job on the same host while a Task may hold the old endpoint;
    the prototype never gives a released number to a different Service within a run, though a Service's own fixed `port`
-   is granted again to its later Sessions. Two Services of one Job that request the same fixed `port` and protocol are a
-   start failure of the second each time it starts, since `openjd run` has one host and does not reject the Job at
-   creation (§9.3 item 2 lets a scheduler do either). What a runner without Task retries, such as `openjd run`, does
-   with a Task that fails against an UNREADY `KEEP` Service is left open: there, it fails the run.
+   is granted again to its later Sessions. When two Services of one Job request the same fixed `port` and protocol,
+   `openjd run`, which has one host, rejects the run before it starts any Service, as §9.3 item 2 allows. What a runner
+   without Task retries, such as `openjd run`, does with a Task that fails against an UNREADY `KEEP` Service is left
+   open: there, it fails the run.
 
 ## Implementation Impact
 

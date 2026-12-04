@@ -3665,7 +3665,8 @@ Where:
    requirements* are these together with the *hostRequirements* of every Environment its Sessions enter, each resolved
    with the Service's effective values and combined as a Step's are (see
    [Combined Host Requirements](#333-combined-host-requirements)). A conflict between them rejects the submission as
-   §3.3.3 says, naming the Service in place of the Step. A Service Session is placed only on a host that satisfies the
+   §3.3.3 says, naming the Service in place of the Step. None are formed for an attached Service with an empty scope
+   ([§1.2.2](#122-services-from-environment-templates)). A Service Session is placed only on a host that satisfies the
    combined requirements, and their amount capabilities are allocated to the Service Session for its lifetime. They are
    independent of the *hostRequirements* of any Step whose Tasks use the Service. See:
    [&lt;HostRequirements&gt;](#33-hostrequirements).
