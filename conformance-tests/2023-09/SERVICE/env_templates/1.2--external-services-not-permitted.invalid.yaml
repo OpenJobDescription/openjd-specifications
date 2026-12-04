@@ -1,4 +1,4 @@
-# Section 1.1 item 9 / Section 9.9 item 13: `externalServices` is permitted
+# Section 1.1 item 9 / Section 9.9: `externalServices` is permitted
 # only in a Job Template. A requirement from one attachment on another's
 # Service is not supported.
 specificationVersion: environment-2023-09

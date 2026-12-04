@@ -1,4 +1,4 @@
-# Section 3.2 constraint 10 / Section 9.9 item 9 (RFC 0009): a `service` entry
+# Section 3.2 constraint 10 / Section 9.9 (RFC 0009): a `service` entry
 # must name a Service of the Job Template's `services` or `externalServices`.
 # `service: Cache` names neither.
 specificationVersion: jobtemplate-2023-09

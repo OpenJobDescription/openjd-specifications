@@ -1,4 +1,4 @@
-# Section 9 scope rule 2 / Section 9.9 item 1 (RFC 0009): a Service may
+# Section 9 scope rule 2 / Section 9.9 (RFC 0009): a Service may
 # reference another Service's `port` and `connectAddress` only when it lists
 # `service: <name>` in its `dependencies`. Front references Service.Back.main
 # without depending on Back and is rejected.

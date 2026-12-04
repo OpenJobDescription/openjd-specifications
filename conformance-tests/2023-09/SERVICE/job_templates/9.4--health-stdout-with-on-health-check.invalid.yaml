@@ -1,4 +1,4 @@
-# Section 9.7 item 3 / Section 9.9 item 4: onHealthCheck must not be
+# Section 9.7 item 3 / Section 9.9: onHealthCheck must not be
 # defined unless the health check type is COMMAND.
 specificationVersion: jobtemplate-2023-09
 extensions:

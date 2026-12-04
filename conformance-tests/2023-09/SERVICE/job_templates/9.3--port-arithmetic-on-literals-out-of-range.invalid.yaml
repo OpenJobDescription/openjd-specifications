@@ -1,4 +1,4 @@
-# 9.2 / 7.4: a port given as arithmetic on literals is resolved at template validation and range-checked there, not deferred to job creation.
+# 9.3 item 2 / 7.4: a port given as arithmetic on literals is resolved at template validation and range-checked there, not deferred to job creation.
 specificationVersion: jobtemplate-2023-09
 extensions:
 - SERVICE

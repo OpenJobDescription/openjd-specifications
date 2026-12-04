@@ -1,5 +1,7 @@
-# Section 9 / Section 9.9 item 7 (RFC 0009): a template that lists SERVICE in
-# `extensions` must also list EXPR. SERVICE alone must be rejected.
+# Section 9 / Section 9.9 (RFC 0009): a template that lists SERVICE in
+# `extensions` must also list EXPR. ENV_PARAMS requires EXPR too, so this is
+# also rejected by RFC 0010's rule; the SERVICE rule cannot be tested apart
+# from it.
 specificationVersion: jobtemplate-2023-09
 extensions:
 - SERVICE

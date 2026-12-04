@@ -165,7 +165,8 @@ services: [ <Service>, ... ] # @optional @extension SERVICE
          edge from each of these Services whose Sessions enter the document's *environment* to each Service that
          Environment lists (see [&lt;StepDependency&gt;](#32-stepdependency) constraint 12).
       5. Every entry of a Service's `dependencies` in this list uses the `service` key and names a Service in this list,
-         or is an *environment* entry. An *environment* entry follows the rules for a Step's entry, as the paragraph
+         or is an *environment* entry. It names no Step, since the document is written without knowing the Steps of the
+         Job Templates it is applied to. An *environment* entry follows the rules for a Step's entry, as the paragraph
          before [&lt;StepDependency&gt;](#32-stepdependency) constraint 10 says, with this document in place of the Job
          Template, its *environment* in place of a *jobEnvironments* entry, and the Environment Templates attached
          before it in place of the attached ones ([§3.2.1](#321-resolving-external-environments)). This holds wherever
@@ -275,9 +276,8 @@ When a submission combines a Job Template with one or more Environment Templates
    the hooks, or to declare `ENV_PARAMS` and `EXPR` and make the wrapper `ON_REQUEST` or `BY_DEFAULT`. Whether a
    Service's Sessions then enter it follows from its *activation* ([&lt;Environment&gt;](#4-environment) *activation*)
    and the Service's *environment* entries ([&lt;StepDependency&gt;](#32-stepdependency) *enableIf*, with
-   [§1.2](#12-environment-template) item 6 constraint 5 for an Environment Template's Service), so a Service cannot
-   leave out a wrapper that is `ALWAYS` or an Environment without `ENV_PARAMS` active. A wrapping Environment in a
-   Step's `stepEnvironments` is never entered by a Service Session and is not subject to this check.
+   [§1.2](#12-environment-template) item 6 constraint 5 for an Environment Template's Service). A wrapping Environment
+   in a Step's `stepEnvironments` is never entered by a Service Session and is not subject to this check.
 
 Items 2 and 4, the `ENV_PARAMS` checks that need the attached Environments (made at the steps of
 [§7.4.1](#741-job-creation-with-env_params) and applied to Services as to Steps), the cycles of
@@ -2257,7 +2257,7 @@ and where the bound names are available:
 | `<SimpleAction>.let` | `Param.*`, `RawParam.*`, `Task.Param.*`, `Task.RawParam.*`, `Session.*`, `Job.Name`, `Step.Name`, step-level bindings, earlier bindings in same `let`, in-scope `Service.<name>.<port>.*` (`SERVICE` extension) | *script*, *args* |
 | `<EnvironmentScript>.let` | `Param.*`, `RawParam.*`, `Session.*`, `Env.File.*`, `Job.Name`, earlier bindings in same `let`, with `ENV_PARAMS` `Job.EnvNames` and the enclosing Environment's `Env.Param.*` and `Env.RawParam.*`, and in-scope `Service.<name>.<port>.*` for the Services the Environment lists or, for a Step Environment, that its Step lists (`SERVICE` extension) | *actions*, *embeddedFiles* |
 | `<Service>.let` (`SERVICE` extension) | `Param.*`, `RawParam.*`, `Job.Name`, `Job.EnvNames`, earlier bindings in same `let` | *hostRequirements*, *variables*, *script* (including nested `<ServiceScript>.let`), the numeric `@fmtstring` fields of *ports*, *healthCheck*, and *restartPolicy*, the *parameters* values and *enableIf* of *dependencies* entries |
-| `<ServiceScript>.let` (`SERVICE` extension) | `Param.*`, `RawParam.*`, `Session.*`, `Service.File.*`, in-scope `Service.<name>.<port>.*`, `Job.Name`, service-level bindings, earlier bindings in same `let` | *actions*, *embeddedFiles* |
+| `<ServiceScript>.let` (`SERVICE` extension) | `Param.*`, `RawParam.*`, `Session.*`, `Service.File.*`, in-scope `Service.<name>.<port>.*`, `Job.Name`, `Job.EnvNames`, service-level bindings, earlier bindings in same `let` | *actions*, *embeddedFiles* |
 
 Note: `Task.Param.*` and `Task.RawParam.*` are only available in `<StepScript>` and `<SimpleAction>` contexts because task parameter
 values are not known until task execution time.
@@ -2433,7 +2433,8 @@ Where:
    Service that declines a `BY_DEFAULT` one. Constraints:
       1. Minimum number of elements: If provided, then this list must contain at least one element.
       2. Every entry must use the `service` key and name a Service of the same document's `services` or, in a Job
-         Template, of its `externalServices`.
+         Template, of its `externalServices`. An Environment is entered by the Sessions of many Steps and Services, so a
+         Step entry would order all of them after that Step; each orders itself with its own `dependencies` instead.
       3. No two entries may name the same Service.
       4. Not permitted on a `stepEnvironments` entry, which follows its Step's *dependencies*.
 9. *script* — The action that is taken by this Environment when it is run on a Worker host.
@@ -2653,7 +2654,7 @@ the four `onWrapService*` hooks):**
 |-----------------------------------|----------------|-------------|
 | `WrappedAction.Command`           | `string`       | The `command` from the wrapped action. |
 | `WrappedAction.Args`              | `list[string]` | The `args` from the wrapped action. |
-| `WrappedAction.Environment`       | `list[string]` | Environment variables defined earlier in the session — `openjd_env` exports and environments' declarative `variables:` maps — as `["KEY=value", ...]`. |
+| `WrappedAction.Environment`       | `list[string]` | Environment variables defined earlier in the session — `openjd_env` exports and environments' declarative `variables:` maps, and in the `onWrapService*` hooks the Service's own *variables* too — as `["KEY=value", ...]`. |
 | `WrappedAction.Timeout`           | `int?`         | The timeout in seconds specified on the wrapped action. `null` when the wrapped action specifies no timeout. See the *timeout* defaults table in [&lt;Action&gt;](#5-action). |
 | `WrappedAction.Cancelation.Mode`  | `string?`      | The cancelation method of the wrapped action (`TERMINATE` or `NOTIFY_THEN_TERMINATE`). `null` when the wrapped action defines no [&lt;CancelationMethod&gt;](#53-cancelationmethod). |
 | `WrappedAction.Cancelation.NotifyPeriodInSeconds` | `int?` | The effective `notifyPeriodInSeconds` of the wrapped action when its cancelation mode is `NOTIFY_THEN_TERMINATE`, with the [&lt;CancelationMethodNotifyThenTerminate&gt;](#532-cancelationmethodnotifythenterminate) defaults applied when the wrapped action omits the field. `null` when the mode is `TERMINATE` or the wrapped action defines no `<Cancelation>`. |
@@ -2701,12 +2702,15 @@ Every `Wrapped*` group is in scope throughout the hook's `<Action>` — its *com
 *cancelation* fields, which resolve at run time — so an `onWrapService*` hook forwards the wrapped action's timeout
 with `timeout: "{{WrappedAction.Timeout}}"` exactly as RFC 0008's hooks do.
 
-`WrappedAction.Environment` carries only session-defined variables: variables exported with `openjd_env` —
-including by earlier actions that themselves ran via a wrap hook — and entries of entered environments'
-declarative `variables:` maps. Host-inherited variables (`HOME`,
-`PATH`, `OPENJD_*`, etc.) and host filesystem paths referenced in `WrappedAction.Command` or
-`WrappedAction.Args` (for example, `{{Env.File.X}}` resolves to a host path) are not surfaced; the wrapping
-environment is responsible for forwarding or path-mapping them into the wrapped execution context.
+`WrappedAction.Environment` carries only session-defined variables: variables exported with `openjd_env` — including by
+earlier actions that themselves ran via a wrap hook — and entries of entered environments' declarative `variables:`
+maps. In the four `onWrapService*` hooks (`SERVICE` extension) it is the session-defined environment that the wrapped
+Service action would run with, in the order of [&lt;ServiceActions&gt;](#97-serviceactions): the entered Environments'
+*variables* and `openjd_env` exports, then the Service's own *variables*, then the variables its *onEnter* set with
+`openjd_env`. Host-inherited variables (`HOME`, `PATH`, `OPENJD_*`, etc.) and host filesystem paths referenced in
+`WrappedAction.Command` or `WrappedAction.Args` (for example, `{{Env.File.X}}` resolves to a host path) are not
+surfaced; the wrapping environment is responsible for forwarding or path-mapping them into the wrapped execution
+context.
 
 The `WrappedAction.*` namespace is the single, standardized surface for every field of the wrapped
 `<Action>`. When a future specification adds a field to `<Action>`, it must surface under the same
@@ -2845,6 +2849,10 @@ positive integer value in base-10, with optional white space around it
    | `<ServiceActions>` | `onRun` <sup>3</sup> | *no timeout* |
    | `<ServiceActions>` | `onHealthCheck` <sup>3</sup> | 30 seconds |
    | `<ServiceActions>` | `onExit` <sup>3</sup> | 300 seconds (five minutes) <sup>1</sup> |
+   | `<EnvironmentActions>` | `onWrapServiceEnter` <sup>2, 3</sup> | *no timeout* |
+   | `<EnvironmentActions>` | `onWrapServiceRun` <sup>2, 3</sup> | *no timeout* |
+   | `<EnvironmentActions>` | `onWrapServiceHealthCheck` <sup>2, 3</sup> | 30 seconds |
+   | `<EnvironmentActions>` | `onWrapServiceExit` <sup>2, 3</sup> | 300 seconds (five minutes) <sup>1</sup> |
 
    <sup>1</sup> Environment exit actions are treated specially. Job schedulers may provide the
    ability to cancel jobs, steps, and tasks. A reasonable default expectation should be that
@@ -2860,7 +2868,8 @@ positive integer value in base-10, with optional white space around it
 
    <sup>3</sup> Available with the `SERVICE` extension. A `timeout` on a Service's `onRun` action is
    measured from launch; its expiry is an instance failure of the Service (see
-   [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)).
+   [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)). Each `onWrapService*` hook has the
+   default of the Service action it wraps.
 
 4. *cancelation* — If defined, provides details regarding how this action should be canceled. If not provided, then it is
    treated as though provided with `<CancelationMethodTerminate>`.
@@ -3594,8 +3603,9 @@ that lists `SERVICE` in `extensions:` must also list `EXPR` and `ENV_PARAMS`
 ([RFC 0010](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md));
 schedulers must reject templates that list `SERVICE` without both.
 
-A Service is a long-lived process that a scheduler starts before scheduling the Tasks in its scope, keeps running for
-the lifetime of its scope (see [Service scope](#91-service-scope)), and stops once the scope no longer needs it. A
+A Service is a long-lived process that a scheduler starts before scheduling the Tasks in its scope, keeps READY for the
+lifetime of its scope apart from suspension (see [Service scope](#91-service-scope) and [How Jobs Are
+Run](How-Jobs-Are-Run#service-lifecycle)), and stops once the scope no longer needs it. A
 Service publishes one or more named ports that the runtime allocates on the Service's host, and every entity that lists
 the Service in its `dependencies` can discover the resulting endpoint via the `Service.*` format-string scope. Unlike an
 Environment, a Service may be placed on a different Worker Host than the Tasks that use it, in a Session of its own (see
@@ -3673,8 +3683,9 @@ Where:
    does not accept connections as soon as the Service can serve, such as a metrics port opened late, should provide a
    *healthCheck* that names its ports or uses another type, since the default probes every TCP port. See:
    [&lt;ServiceHealthCheck&gt;](#94-servicehealthcheck).
-8. *restartPolicy* — What the scheduler does when the Service's `onRun` action exits before the scope ends. If not
-   provided, defaults to `{ maxRestarts: 0 }`: the Service is never relaunched, and its exit fails the scope. See:
+8. *restartPolicy* — What the scheduler does when the Service fails while its scope has work. If not provided,
+   defaults to `{ maxRestarts: 0 }`: the Service is not relaunched after a failure, and its failure fails the scope.
+   See:
    [&lt;ServiceRestartPolicy&gt;](#95-servicerestartpolicy).
 9. *variables* — A set of environment variable name/value pairs, with the values being [Format
    Strings](#73-format-strings) that are resolved when the Service is started, that are set in the process environment
@@ -3706,7 +3717,7 @@ Environments share the Step's list, and the Service `<name>` itself sees all thr
 declared by an entry of `externalServices`, are in scope in:
 
 1. The Service `<name>` itself (all three values), when it is declared in `services`.
-2. Any Service in the same `services` list that lists `service: <name>` in its `dependencies` (`port` and
+2. Any Service of the document's `services` that lists `service: <name>` in its `dependencies` (`port` and
    `connectAddress` only): its actions, *variables*, embedded files, and `<ServiceScript>.let`.
 3. In a Job Template, any Step that lists `service: <name>` in its `dependencies`: its `script` (actions, embedded
    files, `let`) and each of its `stepEnvironments` entries (*variables*, actions, embedded files, `let`).
@@ -3832,7 +3843,7 @@ first success makes the instance READY. After the instance is READY the probe de
 *healthIntervalSeconds*, and *failureThreshold* consecutive failures make the instance UNHEALTHY, which is an instance
 failure (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)). A single successful probe resets the
 count. While the count is below the threshold the instance stays READY and nothing changes. For `TCP_CONNECT` and
-`COMMAND`, an interval is measured from the end of the previous probe. For a `STDOUT` heartbeat, the runtime arms a
+`COMMAND`, an interval is measured from the end of the previous probe. For a `STDOUT` heartbeat, the scheduler arms a
 deadline *healthIntervalSeconds* after the later of READY and the most recent `openjd_service_ready` line; a line
 before the deadline is a successful probe and re-arms it, and a deadline that passes without a line is a failed probe
 and arms the next.
@@ -3873,7 +3884,9 @@ Where:
    without *healthIntervalSeconds* must be rejected at template validation, since there is no probe for it to count.
 
 The health check applies to every instance of the Service: after a restart, the new `onRun` must pass a probe before
-Tasks in the scope are scheduled again, and is monitored in the same way once it has.
+Tasks in the scope are scheduled again, and is monitored in the same way once it has. Probing stops when the Service's
+scope completes, and no probe result after then is a failure (see [How Jobs Are
+Run](How-Jobs-Are-Run#service-failure-and-restart)).
 
 ### 9.5. `<ServiceRestartPolicy>`
 
@@ -3888,8 +3901,10 @@ Where:
 
 1. *maxRestarts* — The maximum number of times the scheduler will relaunch the Service after an instance failure or a
    start failure (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)). The initial launch is not a
-   restart, so the default of 0 means the Service is launched exactly once and never relaunched, and a Service with
-   `maxRestarts: 2` is launched at most three times. Must be 0 or greater.
+   restart, so the default of 0 means the Service is not relaunched after a failure, and a Service with `maxRestarts: 2`
+   is relaunched after at most two. A new launch for another reason is not a restart and is not counted: after a
+   suspension, when a Service it depends on begins a new Service Session, or when a `RERUN` returns a Step of its scope
+   or one it lists (item 2). Must be 0 or greater.
 2. *completedTasks* — Whether the results of the Tasks in the Service's scope depend on the state of the Service
    instance they ran against. It decides what happens, when a new instance is launched, to Tasks that completed
    successfully against a previous instance and to Tasks that were running at the time. Tasks not yet started are
@@ -3975,8 +3990,10 @@ Where:
    if the health check type is `COMMAND`. It should be read-only with respect to the Service Session's working
    directory, which it shares with *onRun*.
 4. *onExit* — A cleanup action run after the Service's other actions have stopped for the last time in a Service
-   Session, whether the Service stopped normally, failed, or was canceled, and whether or not *onRun* was ever launched.
-   It runs to completion. A non-zero exit status is reported but does not change the outcome of the scope.
+   Session, whether the Service stopped normally, failed, or was canceled, and whether or not *onRun* was ever launched,
+   provided some action of the Service has run in the Session (see [How Jobs Are
+   Run](How-Jobs-Are-Run#service-lifecycle) constraint 7). It runs to completion. A non-zero exit status is reported but
+   does not change the outcome of the scope.
 
 All four actions run in the Service Session with the format string scopes listed for [&lt;Service&gt;](#9-service-extension-service),
 and embedded files are materialized before each of them runs, subject to the rules in
@@ -3989,7 +4006,7 @@ Implementations of this specification must watch the stdout of *onEnter*, *onRun
 `openjd_status`, `openjd_progress`, and `openjd_fail` messages, and the stdout of *onRun* for the line
 `openjd_service_ready` when the Service's health check *type* is `STDOUT` (for *onHealthCheck*, see
 [Concurrency of onHealthCheck with onRun](#971-concurrency-of-onhealthcheck-with-onrun) rule 2). An `openjd_fail`
-message on *onRun*'s stdout is itself an instance failure: the runtime must cancel *onRun* at once with its
+message on *onRun*'s stdout is itself an instance failure: the scheduler must cancel *onRun* at once with its
 cancelation method, and the message is the failure's reason. An `openjd_fail` message on *onEnter*'s or *onExit*'s
 stdout marks that action failed when it exits, whatever its exit status — a start failure or an *onExit* failure
 respectively — and the message is that failure's reason. See
