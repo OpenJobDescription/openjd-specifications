@@ -1,0 +1,195 @@
+# How Jobs Are Run Service failure and restart step 8 (RFC 0009): a dependent
+# whose restart policy gives no `completedTasks` (permitted when its
+# maxRestarts is 0) is handled as a `RERUN` Service when a Service it depends
+# on begins a new Service Session, so its scope's completed Tasks are returned
+# to the queue and run again (Template Schemas §9.5 item 2).
+#
+# The variant of service-dependent-restarts-when-upstream-gets-new-session in
+# which Front gives no restartPolicy. Back's first instance exits after
+# answering Task 1, and its second exits before it is READY, after which a
+# scheduler should begin a new Service Session (step 3); its third serves the
+# rest (maxRestarts 2, KEEP). Every time Front is started again, Task 1 is
+# returned and runs again, so the fixture asserts that Task 1 has run as many
+# times as Front's onEnter has (twice under the reference runner). A scheduler
+# that relaunches every instance of Back in the same Service Session never
+# restarts Front, and then the fixture passes without exercising the rule.
+# Counts are kept in marker files in the host's temp directory keyed by
+# Job.Name and deleted by the last Task.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  name: DependentWithoutCompletedTasksRerunsItsScope
+  services:
+  - name: Back
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+      readinessTimeoutSeconds: 60
+    restartPolicy:
+      maxRestarts: 2
+      completedTasks: KEEP
+    script:
+      actions:
+        onEnter:
+          command: python
+          args: ["{{ Service.File.Count }}", "{{ Job.Name }}", "back.enters", "BACK_ENTER"]
+        onRun:
+          command: python
+          args: ["{{ Service.File.Serve }}", "{{ Service.Back.main.bindAddress }}", "{{ Service.Back.main.port }}", "{{ Job.Name }}"]
+          cancelation:
+            mode: TERMINATE
+      embeddedFiles:
+      - name: Count
+        type: TEXT
+        data: |
+          import os, sys, tempfile
+          job, kind, label = sys.argv[1], sys.argv[2], sys.argv[3]
+          with open(os.path.join(tempfile.gettempdir(), "openjd-" + job + "." + kind), "a") as f:
+              f.write("x\n")
+          print(label, flush=True)
+      - name: Serve
+        type: TEXT
+        data: |
+          import os, socket, sys, tempfile, time
+          host, port, job = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+          # The instance number is the count of onRun launches so far, kept
+          # outside the working directory because the relaunch may or may not
+          # reuse the Service Session.
+          runs = os.path.join(tempfile.gettempdir(), "openjd-" + job + ".back.runs")
+          with open(runs, "a") as f:
+              f.write("x\n")
+          with open(runs) as f:
+              instance = len(f.read().split())
+          if instance == 2:
+              # Exit before READY: a scheduler should begin a new Service
+              # Session for the next instance.
+              print("BACK_INSTANCE_2_EXITING_BEFORE_READY", flush=True)
+              sys.exit(3)
+          s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+          s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+          s.bind((host, port))
+          s.listen(16)
+          print("openjd_service_ready: back instance", instance, flush=True)
+          while True:
+              c, _ = s.accept()
+              msg = c.recv(64).decode()
+              c.sendall(("back" + str(instance)).encode())
+              c.close()
+              if instance == 1 and msg == "task 1":
+                  # Exit shortly after Task 1 has its answer: an instance
+                  # failure, which the scheduler relaunches, in this Service
+                  # Session or a new one.
+                  time.sleep(0.3)
+                  print("BACK_INSTANCE_1_EXITING", flush=True)
+                  sys.exit(1)
+  - name: Front
+    dependencies:
+    - service: Back
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+      readinessTimeoutSeconds: 60
+    script:
+      actions:
+        onEnter:
+          command: python
+          args: ["{{ Service.File.Count }}", "{{ Job.Name }}", "front.enters", "FRONT_ENTER"]
+        onRun:
+          command: python
+          args: ["{{ Service.File.Serve }}", "{{ Service.Front.main.bindAddress }}", "{{ Service.Front.main.port }}", "{{ Service.Back.main.connectAddress }}", "{{ Service.Back.main.port }}"]
+          cancelation:
+            mode: TERMINATE
+      embeddedFiles:
+      - name: Count
+        type: TEXT
+        data: |
+          import os, sys, tempfile
+          job, kind, label = sys.argv[1], sys.argv[2], sys.argv[3]
+          with open(os.path.join(tempfile.gettempdir(), "openjd-" + job + "." + kind), "a") as f:
+              f.write("x\n")
+          print(label, flush=True)
+      - name: Serve
+        type: TEXT
+        data: |
+          import socket, sys
+          host, port, back_host, back_port = sys.argv[1], int(sys.argv[2]), sys.argv[3], int(sys.argv[4])
+          s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+          s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+          s.bind((host, port))
+          s.listen(16)
+          print("openjd_service_ready: front up", flush=True)
+          while True:
+              c, _ = s.accept()
+              msg = c.recv(64).decode()
+              # Reach Back at the endpoint THIS instance of Front was given.
+              # After Back begins a new Service Session only a restarted Front
+              # holds a valid one.
+              try:
+                  b = socket.create_connection((back_host, back_port), timeout=5)
+                  b.sendall(msg.encode())
+                  reply = b.recv(64).decode()
+                  b.close()
+              except OSError:
+                  reply = "unreachable"
+              c.sendall(("front:" + reply).encode())
+              c.close()
+  steps:
+  - name: Work
+    dependencies:
+    - service: Front
+    parameterSpace:
+      taskParameterDefinitions:
+      - name: N
+        type: INT
+        range: "1-2"
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["{{ Task.File.Run }}", "{{ Service.Front.main.connectAddress }}", "{{ Service.Front.main.port }}", "{{ Task.Param.N }}", "{{ Job.Name }}"]
+          cancelation:
+            mode: TERMINATE
+      embeddedFiles:
+      - name: Run
+        type: TEXT
+        data: |
+          import os, socket, sys, tempfile, time
+          host, port, n, job = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
+          base = os.path.join(tempfile.gettempdir(), "openjd-" + job + ".")
+          if n == "1":
+              with open(base + "task1.runs", "a") as f:
+                  f.write("x\n")
+          c = socket.create_connection((host, port), timeout=10)
+          c.sendall(("task " + n).encode())
+          reply = c.recv(64).decode()
+          c.close()
+          print("TASK", n, "GOT", reply, flush=True)
+          if n == "1":
+              # Stay running while Back's first instance exits, so that the
+              # scheduler sees Back UNREADY before Task 2 could be scheduled.
+              time.sleep(1.5)
+          else:
+              counts = {}
+              for kind in ("back.enters", "front.enters", "back.runs", "task1.runs"):
+                  with open(base + kind) as f:
+                      counts[kind] = len(f.read().split())
+                  os.remove(base + kind)
+              print("BACK_RUNS", counts["back.runs"], flush=True)
+              print("TASK1_RUNS", counts["task1.runs"], "FRONT_ENTERS", counts["front.enters"], flush=True)
+              print("TASK1_RUNS_EQUAL_FRONT_ENTERS", counts["task1.runs"] == counts["front.enters"], flush=True)
+          print("TASK", n, "DONE", flush=True)
+
+expected:
+  output:
+  - TASK 1 GOT front:back1
+  - BACK_INSTANCE_1_EXITING
+  - BACK_INSTANCE_2_EXITING_BEFORE_READY
+  - TASK 2 GOT front:back3
+  - BACK_RUNS 3
+  - TASK1_RUNS_EQUAL_FRONT_ENTERS True
+  - TASK 2 DONE
+  forbidden:
+  - TASK 2 GOT front:unreachable
+  - TASK1_RUNS_EQUAL_FRONT_ENTERS False

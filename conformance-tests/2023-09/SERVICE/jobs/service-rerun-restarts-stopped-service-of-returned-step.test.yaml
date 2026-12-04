@@ -1,0 +1,141 @@
+# How Jobs Are Run Service failure and restart step 7 (RFC 0009): a Service
+# that had been stopped because its scope completed, and whose scope includes
+# a Step that a `RERUN` returns, is started again, in a new Service Session,
+# when that Step next becomes schedulable.
+#
+# S1 (KEEP) has scope {A}; S2 (RERUN, maxRestarts 1) has scope {A, C}, and C
+# depends on A. S1 is stopped once A completes. S2's first instance exits while
+# C's first Task runs, so S2 is relaunched and its RERUN returns A and C to the
+# queue; A's Task runs again, so S1 is started again in a new Service Session
+# and stopped again once A completes, before C runs again. C's second run
+# checks that S1's onEnter and onExit have each run twice and A's Task twice.
+# Counts are kept in marker files in the host's temp directory keyed by
+# Job.Name and deleted by C's second run.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  name: RerunRestartsStoppedServiceOfReturnedStep
+  services:
+  - name: S1
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+      readinessTimeoutSeconds: 60
+    restartPolicy:
+      completedTasks: KEEP
+    script:
+      actions:
+        onEnter:
+          command: python
+          args: ["{{ Service.File.Count }}", "{{ Job.Name }}", "s1.enters", "S1_ENTER"]
+        onRun:
+          command: python
+          args: ["-c", "import time; print('openjd_service_ready: s1 up', flush=True); time.sleep(600)"]
+          cancelation:
+            mode: TERMINATE
+        onExit:
+          command: python
+          args: ["{{ Service.File.Count }}", "{{ Job.Name }}", "s1.exits", "S1_EXIT"]
+      embeddedFiles:
+      - name: Count
+        type: TEXT
+        data: |
+          import os, sys, tempfile
+          job, kind, label = sys.argv[1], sys.argv[2], sys.argv[3]
+          with open(os.path.join(tempfile.gettempdir(), "openjd-" + job + "." + kind), "a") as f:
+              f.write("x\n")
+          print(label, flush=True)
+  - name: S2
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+      readinessTimeoutSeconds: 60
+    restartPolicy:
+      maxRestarts: 1
+      completedTasks: RERUN
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["{{ Service.File.Serve }}", "{{ Service.S2.main.bindAddress }}", "{{ Service.S2.main.port }}", "{{ Job.Name }}"]
+          cancelation:
+            mode: TERMINATE
+      embeddedFiles:
+      - name: Serve
+        type: TEXT
+        data: |
+          import os, socket, sys, tempfile, time
+          host, port, job = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+          runs = os.path.join(tempfile.gettempdir(), "openjd-" + job + ".s2.runs")
+          with open(runs, "a") as f:
+              f.write("x\n")
+          with open(runs) as f:
+              instance = len(f.read().split())
+          s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+          s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+          s.bind((host, port))
+          s.listen(16)
+          print("openjd_service_ready: s2 instance", instance, flush=True)
+          while True:
+              c, _ = s.accept()
+              msg = c.recv(64).decode()
+              c.sendall(("s2-" + str(instance)).encode())
+              c.close()
+              if instance == 1 and msg == "c":
+                  time.sleep(0.3)
+                  print("S2_INSTANCE_1_EXITING", flush=True)
+                  sys.exit(1)
+  steps:
+  - name: A
+    dependencies:
+    - service: S1
+    - service: S2
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "import os, sys, tempfile; open(os.path.join(tempfile.gettempdir(), 'openjd-' + sys.argv[1] + '.a.runs'), 'a').write('x\\n'); print('TASK_A_RAN', {{ Service.S1.main.port }} > 0)", "{{ Job.Name }}"]
+  - name: C
+    dependencies:
+    - dependsOn: A
+    - service: S2
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["{{ Task.File.Run }}", "{{ Service.S2.main.connectAddress }}", "{{ Service.S2.main.port }}", "{{ Job.Name }}"]
+          cancelation:
+            mode: TERMINATE
+      embeddedFiles:
+      - name: Run
+        type: TEXT
+        data: |
+          import os, socket, sys, tempfile, time
+          host, port, job = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+          base = os.path.join(tempfile.gettempdir(), "openjd-" + job + ".")
+          c = socket.create_connection((host, port), timeout=10)
+          c.sendall(b"c")
+          reply = c.recv(64).decode()
+          c.close()
+          print("TASK_C_GOT", reply, flush=True)
+          if reply == "s2-1":
+              # Stay running while S2's first instance exits; RERUN cancels
+              # this Task and returns it to the queue.
+              time.sleep(5)
+              print("TASK_C_FIRST_RUN_FINISHED", flush=True)
+          else:
+              counts = {}
+              for kind in ("s1.enters", "s1.exits", "a.runs", "s2.runs"):
+                  with open(base + kind) as f:
+                      counts[kind] = len(f.read().split())
+                  os.remove(base + kind)
+              print("S1_ENTERS", counts["s1.enters"], "S1_EXITS", counts["s1.exits"], "A_RUNS", counts["a.runs"], flush=True)
+
+expected:
+  output:
+  - TASK_C_GOT s2-1
+  - S2_INSTANCE_1_EXITING
+  - TASK_C_GOT s2-2
+  - S1_ENTERS 2 S1_EXITS 2 A_RUNS 2

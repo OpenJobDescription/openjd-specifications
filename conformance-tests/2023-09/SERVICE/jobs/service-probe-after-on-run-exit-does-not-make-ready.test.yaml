@@ -1,0 +1,44 @@
+# How Jobs Are Run Service lifecycle constraint 10 (RFC 0009): a health-check
+# probe in flight when onRun exits is canceled and its result discarded, and
+# no probe result observed after onRun has exited makes the instance READY.
+# onRun exits 0 half a second after launch, before it is READY. The first
+# COMMAND probe starts as soon as onRun is launched and would exit 0 after two
+# seconds. With maxRestarts 0 the exit fails the Service, so the Task never
+# runs and the run fails; onHealthCheck never gets to report success.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  name: ProbeAfterOnRunExitDoesNotMakeReady
+  services:
+  - name: Store
+    ports:
+    - name: main
+    healthCheck:
+      type: COMMAND
+      readinessIntervalSeconds: 1
+      readinessTimeoutSeconds: 60
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "import time; time.sleep(0.5); print('STORE_RUN_EXITING', flush=True)"]
+        onHealthCheck:
+          command: python
+          args: ["-c", "import time; time.sleep(2); print('PROBE_SUCCEEDED', flush=True)"]
+  steps:
+  - name: Use
+    dependencies:
+    - service: Store
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('TASK_MUST_NOT_RUN', {{ Service.Store.main.port }})"]
+
+expected:
+  taskFailure: {}
+  output:
+  - STORE_RUN_EXITING
+  forbidden:
+  - TASK_MUST_NOT_RUN
+  - PROBE_SUCCEEDED

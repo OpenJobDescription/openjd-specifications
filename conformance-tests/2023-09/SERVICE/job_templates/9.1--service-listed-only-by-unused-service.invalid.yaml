@@ -1,0 +1,35 @@
+# Section 9.1 rule 4 (RFC 0009): a Service listed only by Services that are
+# themselves unused is unused. Back is listed only by Front, and nothing lists
+# Front, so both have an empty scope and the template is rejected, naming each.
+specificationVersion: jobtemplate-2023-09
+extensions:
+- SERVICE
+- ENV_PARAMS
+- EXPR
+name: TestJob
+services:
+- name: Back
+  ports:
+  - name: main
+  script:
+    actions:
+      onRun:
+        command: python
+        args: ["-c", "print()"]
+- name: Front
+  dependencies:
+  - service: Back
+  ports:
+  - name: main
+  script:
+    actions:
+      onRun:
+        command: python
+        args: ["-c", "print()", "{{ Service.Back.main.port }}"]
+steps:
+- name: Work
+  script:
+    actions:
+      onRun:
+        command: python
+        args: ["-c", "print()"]

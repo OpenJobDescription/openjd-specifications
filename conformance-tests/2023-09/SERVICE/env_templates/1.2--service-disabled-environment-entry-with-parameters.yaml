@@ -1,7 +1,9 @@
 # Section 1.2 item 6 constraint 5 (RFC 0009): an Environment Template's
 # Service's `environment:` entries follow the rules for a Step's (Section 3.2
 # *enableIf*), so a disabled entry may carry *parameters*, which are not
-# checked. The entry declines CacheClient, which lists the Service.
+# checked: here a key, Undeclared, that CacheClient does not declare, which an
+# enabled entry would be rejected for. The entry declines CacheClient, which
+# lists the Service.
 specificationVersion: environment-2023-09
 extensions:
 - SERVICE
@@ -14,6 +16,7 @@ services:
     enableIf: false
     parameters:
       Packages: valkey
+      Undeclared: x
   ports:
   - name: main
   script:

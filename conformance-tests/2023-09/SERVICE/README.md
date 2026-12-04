@@ -109,7 +109,9 @@ values. The rule has no exceptions.
 - **Scope from dependencies** (§9.1): a Service listed by one Step, by two Steps, transitively through a Service that
   lists it, or by a Job Environment (every Step whose Sessions enter it) is valid, as is a Step that lists a Service it
   never references; a Service that no Step, Service, or Job Environment lists is unused and rejected, whether or not it
-  has dependencies of its own; list order carries no meaning, so a Service may depend on one listed after it.
+  has dependencies of its own, and so is one listed only by unused Services
+  (`9.1--service-listed-only-by-unused-service`); list order carries no meaning, so a Service may depend on one listed
+  after it.
 - **Reference without dependency** (§9 visibility items 2–5, §9.9): a Step script, a Step Environment, a Service, a
   Job Environment, or an Environment Template's Environment that references `Service.X.*` without listing `service: X`
   is rejected, whether `X` is an inline or a required Service; the reference is not an implicit dependency.
@@ -138,11 +140,12 @@ values. The rule has no exceptions.
   rejected; an entry may supply values to the document's own Environment
   (`1.2--service-supplies-parameters-to-own-environment`), which are checked at template validation
   (`1.2--service-own-environment-entry-undeclared-parameter`), and such an entry may not give `required: false`, as for
-  a Job Environment (`1.2--service-own-environment-entry-required-false`); a disabled one may carry `parameters` or an
-  `enableIf` expression, as a Step's may (`1.2--service-disabled-environment-entry-with-parameters`,
-  `1.2--service-environment-entry-expression-enable-if`); one naming another Environment is valid on its own, since it
-  may name an earlier attachment's, but when enabled, since it does not name the document's own Environment, it must
-  give `required: false` (`1.2--service-requests-other-environment-optional`,
+  a Job Environment (`1.2--service-own-environment-entry-required-false`); a disabled one may carry `parameters`, which
+  are not checked, even a key the Environment does not declare, or an `enableIf` expression, as a Step's may
+  (`1.2--service-disabled-environment-entry-with-parameters`, `1.2--service-environment-entry-expression-enable-if`);
+  one naming another Environment is valid on its own, since it may name an earlier attachment's, but when enabled, since
+  it does not name the document's own Environment, it must give `required: false`
+  (`1.2--service-requests-other-environment-optional`,
   `1.2--service-requests-other-environment-without-required-false`); not empty. A Service's `environment:` entry may
   read `RawParam.*`, `Param.*`, `Job.Name`, `Job.EnvNames`, and the Service's `let`, not `Step.Name`; §3.2 constraint 7
   holds a Service as it holds a Step.
@@ -403,6 +406,7 @@ SERVICE/
 │   ├── 9.1--step-environment-references-service-without-dependency.invalid.yaml
 │   ├── 9.1--step-script-references-service-without-dependency.invalid.yaml
 │   ├── 9.1--unused-service-via-unrequested-environment.invalid.yaml
+│   ├── 9.1--service-listed-only-by-unused-service.invalid.yaml
 │   ├── 9.1--unused-service-with-own-dependencies.invalid.yaml
 │   ├── 9.1--unused-service.invalid.yaml
 │   │  # §9.2–§9.7 <ServiceName>, <ServicePort>, health, restart, script, actions
@@ -562,6 +566,7 @@ SERVICE/
     ├── service-command-health-check.test.yaml
     ├── service-dependency-chain.test.yaml
     ├── service-file-embedded.test.yaml
+    ├── service-host-port-functions.test.yaml
     ├── service-join-host-port-url.test.yaml
     ├── service-let-bindings-resolve.test.yaml
     ├── service-repr-sh-int.test.yaml
@@ -573,6 +578,7 @@ SERVICE/
     │  # Scope from dependencies
     ├── service-dependencies-starts-after-step.test.yaml
     ├── service-dependency-without-reference.test.yaml
+    ├── service-client-environment-exits-before-service-stops.test.yaml
     ├── service-client-environment-not-entered-by-its-service.test.yaml
     ├── service-scope-one-step-each.test.yaml
     ├── service-scope-stopped-before-dependent-step.test.yaml
@@ -580,6 +586,7 @@ SERVICE/
     ├── service-scope-two-of-three-steps-state-persists.test.yaml
     ├── service-scope-via-job-environment-dependency.test.yaml
     │  # The Service Session
+    ├── service-action-messages.test.yaml
     ├── service-environments-follow-activation.test.yaml
     ├── service-environment-disabled-for-service.test.yaml
     ├── service-disabled-entry-for-pre-extension-environment.test.yaml
@@ -592,6 +599,8 @@ SERVICE/
     ├── service-on-exit-failure-does-not-fail-scope.test.yaml
     ├── service-on-exit-runs-after-task-failure.test.yaml
     ├── service-on-run-openjd-fail-cancels-and-relaunches.test.yaml
+    ├── service-path-mapping-on-service-host.test.yaml
+    ├── service-probe-after-on-run-exit-does-not-make-ready.test.yaml
     ├── service-session-is-its-own-session.test.yaml
     ├── service-supplies-environment-parameters.test.yaml
     ├── service-stop-order-dependent-service-stopped-first.test.yaml
@@ -624,6 +633,7 @@ SERVICE/
     ├── service-required-satisfied-by-attachment.test.yaml
     │  # Failure and restart
     ├── service-dependent-restarts-when-upstream-gets-new-session.test.yaml
+    ├── service-dependent-without-completed-tasks-reruns-its-scope.test.yaml
     ├── service-keep-max-restarts-exhausted-mid-scope.test.yaml
     ├── service-keep-relaunch.test.yaml
     ├── service-max-restarts-exhausted-task-never-runs.test.yaml
@@ -632,6 +642,7 @@ SERVICE/
     ├── service-rerun-relaunch.test.yaml
     ├── service-rerun-reruns-dependent-step.test.yaml
     ├── service-rerun-restarts-service-listing-returned-step.test.yaml
+    ├── service-rerun-restarts-stopped-service-of-returned-step.test.yaml
     ├── service-start-failure-no-restarts-on-exit-not-run.test.yaml
     ├── service-start-failure-relaunches-in-new-session.test.yaml
     │  # Health checks after READY
@@ -654,7 +665,10 @@ SERVICE/
     ├── service-external-declines-earlier-attachment-always-environment.invalid.test.yaml
     ├── service-external-disabled-entry-for-pre-extension-wrapper.invalid.test.yaml
     ├── service-external-request-undeclared-parameter.invalid.test.yaml
+    ├── service-external-unused-service-enable-if-error-reported.invalid.test.yaml
+    ├── service-external-unused-service-enabled-request-without-required-false.invalid.test.yaml
     ├── service-external-unused-service-entry-values-checked-when-listed.invalid.test.yaml
+    ├── service-external-unused-service-max-restarts-negative.invalid.test.yaml
     ├── service-external-unused-service-missing-parameter-checked-when-listed.invalid.test.yaml
     ├── service-external-unused-service-own-environment-missing-parameter-checked-when-listed.invalid.test.yaml
     ├── service-external-unused-service-own-environment-entry-literal-value-rejected.invalid.test.yaml
@@ -668,6 +682,7 @@ SERVICE/
     ├── service-required-provider-missing-port.invalid.test.yaml
     ├── service-required-two-providers.invalid.test.yaml
     ├── service-scope-unused-service.invalid.test.yaml
+    ├── service-split-host-port-malformed-bracket.invalid.test.yaml
     ├── service-without-expr.invalid.test.yaml
     ├── service-without-extension.invalid.test.yaml
     ├── service-wrapper-three-hooks-entered-by-service.invalid.test.yaml
@@ -702,6 +717,9 @@ SERVICE/
   (`service-scope-transitive-via-dependent-service`); a Step that lists a Service it never references is in its scope,
   so the Service is READY before the Task and stopped after it (`service-dependency-without-reference`); a Service that
   no Step, Service, or Job Environment lists is rejected before the Job is created (`service-scope-unused-service`).
+  When a scope completes, a Session still inside a client Environment that lists the Service exits it first, so the
+  Environment's `onExit` still reaches the Service, and a later Step outside the scope runs after the Service has
+  stopped (`service-client-environment-exits-before-service-stops`; constraint 6).
 - **Service `dependencies`** (§9 item 4; How Jobs Are Run Service lifecycle constraint 2): a Service that depends on a
   Step is not started until the Step has completed, and then serves the Step's output to the Step that depends on it
   (`service-dependencies-starts-after-step`).
@@ -711,9 +729,13 @@ SERVICE/
   Environment that lists another Service starts after it, with the Environment's variables set from its endpoint
   (`service-enters-environment-listing-other-service`).
 - **`Service.File.*` and `let`**: embedded files materialize into the Service Session and resolve through
-  `<ServiceScript>.let`; `<Service>.let` resolves `Param.*` and `Job.Name` (`service-file-embedded`,
+  `<ServiceScript>.let`; `<Service>.let` resolves `Param.*`, `Job.Name`, and `Job.EnvNames` (`service-file-embedded`,
   `service-let-bindings-resolve`).
-- **`join_host_port`** composes a URL authority from `connectAddress` and `port` (`service-join-host-port-url`);
+- **`join_host_port`** composes a URL authority from `connectAddress` and `port` (`service-join-host-port-url`); the
+  four host and port functions give the Expression Language's results on literal inputs, including IPv6 bracketing, an
+  already-bracketed host, a zone identifier, `null` for a value with no port, and each `is_ipv4` and `is_ipv6` value
+  (`service-host-port-functions`), and `split_host_port` of malformed brackets is an error
+  (`service-split-host-port-malformed-bracket`);
   **`repr_sh`** of an `int` or `list[int]` is the decimal form, space-joined for a list, so a port or
   `WrappedService.Ports` needs no `string()` (`service-repr-sh-int`; without `SERVICE` the call is a type error,
   `expr2.2.6--repr-sh-int-requires-service-extension.invalid`).
@@ -722,7 +744,9 @@ SERVICE/
   `service-port-from-param-out-of-range`, `service-port-from-string-param-not-integer`,
   `service-max-restarts-from-param-negative`).
 - **A Session of its own**: `Session.WorkingDirectory` is the Service Session's, distinct from the Task's;
-  `OPENJD_SESSION_WORKING_DIR` is set (`service-session-is-its-own-session`).
+  `OPENJD_SESSION_WORKING_DIR` is set (`service-session-is-its-own-session`). It receives path mapping rules for the
+  service host, so a `PATH` Job Parameter in a Service's `variables` and actions is mapped there
+  (`service-path-mapping-on-service-host`).
 - **Environments by RFC 0010's rules** ("Services run inside Environments"): the Service Session enters the `BY_DEFAULT`
   Job Environments and the `ON_REQUEST` ones it requests, and not an `ON_REQUEST` one only the Step requests;
   Environment `variables` reach the Service's actions with the Service's own `variables` taking precedence
@@ -739,6 +763,9 @@ SERVICE/
   `openjd_redacted_env` from `onEnter` sets the variable for `onRun` and `onExit` only when the document declares
   `REDACTED_ENV_VARS`, and its value is masked in the log either way
   (`service-on-enter-openjd-redacted-env-with-extension`, `service-on-enter-openjd-redacted-env-without-extension`).
+  `onEnter` can read its own Service's endpoint (lifecycle constraint 1) and unset a declarative variable with
+  `openjd_unset_env`; `openjd_env` from `onRun` and `onHealthCheck` is ignored; and `openjd_fail` from `onExit` fails
+  that action though it exits 0, without failing the scope (`service-action-messages`).
 - **Session end** (constraints 6–7): a Service's Session is ended, and its `onExit` run, when the scope fails
   (`service-on-exit-runs-after-task-failure`, `service-max-restarts-exhausted-task-never-runs`); a failing `onExit` does
   not fail the scope (`service-on-exit-failure-does-not-fail-scope`); `onExit` is not run when no action of the Service
@@ -758,8 +785,9 @@ SERVICE/
   effect where no earlier attachment defines it (`service-external-optional-request-without-attachment`). Such a request
   is checked when the Job is created, so a key the Environment does not declare rejects the Job
   (`service-external-request-undeclared-parameter`), and so does an enabled one without `required: false` when its
-  `enableIf` is known only then (`service-external-enabled-request-without-required-false`). An attached Service with an
-  empty scope takes no part in job creation's §7.4.1 steps 5 to 8, which include the checks of the parameters its
+  `enableIf` is known only then (`service-external-enabled-request-without-required-false`), whether or not anything
+  lists the Service (`service-external-unused-service-enabled-request-without-required-false`). An attached Service with
+  an empty scope takes no part in job creation's §7.4.1 steps 5 to 8, which include the checks of the parameters its
   `environment:` entries supply, and of those it must supply, made only when the Job is created, so an undeclared key or
   a wrong-typed value in its entry for an earlier attachment's Environment is not reported
   (`service-external-unused-service-entry-values-unchecked`) until a Step lists the Service
@@ -776,7 +804,11 @@ SERVICE/
   (`service-external-unused-service-missing-parameter-checked-when-listed`), and the same holds for its own document's
   Environment when the entry that requests it has an *enableIf* known only at job creation
   (`service-external-unused-service-own-environment-missing-parameter-unchecked`,
-  `service-external-unused-service-own-environment-missing-parameter-checked-when-listed`). An attached Service may also
+  `service-external-unused-service-own-environment-missing-parameter-checked-when-listed`). Its other job-creation
+  checks are made whatever its scope, so a `maxRestarts` that resolves to -1 rejects the Job
+  (`service-external-unused-service-max-restarts-negative`), and an Environment's `enableIf` that only such a Service
+  would have read is evaluated once for the Job and its error reported
+  (`service-external-unused-service-enable-if-error-reported`). An attached Service may also
   decline an earlier attachment's `BY_DEFAULT` Environment, here one with a parameter it does not supply
   (`service-external-declines-earlier-attachment-environment`) and an RFC 0008 wrapper that cannot wrap it
   (`service-external-declines-earlier-attachment-wrapper`), but not an `ALWAYS` one
@@ -814,12 +846,16 @@ SERVICE/
   `service-keep-relaunch`). Under `RERUN`, a Step outside the scope that depends on a returned Step runs its completed
   Tasks again too (`service-rerun-reruns-dependent-step`), and a Service that lists a returned Step is stopped and
   launched again only after that Step's second run, keeping its scope's completed Tasks under `KEEP`
-  (`service-rerun-restarts-service-listing-returned-step`). Exhausting `maxRestarts` makes the Service FAILED and fails
-  its scope, whether before any Task runs (`service-max-restarts-exhausted*`) or after some Tasks have completed, in
-  which case the remaining Tasks never start and `onExit` runs (`service-keep-max-restarts-exhausted-mid-scope`). A
+  (`service-rerun-restarts-service-listing-returned-step`). A Service that was stopped because its scope completed, and
+  whose scope includes a Step the `RERUN` returns, is started again in a new Service Session when that Step runs again
+  (`service-rerun-restarts-stopped-service-of-returned-step`). Exhausting `maxRestarts` makes the Service FAILED and
+  fails its scope, whether before any Task runs (`service-max-restarts-exhausted*`) or after some Tasks have completed,
+  in which case the remaining Tasks never start and `onExit` runs (`service-keep-max-restarts-exhausted-mid-scope`). A
   ready timeout is an instance failure: the in-flight `onHealthCheck` is canceled, no Task runs, and `onExit` runs
-  (`service-readiness-timeout-fails-scope`). An `openjd_fail` message from `onRun` is an instance failure in itself: the
-  runtime cancels `onRun` — the instance never gets to print past it — and relaunches with the message as the reason
+  (`service-readiness-timeout-fails-scope`). A probe in flight when `onRun` exits is canceled, and no probe result after
+  the exit makes the instance READY (`service-probe-after-on-run-exit-does-not-make-ready`; constraint 10). An
+  `openjd_fail` message from `onRun` is an instance failure in itself: the runtime cancels `onRun` — the instance never
+  gets to print past it — and relaunches with the message as the reason
   (`service-on-run-openjd-fail-cancels-and-relaunches`); from `onEnter` the message fails the action whatever its exit
   status, a start failure that with `maxRestarts` 0 fails the scope while `onExit` still runs
   (`service-on-enter-openjd-fail-exit-zero-is-start-failure`). A start failure — the `onEnter` of an Environment only
@@ -830,12 +866,14 @@ SERVICE/
   READY; whether a relaunch after an instance failure reuses the Session is the scheduler's choice, so the fixture
   asserts that the dependent's `onEnter` ran as many times as the upstream's and that the Task served after the relaunch
   reached the upstream's new instance through the dependent
-  (`service-dependent-restarts-when-upstream-gets-new-session`). A Task Session that entered a client Environment of a
+  (`service-dependent-restarts-when-upstream-gets-new-session`). A dependent that gives no `completedTasks` is handled
+  as `RERUN` then, so the Tasks of its scope run again each time it is restarted
+  (`service-dependent-without-completed-tasks-reruns-its-scope`). A Task Session that entered a client Environment of a
   Service that then begins a new Service Session runs no further Tasks, so every later Task reads the new endpoint from
   the Environment's `variables`, in a new Session (`service-new-session-ends-client-sessions`). A new Service Session is
   required only after a start failure or host loss (step 3), and a start failure cannot be made to happen after the
-  Service has served a Task, so a runner that relaunches every instance in place passes both fixtures without
-  restarting a dependent or ending a client Session; each fixture's header says so.
+  Service has served a Task, so a runner that relaunches every instance in place passes both fixtures without restarting
+  a dependent or ending a client Session; each fixture's header says so.
 - **Health after READY** (§9.4, *How Jobs Are Run* Service failure and restart): the probe that proved readiness keeps
   running every `healthIntervalSeconds`, and `failureThreshold` consecutive failures make the instance UNHEALTHY, an
   instance failure that takes the ordinary restart decision. A `COMMAND` probe that starts exiting non-zero after Task 1

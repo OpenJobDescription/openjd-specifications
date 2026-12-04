@@ -1,0 +1,112 @@
+# How Jobs Are Run Service lifecycle constraint 6 (RFC 0009): a Service that
+# has not FAILED is not stopped while a Session is still inside an Environment
+# that lists it. When the scope completes, the scheduler first exits those
+# Environments in each such Session, so an Environment's onExit that reaches
+# the Service still finds it running, and the Session may stay open for Tasks
+# that need none of them.
+#
+# Client is an ON_REQUEST Job Environment that lists Store; Step A requests it,
+# so A is Store's scope. Client's onExit connects to Store and reports whether
+# it got through. Step B depends on A and does not request Client, so it is
+# outside the scope and runs after Store's scope has completed; Store's onExit
+# reports that it ran, and B checks that Store was stopped after Client's
+# onExit had reached it (the order is recorded in a marker file in the host's
+# temp directory keyed by Job.Name, which B removes).
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  name: ClientEnvironmentExitsBeforeServiceStops
+  jobEnvironments:
+  - name: Client
+    activation: ON_REQUEST
+    dependencies:
+    - service: Store
+    script:
+      actions:
+        onEnter:
+          command: python
+          args: ["-c", "print('CLIENT_ENTERED')"]
+        onExit:
+          command: python
+          args: ["{{ Env.File.Exit }}", "{{ Service.Store.main.connectAddress }}", "{{ Service.Store.main.port }}", "{{ Job.Name }}"]
+      embeddedFiles:
+      - name: Exit
+        type: TEXT
+        data: |
+          import os, socket, sys, tempfile
+          host, port, job = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+          try:
+              c = socket.create_connection((host, port), timeout=5)
+              reached = c.recv(64) == b"store"
+              c.close()
+          except OSError:
+              reached = False
+          with open(os.path.join(tempfile.gettempdir(), "openjd-" + job + ".order"), "a") as f:
+              f.write("client-exit\n")
+          print("CLIENT_EXIT_REACHED_STORE", reached, flush=True)
+  services:
+  - name: Store
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+      readinessTimeoutSeconds: 60
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["{{ Service.File.Serve }}", "{{ Service.Store.main.bindAddress }}", "{{ Service.Store.main.port }}"]
+          cancelation:
+            mode: TERMINATE
+        onExit:
+          command: python
+          args: ["{{ Service.File.Exit }}", "{{ Job.Name }}"]
+      embeddedFiles:
+      - name: Serve
+        type: TEXT
+        data: |
+          import socket, sys
+          host, port = sys.argv[1], int(sys.argv[2])
+          s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+          s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+          s.bind((host, port))
+          s.listen(16)
+          print("openjd_service_ready: store up", flush=True)
+          while True:
+              c, _ = s.accept()
+              c.sendall(b"store")
+              c.close()
+      - name: Exit
+        type: TEXT
+        data: |
+          import os, sys, tempfile
+          with open(os.path.join(tempfile.gettempdir(), "openjd-" + sys.argv[1] + ".order"), "a") as f:
+              f.write("store-exit\n")
+          print("STORE_EXIT_RAN", flush=True)
+  steps:
+  - name: A
+    dependencies:
+    - environment: Client
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('TASK_A_RAN')"]
+  - name: B
+    dependencies:
+    - dependsOn: A
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "import os, sys, tempfile; p = os.path.join(tempfile.gettempdir(), 'openjd-' + sys.argv[1] + '.order'); order = open(p).read().split(); os.remove(p); print('TASK_B_ORDER', ','.join(order))", "{{ Job.Name }}"]
+
+expected:
+  output:
+  - CLIENT_ENTERED
+  - TASK_A_RAN
+  - CLIENT_EXIT_REACHED_STORE True
+  - STORE_EXIT_RAN
+  - TASK_B_ORDER client-exit,store-exit
+  forbidden:
+  - CLIENT_EXIT_REACHED_STORE False
