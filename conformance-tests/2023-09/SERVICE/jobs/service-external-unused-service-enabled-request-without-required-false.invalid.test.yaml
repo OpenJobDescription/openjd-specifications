@@ -2,9 +2,9 @@
 # service-external-enabled-request-without-required-false.invalid with the
 # attached Service Cache unused: nothing in the Job lists it, so its scope is
 # empty. An attached Service with an empty scope takes no part in §7.4.1 steps
-# 5 to 8, but the rule that an enabled entry for another document's
-# Environment gives `required: false` is not one of those and is applied
-# whatever its scope. The entry's enableIf reads a Job Parameter, so the rule
+# 5 to 8, but the rule that an enabled entry that does not name the
+# document's own environment gives `required: false` is not one of those and
+# is applied whatever its scope. The entry's enableIf reads a Job Parameter, so the rule
 # is checked when the Job is created, and the submission is rejected.
 template:
   specificationVersion: jobtemplate-2023-09

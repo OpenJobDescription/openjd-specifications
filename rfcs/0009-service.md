@@ -696,13 +696,14 @@ Environment gives `required: false` (see [Services run inside Environments](#ser
 such Services to every Job submitted through it, matches each `externalServices` entry to exactly one attached Service,
 keeps same-named Services of different documents apart, and checks attached wrapping Environments. It says that an
 attached Service that nothing lists is never started, and which job-creation checks an attached Service with an empty
-scope is left out of: steps 5 to 8 of [§7.4.1](../wiki/2023-09-Template-Schemas.md#741-job-creation-with-env_params),
-so that a value, `enableIf`, or combined-requirements error that only it would meet does not reject a Job. The errors
-that §7.4.1 steps 2 to 4 and template validation of its document find, and its other job-creation checks, are still
-reported. It says that wherever the `SERVICE` rules
-speak of a Job Environment, an attached Environment counts as one. It also says that each Job gets its own instance of
-an external Service and that the limit of 10 Services applies to each document, and it lists the only checks that need
-the combined Job (see [External Services via the Environment Template, not a new template
+scope is left out of: steps 5 to 8 of [§7.4.1](../wiki/2023-09-Template-Schemas.md#741-job-creation-with-env_params), so
+that a value or combined-requirements error found only with its effective values does not reject a Job. An *enableIf* or
+*hostRequirements* that only it would read is evaluated or resolved once for the Job, as RFC 0010 does for one that no
+Step reads, and its errors are reported; so are the errors that §7.4.1 steps 2 to 4 and template validation of its
+document find, and those of its other job-creation checks. It says that wherever the `SERVICE` rules speak of a Job
+Environment, an attached Environment counts as one. It also says that each Job gets its own instance of an external
+Service and that the limit of 10 Services applies to each document, and it lists the only checks that need the combined
+Job (see [External Services via the Environment Template, not a new template
 type](#external-services-via-the-environment-template-not-a-new-template-type) and [Service names are per
 document](#service-names-are-per-document)).
 
@@ -865,12 +866,12 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
   scheduler must satisfy: ports and addresses fixed before any action runs, ordering against `dependencies`, Tasks held
   until their Services are READY, stop order, one Session and one `onRun` at a time, when a Service Session ends and
   what happens before it does, a new Service Session after one ends, lazy start, suspension of a `KEEP` Service, and
-  probes in flight when `onRun` exits. Whenever the Service Session of a Service that has not FAILED ends on a host
-  that is still available, each Session still inside an Environment that lists the Service, or a Step Environment of a
-  Step that lists it, first exits those Environments, so their `onExit` runs before the Service Session is torn down.
-  When the scope completes, such a Session may stay open; for every other end, the whole Session is ended. A FAILED
-  Service's Session ends at once. The Basic Example
-  [Execution order](#execution-order) shows the order.
+  probes in flight when `onRun` exits. Whenever a Service whose instance is still running is stopped (its scope
+  completes, it is suspended, or step 7 or 8 stops it), each Session still inside an Environment that lists the Service,
+  or a Step Environment of a Step that lists it, first exits those Environments, so their `onExit` still reaches the
+  Service. When the scope completes, such a Session may stay open; before the other stops, the whole Session is ended.
+  After an instance or start failure the old Service Session ends at once. The Basic Example [Execution
+  order](#execution-order) shows the order of a start and a stop.
 * [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) defines instance failures and
   start failures and the scheduler's steps after one: canceling or keeping running Tasks, relaunching under the restart
   policy, FAILED, relocation, host loss, `RERUN` and Step dependencies, and the Services that depend on a relaunched
@@ -1282,12 +1283,12 @@ These parts of the proposal changed while the prototype was developed alongside 
 7. **Smaller rules the prototype made explicit.** `openjd_fail` from `onRun` is itself an instance failure; every
    `Wrapped*` group is in scope in a hook's `timeout` and `cancelation`; `WrappedAction.Environment` in an
    `onWrapService*` hook includes the Service's own `variables`, in the order the wrapped action's environment is built;
-   a Service that has not FAILED is not stopped while a Session is still inside an Environment that lists it, or a Step
-   Environment of a Step that lists it, and when its scope completes the Session exits only those Environments and the
-   ones entered after them; a Service's embedded files stay in place until its Session ends; the `STDOUT` heartbeat
-   deadline is re-armed by each line; the Services that depend on a Service that begins a new Service Session are
-   stopped and restarted in dependency order; `repr_sh` accepts `int` and `list[int]`; and RFC 0010's rules for empty,
-   discarded, and one-expression host requirements apply to a Service's own `hostRequirements`.
+   a Service whose scope completes is not stopped while a Session is still inside an Environment that lists it, or a
+   Step Environment of a Step that lists it, and the Session exits only those Environments and the ones entered after
+   them; a Service's embedded files stay in place until its Session ends; the `STDOUT` heartbeat deadline is re-armed by
+   each line; the Services that depend on a Service that begins a new Service Session are stopped and restarted in
+   dependency order; `repr_sh` accepts `int` and `list[int]`; and RFC 0010's rules for empty, discarded, and
+   one-expression host requirements apply to a Service's own `hostRequirements`.
 
 These were hard to implement or are left open:
 
@@ -1295,12 +1296,11 @@ These were hard to implement or are left open:
    target. Running `onHealthCheck` while `onRun` runs needed a second action slot with its own cancelation, and the
    attribution rules of [§9.7.1](../wiki/2023-09-Template-Schemas.md#971-concurrency-of-onhealthcheck-with-onrun).
 2. **Stop order on failure.** When a listed Service fails or begins a new Session, the prototype can end its Session
-   before it stops the READY Services that list it, so a dependent's `onExit` can run after the listed Service's. For
-   the same reason, a Service that is relaunched in a new Service Session has its old Session ended before a Task
-   Session inside an Environment that lists it exits that Environment, which lifecycle constraint 6 orders the other
-   way; a dependent that step 8 stops does wait for that Task Session. The specification's order is clear; the
-   prototype's scheduler would need restructuring to follow it in every case. No execution fixture checks either order,
-   so the conformance suite does not show the gap (see its
+   before it stops the READY Services that list it, so a dependent's `onExit` can run after the listed Service's. A
+   dependent that step 8 stops does wait until a Task Session inside an Environment that lists it has exited that
+   Environment, as lifecycle constraint 6 requires. The specification's order is clear; the prototype's scheduler would
+   need restructuring to follow it in every case. No execution fixture checks this order, so the conformance suite does
+   not show the gap (see its
    [README](../conformance-tests/2023-09/SERVICE/README.md#semantics-tested-by-the-execution-fixtures)).
 3. **Which Steps a consuming Service's `RERUN` returns.** `openjd run` holds a Service that lists a returned Step until
    the Step has completed again, and applies the Service's own `completedTasks`, as step 7 of [Service failure and
