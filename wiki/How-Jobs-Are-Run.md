@@ -262,18 +262,24 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
 2. No **Action** of a **Service Session** (including the `onEnter` of an **Environment** it enters) begins until every
    entry in the **Service**'s `dependencies` is satisfied (every listed Step has completed and every listed **Service**
    is **READY**) and every **Service** that an **Environment** the **Service Session** enters lists is **READY**.
-   **Services** neither of which depends on the other, directly or transitively, may start concurrently.
+   **Services** neither of which depends on the other, directly or transitively, may start concurrently. A **Service**
+   that lists a Step that has failed is never started, and the Steps of its scope then have no Task that could still
+   run (constraint 6).
 3. No Task of a Step is scheduled until every **Service** whose scope includes that Step is **READY**. Once they are,
    Tasks are scheduled exactly as described above, with no change to how **Sessions** are formed, except that a
    **Session** that holds a **Service**'s old endpoint runs no further Tasks ([Service failure and
    restart](#service-failure-and-restart) steps 7 and 8).
 4. A **Service** is stopped before any **Service** it depends on; **Services** neither of which depends on the other
    may be stopped concurrently.
-5. A **Service** has at most one live **Service Session** at a time, and at most one running `onRun` within it. Before
-   `onRun` is launched again in the same **Session**, the previous `onRun` process must have exited, on its own or
-   because the scheduler canceled it.
+5. A **Service** has at most one live **Service Session** at a time, and at most one running `onRun` within it. A
+   **Service Session** is live from when it is opened until constraint 7 has completed for it, or, after host loss
+   (step 6), until the scheduler has released the host's allocations; so a new **Service Session**, for a relocation or
+   any other reason, is opened only after the old one's `onExit` and **Environment** exits have run. Before `onRun` is
+   launched again in the same **Session**, the previous `onRun` process must have exited, on its own or because the
+   scheduler canceled it.
 6. A **Service Session** ends when the **Service**'s scope completes (no Step in the scope has a Task that could still
-   run, whether because every Task completed or because the scope failed or was canceled), when the **Service** is
+   run, whether because every Task completed or because the scope failed or was canceled; a Step that can never run
+   because a Step it depends on, directly or through a **Service**, has failed has no such Task), when the **Service** is
    relocated, when it is stopped under [Service failure and restart](#service-failure-and-restart) step 7 or 8, or when
    the **Session** fails to start. A **Service** whose scope completes must have its **Session** ended whatever its
    state, including **UNREADY**, **UNHEALTHY**, and **FAILED**, so that partial state is cleaned up. A **Service**
@@ -293,7 +299,9 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
 7. Before a **Service Session** ends: any running **Action** is canceled with its own cancelation method; `onExit` runs
    if it is defined and any **Action** of the **Service** has run; then every **Environment** entered is exited in
    reverse order, as at the end of any **Session**. Then the working directory is deleted and the host's allocated
-   amounts and ports are released. Nothing orders a **Step** outside the scope after this; whether a **Step** that
+   amounts and ports are released. A scheduler should not give a released port to a different **Service** of the same
+   Job on the same host while a Task may still hold the old endpoint, since that Task would then reach the wrong
+   **Service**. Nothing orders a **Step** outside the scope after this; whether a **Step** that
    depends on a **Step** in the scope, but not on the **Service**, can see files the **Service** wrote is
    implementation-defined.
 8. A **Service** that is started again after its **Session** has ended begins a new **Service Session**: new host
@@ -392,7 +400,9 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
    on it, directly or transitively, by listing it or by entering an **Environment** that lists it, holds endpoint values
    that are no longer valid. The scheduler must stop each such dependent in the order of constraint 4 (dependents before
    the **Services** they depend on) and start each again in a new **Service Session** once every **Service** it depends
-   on is **READY**. Before it stops a dependent, it ends each open **Session** that holds the dependent's endpoint, as
+   on is **READY**. A start failure of that restart is the dependent's own, decided by its restart policy as any start
+   failure is (steps 3 and 4), so a dependent with no restarts left becomes **FAILED**; the same holds for a restart
+   under step 7. Before it stops a dependent, it ends each open **Session** that holds the dependent's endpoint, as
    the second paragraph of this step says for the **Service** itself, so that lifecycle constraint 6 holds for the
    dependent. A dependent that has no **Service Session** when the **Service** begins one (it is suspended, or was
    stopped because its scope completed) holds no endpoint: it is not stopped, and is started again under constraint 9
