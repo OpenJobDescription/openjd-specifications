@@ -1231,7 +1231,7 @@ management system may show them to anyone who can see the Job. They are not secr
 ## Prototype
 
 The prototype is commit
-[`0075b195`](https://github.com/mwiebe/openjd-rs/commit/0075b195ce2d017e20a9bde844a85aac0b656a96), the head of the
+[`6d7d0c4d`](https://github.com/mwiebe/openjd-rs/commit/6d7d0c4d352e6b705e385446dd3b18063260a1c8), the head of the
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
 alongside this RFC. It is built on commit
 [`c98e1e65`](https://github.com/mwiebe/openjd-rs/commit/c98e1e65744264514c9e60ba654308b94cb2ecc6) of the
@@ -1266,7 +1266,9 @@ These parts of the proposal changed while the prototype was developed alongside 
    attached Service with an empty scope takes no part in steps 5 to 8 of RFC 0010's job creation, so no Environment's
    *enableIf* is evaluated and no *hostRequirements* are resolved for it, and the values of its `environment:` entries
    and the parameters it must supply are not checked
-   ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)).
+   ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)). One part differs: the
+   prototype still resolves such a Service's own *hostRequirements*, which the specification leaves unresolved, so an
+   error in them, such as an *anyOf* that resolves to no values, rejects the Job.
 4. **A Service enters only Environments of its own and earlier documents.** When a queue's Service could enter every
    Environment of the Job, an Environment that a later document added could list a Service and close a cycle that no
    single document contains. With this rule, every cycle is within one document (see [Service Sessions enter the Job's
