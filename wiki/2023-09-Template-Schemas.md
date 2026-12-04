@@ -222,13 +222,16 @@ of it. An external Service's scope is computed over the combined Job by the same
 every Step whose Sessions enter that Environment, and the Service declines that Environment for its own Sessions; or a
 Step, Service, or Job Environment of the Job Template lists it in its `dependencies`, through an `externalServices`
 requirement. Either way it runs only when some Step falls in its scope. An attached Service that nothing in the combined
-Job lists has an empty scope and is never started; this is not an error. An attached Service with an empty scope is left
-out of two rules applied when the Job is created: the checks of the parameters its `environment:` entries supply and of
-the parameters it must supply, wherever they are made only then, are not made, whichever document's Environment an entry
-names ([§3.2](#32-stepdependency) constraints 5, 6 and 7, [§3.2.1](#321-resolving-external-environments) item 1, and
-resolving a value given as a format string), and an evaluation of an Environment's *enableIf*, or a resolution of its
-*hostRequirements*, for it does not count as one for a Step under [§3.2](#32-stepdependency) (the paragraph before
-constraint 10). Other checks made when the Job is created, such as that a *maxRestarts* given as a format string
+Job lists has an empty scope and is never started; this is not an error. An attached Service with an empty scope takes
+no part in steps 5 to 8 of [§7.4.1](#741-job-creation-with-env_params): no effective values are computed for it, no
+Environment's *enableIf* is evaluated for it, no *hostRequirements* are resolved for it, neither its own nor an
+Environment's, no combined host requirements are formed for it, and no check over its set of Environments is made. So
+the checks of the parameters its `environment:` entries supply and of the parameters it must supply, wherever they are
+made only then, are not made, whichever document's Environment an entry names ([§3.2](#32-stepdependency) constraints 5,
+6 and 7, [§3.2.1](#321-resolving-external-environments) item 1, and resolving a value given as a format string), and an
+Environment's *enableIf* or *hostRequirements* that only such a Service would have read is evaluated or resolved once
+for the Job, as for an Environment that no Step enters (§7.4.1 steps 6 and 8). The errors that §7.4.1 steps 2 to 4 find
+in its entries, and other checks made when the Job is created, such as that a *maxRestarts* given as a format string
 resolves to 0 or greater ([§9.5.1](#951-numeric-fmtstring-fields)), are made whatever its scope, unless the rule itself
 is limited to Services with a non-empty scope, as item 4 below is. So an ambiguous name in an enabled entry (§3.2.1 item
 3), or an enabled entry for another document's Environment without `required: false` ([§1.2](#12-environment-template)
@@ -1330,7 +1333,7 @@ rule 6 do, they apply in the same way to a Service and its Sessions, over the En
 [§1.2.2](#122-services-from-environment-templates)). Wherever the `ENV_PARAMS` rules say what happens to an *enableIf*
 that is evaluated for no Step, or *hostRequirements* that are resolved for no Step, as
 [&lt;Environment&gt;](#4-environment) items 5 and 6 and [§7.4.1](#741-job-creation-with-env_params) steps 6 and 8 do, an
-evaluation or resolution for a Service counts as one for a Step, except for an attached Service with an empty scope
+evaluation or resolution for a Service counts as one for a Step. An attached Service with an empty scope has none
 ([§1.2.2](#122-services-from-environment-templates)). With the `SERVICE` extension, these constraints also
 apply:
 

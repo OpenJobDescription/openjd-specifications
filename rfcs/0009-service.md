@@ -689,12 +689,12 @@ Template's Service's `environment:` entries resolve, and that one requesting an 
 [§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates) says how the scheduler applies
 such Services to every Job submitted through it, matches each `externalServices` entry to exactly one attached Service,
 keeps same-named Services of different documents apart, and checks attached wrapping Environments. It says that an
-attached Service that nothing lists is never started, and that an attached Service with an empty scope is left out of
-two rules applied when the Job is created: the checks of the parameters its `environment:` entries supply and of the
-parameters it must supply, wherever they are made only then, are not made, and an evaluation of an Environment's
-*enableIf*, or a resolution of its *hostRequirements*, for it does not count as one for a Step. Its other job-creation
-checks, except those limited to Services with a non-empty scope such as the wrapper check, are made, and errors that
-template validation of its document finds are reported, whatever its scope. It says that wherever the `SERVICE` rules
+attached Service that nothing lists is never started, and that an attached Service with an empty scope takes no part in
+steps 5 to 8 of RFC 0010's job creation ([§7.4.1](../wiki/2023-09-Template-Schemas.md#741-job-creation-with-env_params)):
+nothing is resolved, evaluated, combined, or checked over its set of Environments for it, so neither the values its
+`environment:` entries supply nor the parameters it must supply are checked. The errors of §7.4.1 steps 2 to 4 in its
+entries and its other job-creation checks, except those limited to Services with a non-empty scope such as the wrapper
+check, are made, and errors that template validation of its document finds are reported, whatever its scope. It says that wherever the `SERVICE` rules
 speak of a Job Environment, an attached Environment counts as one. It also says that each Job gets its own instance of
 an external Service and that the limit of 10 Services applies to each document, and it lists the only checks that need
 the combined Job (see [External Services via the Environment Template, not a new template
@@ -724,7 +724,7 @@ A Step, a Service, a Job Environment, or an Environment Template's `environment`
   effective values, set of Environments, or Sessions applies in the same way to a Service, for example §3 item 4,
   §3.2.1, §3.2.2, §3.3, §4 items 3–7 and the bullets after §4's item list, §4.5, §7.4, §7.4.1, and §7.6 rule 6, and that
   an evaluation or resolution for a Service counts as one for a Step wherever RFC 0010's rules speak of an `enableIf`
-  evaluated, or `hostRequirements` resolved, for no Step, except for an attached Service with an empty scope
+  evaluated, or `hostRequirements` resolved, for no Step. An attached Service with an empty scope has none to count
   ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)).
 * [§3](../wiki/2023-09-Template-Schemas.md#3-steptemplate) item 4 says that a Step's `dependencies` may name Services,
   and the paragraph after the item list that a Step need not repeat a Step dependency that a Service it lists already
@@ -1236,10 +1236,10 @@ These parts of the proposal changed while the prototype was developed alongside 
    `environment:` entries applies per Service, and each Service has its own list of Environment statuses
    (`CreatedJob::service_environment_statuses`). The order in which Job creation reports a Service's errors relative to
    the Steps' is left to implementations; the prototype reports them after the Steps' in each §7.4.1 step of RFC 0010.
-   An Environment's *enableIf* evaluated, or its *hostRequirements* resolved, for a Service counts as one for a Step,
-   except for an attached Service with an empty scope, which job creation leaves out of this rule and of the checks,
-   made only then, of the parameters its `environment:` entries supply and of those it must supply
-   ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)).
+   An Environment's *enableIf* evaluated, or its *hostRequirements* resolved, for a Service counts as one for a Step.
+   An attached Service with an empty scope takes no part in steps 5 to 8 of RFC 0010's job creation, so nothing is
+   evaluated or resolved for it, and the values of its `environment:` entries and the parameters it must supply are not
+   checked ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)).
 4. **A Service enters only Environments of its own and earlier documents.** When a queue's Service could enter every
    Environment of the Job, an Environment that a later document added could list a Service and close a cycle that no
    single document contains. With this rule, every cycle is within one document (see [Service Sessions enter the Job's
