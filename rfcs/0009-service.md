@@ -994,12 +994,12 @@ Under `RERUN`, a Step outside the scope that depends on a returned Step has its 
 the queue too (step 7 of [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart)). Its
 Tasks consumed the scope's results, which `RERUN` says depend on the lost instance, so keeping them would let stale data
 flow on to later Steps. A Step that has already failed stays failed, and so does a Step in the scope of a FAILED
-Service: the first failure has already decided that the Job fails, and a Step returned to pending in a FAILED Service's
-scope could never be scheduled, so the Job would never end. A Service that lists a returned Step consumed them too, so
-it is stopped, or has its `completedTasks` applied if it had already stopped without failing, as are the Services that
-depend on it, and it starts again only after that Step has completed again. Each of them applies its own
-`completedTasks` to its own scope, and a Task is returned when any rule that applies to it returns it, since a Task that
-one rule returns cannot keep its result.
+Service: the first failure stands, and returning work downstream of it to pending cannot undo it, while a Step returned
+to pending in a FAILED Service's scope could never be scheduled, so the Job would never end. A Service that lists a
+returned Step consumed them too, so it is stopped, or has its `completedTasks` applied if it had already stopped without
+failing, as are the Services that depend on it, and it starts again only after that Step has completed again. Each of
+them applies its own `completedTasks` to its own scope, and a Task is returned when any rule that applies to it returns
+it, since a Task that one rule returns cannot keep its result.
 
 The values name what the author knows, whether the Tasks' results depend on the instance, rather
 than what the scheduler does with them. Naming them by Task outcome would not fit: under either
@@ -1286,24 +1286,25 @@ These parts of the proposal changed while the prototype was developed alongside 
 7. **Smaller rules the prototype made explicit.** `openjd_fail` from `onRun` is itself an instance failure; every
    `Wrapped*` group is in scope in a hook's `timeout` and `cancelation`; `WrappedAction.Environment` in an
    `onWrapService*` hook includes the Service's own `variables`, in the order the wrapped action's environment is built;
-   a Service whose scope completes is not stopped while a Session is still inside an Environment that lists it, or a
-   Step Environment of a Step that lists it, and the Session exits only those Environments and the ones entered after
-   them; a Service's embedded files stay in place until its Session ends; the `STDOUT` heartbeat deadline is re-armed by
-   each line; the Services that depend on a Service that begins a new Service Session are stopped and restarted in
-   dependency order; `repr_sh` accepts `int` and `list[int]`; and RFC 0010's rules for empty, discarded, and
-   one-expression host requirements apply to a Service's own `hostRequirements`.
+   a Service whose scope completes, and whose current instance has not failed, is not stopped while a Session is still
+   inside an Environment that lists it, or a Step Environment of a Step that lists it, and the Session exits only those
+   Environments and the ones entered after them; a Service's embedded files stay in place until its Session ends; the
+   `STDOUT` heartbeat deadline is re-armed by each line; the Services that depend on a Service that begins a new Service
+   Session are stopped and restarted in dependency order; `repr_sh` accepts `int` and `list[int]`; and RFC 0010's rules
+   for empty, discarded, and one-expression host requirements apply to a Service's own `hostRequirements`.
 
 These were hard to implement or are left open:
 
 1. **Two actions at once.** The existing Session runs one action at a time, with one log stream and one cancelation
    target. Running `onHealthCheck` while `onRun` runs needed a second action slot with its own cancelation, and the
    attribution rules of [§9.7.1](../wiki/2023-09-Template-Schemas.md#971-concurrency-of-onhealthcheck-with-onrun).
-2. **Stop order on failure.** When a listed Service fails or begins a new Session, the prototype can end its Session
-   before it stops the READY Services that list it, so a dependent's `onExit` can run after the listed Service's. A
-   dependent that step 8 stops does wait until a Task Session inside an Environment that lists it has exited that
-   Environment, as lifecycle constraint 6 requires. The specification's order is clear; the prototype's scheduler would
-   need restructuring to follow it in every case. No execution fixture checks this order, so the conformance suite does
-   not show the gap (see its
+2. **Stop order on an interruption.** When a run is interrupted while a Service is being started or relaunched, the
+   prototype can end that Service's Session before it stops the READY Services that list it, so a dependent's `onExit`
+   can run after the listed Service's, which lifecycle constraint 4 orders the other way. After a failure the order does
+   not apply, and the prototype ends the failed Service's Session first, as the specification allows; a dependent that
+   step 8 stops waits until a Task Session inside an Environment that lists it has exited that Environment (constraint
+   6). Following constraint 4 on an interruption would need the prototype's scheduler restructured. No execution fixture
+   checks this order, so the conformance suite does not show the gap (see its
    [README](../conformance-tests/2023-09/SERVICE/README.md#semantics-tested-by-the-execution-fixtures)).
 3. **Which Steps a consuming Service's `RERUN` returns.** `openjd run` holds a Service that lists a returned Step until
    the Step has completed again, and applies the Service's own `completedTasks`, as step 7 of [Service failure and

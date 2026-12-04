@@ -704,9 +704,8 @@ SERVICE/
   is READY, and may read its endpoint (`service-dependency-chain`).
 - **Stop ordering** (constraint 4): a Service that depends on another is stopped first, so its `onExit` can still reach
   the upstream Service (`service-stop-order-dependent-service-stopped-first`). That fixture covers the order when a
-  scope completes. No execution fixture checks the order of constraint 4 when a listed Service fails or begins a new
-  Service Session (Service failure and restart step 8), where the dependents are stopped before it; the reference runner
-  can end the listed Service's Session first (RFC 0009, Prototype).
+  scope completes. After an instance or start failure the order does not apply: the failed Service's Session ends at
+  once, and its dependents are stopped afterwards (Service failure and restart step 8).
 - **Scope from dependencies** (§9.1; How Jobs Are Run Service lifecycle constraints 3, 4, 6, and 7): a Service that one
   Step lists is stopped, and its `onExit` run, once that Step completes, while a dependent Step outside the scope runs
   without the Service and is not ordered after its `onExit` (`service-scope-stopped-before-dependent-step`); two
@@ -968,17 +967,19 @@ See the top-level [conformance README](../../README.md) for the standard runner 
    running `onEnter`, launching `onRun`, and probing it with its health check every `readinessIntervalSeconds` — and be
    READY. `Service.<name>.<port>.port` and `.connectAddress` must resolve in the Task's actions to an endpoint that
    reaches the process.
-4. Once READY, the runner must keep probing every `healthIntervalSeconds` (`TCP_CONNECT` and `COMMAND`; `STDOUT` only
-   when the field is given, as a heartbeat deadline for `openjd_service_ready`), count consecutive failures, reset the
-   count on a success, and on `failureThreshold` failures mark the instance UNHEALTHY, cancel `onRun` by its cancelation
-   method, wait for it to exit, and take the restart decision below.
-5. An `onRun` exit while the scope has work, a ready timeout, or an UNHEALTHY instance is an instance failure governed
-   by `restartPolicy`: relaunch up to `maxRestarts` times, applying `completedTasks`; otherwise fail the scope. A
-   failure before `onRun` is launched (an Environment's or the Service's `onEnter` exiting non-zero) is a start failure
-   that consumes a restart and must be relaunched in a new Service Session. In every case the Service Session must be
-   ended (`onRun` and any in-flight `onHealthCheck` canceled, `onExit` run if any action of the Service ran,
-   Environments exited) when the scope completes or fails — that is, when no Step in the Service's scope has a Task left
-   to run — a Service being stopped before any Service it depends on.
+4. Once READY, and until the scope completes or a stop of the Service is decided, the runner must keep probing every
+   `healthIntervalSeconds` (`TCP_CONNECT` and `COMMAND`; `STDOUT` only when the field is given, as a heartbeat deadline
+   for `openjd_service_ready`), count consecutive failures, reset the count on a success, and on `failureThreshold`
+   failures mark the instance UNHEALTHY, cancel `onRun` by its cancelation method, wait for it to exit, and take the
+   restart decision below.
+5. While the scope has work and no stop of the Service has been decided, an `onRun` exit, an `openjd_fail` from `onRun`,
+   a ready timeout, a timed-out `onRun`, or an UNHEALTHY instance is an instance failure governed by `restartPolicy`:
+   relaunch up to `maxRestarts` times, applying `completedTasks`; otherwise fail the scope. A failure before `onRun` is
+   launched (an Environment's or the Service's `onEnter` exiting non-zero) is a start failure that consumes a restart
+   and must be relaunched in a new Service Session. In every case the Service Session must be ended (`onRun` and any
+   in-flight `onHealthCheck` canceled, `onExit` run if any action of the Service ran, Environments exited) when the
+   scope completes or fails — that is, when no Step in the Service's scope has a Task left to run — a Service being
+   stopped before any Service it depends on whose instance has not failed.
 6. Under `WRAP_ACTIONS`, a wrapping Environment that a Service Session enters must run its `onWrapService*` hooks in
    place of the Service's actions with `WrappedAction.*` and `WrappedService.*` populated, scanning the wrap script's
    stdout for `openjd_*` messages.
