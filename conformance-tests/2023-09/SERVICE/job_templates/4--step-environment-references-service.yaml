@@ -1,4 +1,4 @@
-# Section 4 / Section 9 scope rule 3 (RFC 0009): a Step Environment is entered
+# Section 4 / Section 9 visibility item 3 (RFC 0009): a Step Environment is entered
 # only by the Task Sessions of its Step, never in a Service's Session, so a
 # reference to a Service is valid. The Step lists the Service in
 # `dependencies`, which is what lets its Step Environment reference it.
