@@ -1,8 +1,10 @@
 # Section 1.2.2 (RFC 0009) and Template Schemas §7.4.1 step 6: an attached
-# Service with an empty scope takes no part in §7.4.1 steps 5 to 8, so no
-# Environment's enableIf is evaluated for it. An enableIf that only such a
-# Service would have read is evaluated once for the Job, as for an Environment
-# that no Step enters, and its error is reported. Tools is ON_REQUEST and only
+# Service with an empty scope takes no part in §7.4.1 steps 5 to 8, and an
+# Environment's enableIf that only such a Service would have read is
+# evaluated once for the Job, as for an Environment that no Step enters, and
+# its error is reported. This fixture checks that the error is reported; an
+# implementation that evaluates the enableIf for the unused Service instead
+# meets the same error, so it does not tell the two apart. Tools is ON_REQUEST and only
 # the unused Service Unused requests it. Its enableIf reads Job.EnvNames, which
 # is known only when the Job is created, and divides by zero for this Job,
 # whose only Environment is Tools, so the submission is rejected then, though

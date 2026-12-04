@@ -1,6 +1,9 @@
 # Section 9.1 rule 4 (RFC 0009): a Service listed only by Services that are
 # themselves unused is unused. Back is listed only by Front, and nothing lists
 # Front, so both have an empty scope and the template is rejected, naming each.
+# Front's error alone rejects it, so this fixture cannot tell an implementation
+# without the rule's last sentence apart;
+# jobs/service-external-listed-only-by-unused-service-never-started can.
 specificationVersion: jobtemplate-2023-09
 extensions:
 - SERVICE
