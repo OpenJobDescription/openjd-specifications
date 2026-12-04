@@ -246,20 +246,22 @@ enters, ends it as a start failure. An **Environment** that a **Service Session*
 ### Service lifecycle
 
 One launch of a **Service**'s `onRun` action is an **instance**; a **Service** has one instance at a time, and a
-relaunch creates a new one. A **Service** is always in exactly one of four states: **UNREADY** (it is none of the other
-three: no instance has been launched, the current one has not yet passed a health-check probe, or the previous one
-failed and a relaunch is pending or in progress), **READY** (the current instance has passed a health-check probe and
-has had no instance failure since: it has not failed `failureThreshold` consecutive probes, exited, emitted
-`openjd_fail`, or reached its `timeout`), **UNHEALTHY** (the current instance has failed `failureThreshold` consecutive
-health-check probes and is being stopped; a transient state in which, for every other purpose including Task scheduling,
-the **Service** is not **READY**), or **FAILED** (the **Service** will not be relaunched and its scope has failed). A
-**Service** is **UNREADY** from Job creation. Starting a **Service** means opening a **Service Session** on a host that
-satisfies the **Service**'s combined host requirements and, within it, entering the **Environments** its **Sessions**
-enter, running `onEnter` if defined, launching `onRun`, and probing it with its health check. When a probe succeeds, the
-**Service** is **READY**, and the health check keeps probing it while `onRun` runs, until the scope completes or a stop
-of the **Service** is decided (see [Service failure and restart](#service-failure-and-restart)): `failureThreshold`
-consecutive failed probes after **READY** make the instance **UNHEALTHY**, which is an instance failure (see [Service
-failure and restart](#service-failure-and-restart)).
+relaunch creates a new one. The **current instance** is the one most recently launched. After it fails it stays the
+current instance, a failed one, until a relaunch launches `onRun` again, so a **Service** whose relaunch is still
+entering **Environments** or running `onEnter` has a failed current instance. A **Service** is always in exactly one of
+four states: **UNREADY** (it is none of the other three: no instance has been launched, the current one has not yet
+passed a health-check probe, or the previous one failed and a relaunch is pending or in progress), **READY** (the
+current instance has passed a health-check probe and has had no instance failure since: it has not failed
+`failureThreshold` consecutive probes, exited, emitted `openjd_fail`, or reached its `timeout`), **UNHEALTHY** (the
+current instance has failed `failureThreshold` consecutive health-check probes and is being stopped; a transient state
+in which, for every other purpose including Task scheduling, the **Service** is not **READY**), or **FAILED** (the
+**Service** will not be relaunched and its scope has failed). A **Service** is **UNREADY** from Job creation. Starting a
+**Service** means opening a **Service Session** on a host that satisfies the **Service**'s combined host requirements
+and, within it, entering the **Environments** its **Sessions** enter, running `onEnter` if defined, launching `onRun`,
+and probing it with its health check. When a probe succeeds, the **Service** is **READY**, and the health check keeps
+probing it while `onRun` runs, until the scope completes or a stop of the **Service** is decided (see [Service failure
+and restart](#service-failure-and-restart)): `failureThreshold` consecutive failed probes after **READY** make the
+instance **UNHEALTHY**, which is an instance failure (see [Service failure and restart](#service-failure-and-restart)).
 
 A scheduler must satisfy the following constraints; how it satisfies them is its own concern.
 
@@ -412,7 +414,7 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
    (constraint 4), which step 8 handles as its dependents. Every open **Session** that entered an **Environment** that
    lists it, or a Step **Environment** of a Step that lists it, runs no further Tasks and ends as step 8's second
    paragraph says, and the **Service** is stopped only once each such **Session** has exited those **Environments**,
-   when its instance has not failed, as lifecycle constraint 6 requires. Its `completedTasks`, and that of each
+   when its current instance has not failed, as lifecycle constraint 6 requires. Its `completedTasks`, and that of each
    **Service** that depends on it, applies to that **Service**'s own scope as step 8's first paragraph says. Where this
    **Service**, or a **Service** that depends on it, has no **Service Session** (its scope completed without its
    becoming **FAILED**, or it is suspended), its `completedTasks` is applied to its scope's completed Tasks in the same

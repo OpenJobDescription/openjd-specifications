@@ -3643,14 +3643,14 @@ Where:
    supplies values to, each a [&lt;StepDependency&gt;](#32-stepdependency). The Service is started only once every
    *dependsOn*, *step*, and *service* entry is satisfied and every Service listed by an Environment its Sessions enter
    is READY ([&lt;Environment&gt;](#4-environment) item 8), and is stopped before any Service it depends on, except one
-   whose instance has failed (see [How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle)). A Step dependency orders the
-   Service after the Step and nothing more; the Step's output reaches the service host as it reaches any later Step,
-   through a `PATH` Job Parameter or other shared storage the scheduler provides. An *environment* entry requests,
-   declines, or supplies values to an Environment for the Service's Sessions as a Step's entry does for the Step's
-   ([&lt;StepDependency&gt;](#32-stepdependency) *environment*). The values that the *parameters* values and *enableIf*
-   of an *environment* entry may reference are given in the [`ENV_PARAMS` Scope Summary](#732-env_params-scope-summary).
-   `Step.Name`, which a Step's entries may reference, is not among them, since a Service belongs to no Step.
-   Constraints:
+   whose current instance has failed (see [How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle)). A Step dependency
+   orders the Service after the Step and nothing more; the Step's output reaches the service host as it reaches any
+   later Step, through a `PATH` Job Parameter or other shared storage the scheduler provides. An *environment* entry
+   requests, declines, or supplies values to an Environment for the Service's Sessions as a Step's entry does for the
+   Step's ([&lt;StepDependency&gt;](#32-stepdependency) *environment*). The values that the *parameters* values and
+   *enableIf* of an *environment* entry may reference are given in the [`ENV_PARAMS` Scope
+   Summary](#732-env_params-scope-summary). `Step.Name`, which a Step's entries may reference, is not among them, since
+   a Service belongs to no Step. Constraints:
     1. Minimum number of elements: If provided, then this list must contain at least one element.
     2. Each entry satisfies [&lt;StepDependency&gt;](#32-stepdependency) constraints 1, 10, and 11, and each
        *environment* entry follows the rules for a Step's entries, as the paragraph before constraint 10 says.
