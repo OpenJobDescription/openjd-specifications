@@ -1,4 +1,4 @@
-# 9.2 / 7.4: a port bound through the Service's let is resolved at template validation and range-checked there.
+# 9.3 item 2 / 7.4: a port bound through the Service's let is resolved at template validation and range-checked there.
 specificationVersion: jobtemplate-2023-09
 extensions:
 - SERVICE

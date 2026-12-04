@@ -1,4 +1,4 @@
-# Section 3.2 constraint 10 / Section 9 item 4 constraint 2 / Section 9.9 item 9
+# Section 3.2 constraint 10 / Section 9 item 4 constraint 2 / Section 9.9
 # (RFC 0009): a `service` entry in a Service's `dependencies` must name a
 # Service of the document's `services` or the Job Template's
 # `externalServices`. `service: Cache` names neither.
