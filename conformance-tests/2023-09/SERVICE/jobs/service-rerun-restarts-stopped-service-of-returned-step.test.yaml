@@ -7,10 +7,11 @@
 # depends on A. S1 is stopped once A completes. S2's first instance exits while
 # C's first Task runs, so S2 is relaunched and its RERUN returns A and C to the
 # queue; A's Task runs again, so S1 is started again in a new Service Session
-# and stopped again once A completes, before C runs again. C's second run
-# checks that S1's onEnter and onExit have each run twice and A's Task twice.
-# Counts are kept in marker files in the host's temp directory keyed by
-# Job.Name and deleted by C's second run.
+# before it (lifecycle constraint 3). C's second run, which depends on A,
+# checks that S1's onEnter and A's Task have each run twice. Nothing orders C
+# after S1's second onExit (lifecycle constraint 7), so S1's exits are not
+# counted. Counts are kept in marker files in the host's temp directory keyed
+# by Job.Name and deleted by C's second run.
 template:
   specificationVersion: jobtemplate-2023-09
   extensions: [SERVICE, ENV_PARAMS, EXPR]
@@ -34,9 +35,6 @@ template:
           args: ["-c", "import time; print('openjd_service_ready: s1 up', flush=True); time.sleep(600)"]
           cancelation:
             mode: TERMINATE
-        onExit:
-          command: python
-          args: ["{{ Service.File.Count }}", "{{ Job.Name }}", "s1.exits", "S1_EXIT"]
       embeddedFiles:
       - name: Count
         type: TEXT
@@ -127,15 +125,15 @@ template:
               print("TASK_C_FIRST_RUN_FINISHED", flush=True)
           else:
               counts = {}
-              for kind in ("s1.enters", "s1.exits", "a.runs", "s2.runs"):
+              for kind in ("s1.enters", "a.runs", "s2.runs"):
                   with open(base + kind) as f:
                       counts[kind] = len(f.read().split())
                   os.remove(base + kind)
-              print("S1_ENTERS", counts["s1.enters"], "S1_EXITS", counts["s1.exits"], "A_RUNS", counts["a.runs"], flush=True)
+              print("S1_ENTERS", counts["s1.enters"], "A_RUNS", counts["a.runs"], flush=True)
 
 expected:
   output:
   - TASK_C_GOT s2-1
   - S2_INSTANCE_1_EXITING
   - TASK_C_GOT s2-2
-  - S1_ENTERS 2 S1_EXITS 2 A_RUNS 2
+  - S1_ENTERS 2 A_RUNS 2

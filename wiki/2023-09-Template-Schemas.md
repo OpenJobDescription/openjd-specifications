@@ -235,10 +235,10 @@ for the Job, as for an Environment that no Step enters (§7.4.1 steps 6 and 8). 
 in its entries, and other checks made when the Job is created, such as that a *maxRestarts* given as a format string
 resolves to 0 or greater ([§9.5.1](#951-numeric-fmtstring-fields)), are made whatever its scope, unless the rule itself
 is limited to Services with a non-empty scope, as item 4 below is. So an ambiguous name in an enabled entry (§3.2.1 item
-3), or an enabled entry for another document's Environment without `required: false` ([§1.2](#12-environment-template)
-item 6 constraint 5), is reported whatever its scope. An error that template validation of its document finds, such as a
-literal value in an entry for that document's *environment* that the parameter's type does not accept, is reported
-whatever its scope.
+3), or an enabled entry that does not name the document's own *environment* and does not give `required: false`
+([§1.2](#12-environment-template) item 6 constraint 5), is reported whatever its scope. An error that template
+validation of its document finds, such as a literal value in an entry for that document's *environment* that the
+parameter's type does not accept, is reported whatever its scope.
 
 A `Service.*` reference resolves within its own document: in an Environment Template to the document's *services*, in a
 Job Template to its *services* or *externalServices* (see [Value References](#731-value-references)). No reference
@@ -2866,10 +2866,10 @@ positive integer value in base-10, with optional white space around it
    should enforce it in-script when the runtime exposes none. Wrap scripts must treat `null` as
    "no timeout" and omit the underlying runtime's timeout flag in that case.
 
-   <sup>3</sup> Available with the `SERVICE` extension. A `timeout` on a Service's `onRun` action is
-   measured from launch; its expiry is an instance failure of the Service (see
-   [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)). Each `onWrapService*` hook has the
-   default of the Service action it wraps.
+   <sup>3</sup> Available with the `SERVICE` extension. A `timeout` on a Service's `onRun` action is measured from
+   launch; its expiry while the scope has work is an instance failure of the Service (see [How Jobs Are
+   Run](How-Jobs-Are-Run#service-failure-and-restart)). Each `onWrapService*` hook has the default of the Service action
+   it wraps.
 
 4. *cancelation* — If defined, provides details regarding how this action should be canceled. If not provided, then it is
    treated as though provided with `<CancelationMethodTerminate>`.
@@ -3886,8 +3886,8 @@ Where:
 
 The health check applies to every instance of the Service: after a restart, the new `onRun` must pass a probe before
 Tasks in the scope are scheduled again, and is monitored in the same way once it has. Probing stops when the Service's
-scope completes, and no probe result after then is a failure (see [How Jobs Are
-Run](How-Jobs-Are-Run#service-failure-and-restart)).
+scope completes, and when the scheduler decides to stop the Service to start it again or to suspend it, and no probe
+result after then is a failure (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)).
 
 ### 9.5. `<ServiceRestartPolicy>`
 
@@ -3913,9 +3913,10 @@ Where:
     * `KEEP` — The results do not depend on the instance: the Service holds no state that Tasks depend on, or only
       state they can regenerate (a cache). Completed Tasks remain complete, and running Tasks continue, failing and
       retrying under the ordinary Task retry rules if the outage affects them.
-    * `RERUN` — The results depend on the instance's state, which a new instance does not have (a coordinator that
-      hands out work). Completed Tasks are returned to the scheduling queue and run again, and running Tasks are
-      canceled and requeued.
+    * `RERUN` — The results depend on the instance's state, which a new instance does not have (a coordinator that hands
+      out work). Completed Tasks are returned to the scheduling queue and run again, and running Tasks are canceled and
+      requeued, except those of a Step that has failed or that is in the scope of a FAILED Service (see [How Jobs Are
+      Run](How-Jobs-Are-Run#service-failure-and-restart) step 7).
 
    A Task returned to the queue by `RERUN` has not failed: the requeue does not use one of the Task's own retries. A
    Task can therefore run again on top of its own retries, once for each restart of some Service, which that Service's
@@ -3981,9 +3982,9 @@ Where:
    runs to completion and its `timeout` and `cancelation` apply as for any `<Action>`. A non-zero exit status or a
    timeout is a start failure of the Service (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)).
 2. *onRun* — The long-lived action whose process is the service. The scheduler starts it, probes it for readiness and
-   then for health, and expects it to run until canceled; an exit before then is an instance failure (see
-   [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)). The scheduler stops the Service by canceling
-   *onRun* according to its `cancelation` method.
+   then for health, and expects it to run until canceled; an exit before then, while the scope has work, is an instance
+   failure (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)). The scheduler stops the Service by
+   canceling *onRun* according to its `cancelation` method.
 3. *onHealthCheck* — A short action the scheduler runs repeatedly, while *onRun* is running, as the probe of a
    `healthCheck` of type `COMMAND`; its exit status is the probe result (see
    [&lt;ServiceHealthCheck&gt;](#94-servicehealthcheck) and
@@ -4005,13 +4006,13 @@ and embedded files are materialized before each of them runs, subject to the rul
 
 Implementations of this specification must watch the stdout of *onEnter*, *onRun*, and *onExit* for the standard
 `openjd_status`, `openjd_progress`, and `openjd_fail` messages, and the stdout of *onRun* for the line
-`openjd_service_ready` when the Service's health check *type* is `STDOUT` (for *onHealthCheck*, see
-[Concurrency of onHealthCheck with onRun](#971-concurrency-of-onhealthcheck-with-onrun) rule 2). An `openjd_fail`
-message on *onRun*'s stdout is itself an instance failure: the scheduler must cancel *onRun* at once with its
+`openjd_service_ready` when the Service's health check *type* is `STDOUT` (for *onHealthCheck*, see [Concurrency of
+onHealthCheck with onRun](#971-concurrency-of-onhealthcheck-with-onrun) rule 2). An `openjd_fail` message on *onRun*'s
+stdout, while the scope has work, is itself an instance failure: the scheduler must cancel *onRun* at once with its
 cancelation method, and the message is the failure's reason. An `openjd_fail` message on *onEnter*'s or *onExit*'s
 stdout marks that action failed when it exits, whatever its exit status — a start failure or an *onExit* failure
-respectively — and the message is that failure's reason. See
-[Service failure and restart](How-Jobs-Are-Run#service-failure-and-restart).
+respectively — and the message is that failure's reason. See [Service failure and
+restart](How-Jobs-Are-Run#service-failure-and-restart).
 
 Implementations must additionally watch the stdout of *onEnter* for `openjd_env`, `openjd_redacted_env`, and
 `openjd_unset_env`, with the same syntax and redaction rules as for an Environment's `onEnter` (see
