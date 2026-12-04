@@ -3782,7 +3782,9 @@ Where:
    *protocol*; if the scheduler cannot provide it on the chosen host, that is a start failure (see
    [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)), and relocation to another host may succeed. If
    not provided, the runtime allocates an available port of the port's *protocol*. Range: 1–65535. Authors should omit
-   this and let the runtime allocate, so that multiple Services and Sessions can share a host.
+   this and let the runtime allocate, so that multiple Services and Sessions can share a host. A scheduler should not
+   place two Services of one Job that request the same *port* with the same *protocol* on one host, since one of them
+   could not start there, and may reject the Job when it is created if it cannot avoid doing so.
 3. *protocol* — The transport protocol the service process binds the port with, and which the scheduler uses for any
    publishing or forwarding it performs to make the port reachable (a container port mapping, a firewall rule, a NAT
    entry). One of `TCP` or `UDP`. Default: `TCP`.
