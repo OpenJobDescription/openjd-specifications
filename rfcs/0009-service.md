@@ -1131,6 +1131,15 @@ usually as transient as an *onRun* crash: a package mirror hiccup, a container p
 Treating it as terminal while retrying an *onRun* crash would fail a Job for exactly the fault
 `restartPolicy` exists to absorb.
 
+The same holds for a start failure when a Service is restarted because a Service it depends on began a new Service
+Session, or because a `RERUN` returned a Step it lists (steps 7 and 8 of [Service failure and
+restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart)). The stop itself consumes no restart, since the
+dependent did nothing wrong, but a failure of its own `onEnter` or Environments in the new Session is its own, and its
+`maxRestarts` decides it. A dependent with `maxRestarts: 0` therefore fails the scope if its restart fails once; an
+author who expects its upstream to move sets `maxRestarts` to allow for that. Making the first attempt of such a restart
+free was rejected: it would give a Service a launch its policy does not count, and the failure it absorbs is no more
+likely after a forced stop than after any other.
+
 ### The limits chosen
 
 A scheduler places, probes, and stops each Service, and allocates and publishes each of its ports, so these lists need
@@ -1286,11 +1295,13 @@ These were hard to implement or are left open:
    (lifecycle constraint 2), because the runner decides it from the Services' states when it holds the Service and
    again at the requeue, and those states can change in between. The prototype records the cases in
    `specs/service-extension-status.md`.
-4. **Questions the specification leaves to implementations.** Whether a port released by one Service Session may be
-   given to a later one in the same Job, and what a runner without Task retries, such as `openjd run`, does with a Task
-   that fails against an UNREADY `KEEP` Service. For ports, the prototype never gives a released number to a different
-   Service within a run, though a Service's own fixed `port` is granted again to its later Sessions. A Task that fails
-   against an UNREADY `KEEP` Service fails the run.
+4. **Choices the specification leaves to implementations.** How Jobs Are Run constraint 7 says a scheduler should not
+   give a released port to a different Service of the same Job on the same host while a Task may hold the old endpoint;
+   the prototype never gives a released number to a different Service within a run, though a Service's own fixed `port`
+   is granted again to its later Sessions. Two Services of one Job that request the same fixed `port` and protocol are a
+   start failure of the second each time it starts, since `openjd run` has one host and does not reject the Job at
+   creation (§9.3 item 2 lets a scheduler do either). What a runner without Task retries, such as `openjd run`, does
+   with a Task that fails against an UNREADY `KEEP` Service is left open: there, it fails the run.
 
 ## Implementation Impact
 
