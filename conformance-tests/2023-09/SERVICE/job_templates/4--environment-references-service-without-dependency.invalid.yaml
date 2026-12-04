@@ -1,4 +1,4 @@
-# Section 9 scope rule 4 / Section 9.9 (RFC 0009): a Job Environment
+# Section 9 visibility item 4 / Section 9.9 (RFC 0009): a Job Environment
 # may reference Service.X.* only if it lists `service: X` in its
 # `dependencies`, the same rule as for a Step or a Service. Client references
 # Service.Store.main.port without listing the Service, so the template is

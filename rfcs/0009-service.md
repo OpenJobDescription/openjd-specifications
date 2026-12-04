@@ -731,8 +731,8 @@ A Step, a Service, a Job Environment, or an Environment Template's `environment`
   effective values, set of Environments, or Sessions applies in the same way to a Service, for example §3 item 4,
   §3.2.1, §3.2.2, §3.3, §4 items 3–7 and the bullets after §4's item list, §4.5, §7.4, §7.4.1, and §7.6 rule 6, and that
   an evaluation or resolution for a Service counts as one for a Step wherever RFC 0010's rules speak of an `enableIf`
-  evaluated, or `hostRequirements` resolved, for no Step. No *enableIf* is evaluated and no *hostRequirements* are
-  resolved for an attached Service with an empty scope
+  evaluated, or `hostRequirements` resolved, for no Step. No Environment's *enableIf* is evaluated, and no
+  *hostRequirements* are resolved, for an attached Service with an empty scope (its entries' own *enableIf* still are)
   ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)).
 * [§3](../wiki/2023-09-Template-Schemas.md#3-steptemplate) item 4 says that a Step's `dependencies` may name Services,
   and the paragraph after the item list that a Step need not repeat a Step dependency that a Service it lists already
@@ -872,7 +872,8 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
   or a Step Environment of a Step that lists it, first exits those Environments, so their `onExit` still reaches the
   Service. When the scope completes, such a Session may stay open; before the other stops, the whole Session is ended.
   After an instance or start failure that ends the Service Session (a relaunch in a new Session, a relocation, or
-  FAILED), it ends without waiting for those Sessions, and step 8 ends them. The Basic Example [Execution
+  FAILED), it ends without waiting for those Sessions or for the Services that depend on it; step 8 then ends the
+  Sessions and stops the dependents, or, for a FAILED Service, they end as the scope fails. The Basic Example [Execution
   order](#execution-order) shows the order of a start and a stop.
 * [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) defines instance failures and
   start failures and the scheduler's steps after one: canceling or keeping running Tasks, relaunching under the restart
@@ -1230,7 +1231,7 @@ management system may show them to anyone who can see the Job. They are not secr
 ## Prototype
 
 The prototype is commit
-[`464ad39a`](https://github.com/mwiebe/openjd-rs/commit/464ad39ad97daf2a92ccaa25f3d37186698586e5), the head of the
+[`0075b195`](https://github.com/mwiebe/openjd-rs/commit/0075b195ce2d017e20a9bde844a85aac0b656a96), the head of the
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
 alongside this RFC. It is built on commit
 [`c98e1e65`](https://github.com/mwiebe/openjd-rs/commit/c98e1e65744264514c9e60ba654308b94cb2ecc6) of the

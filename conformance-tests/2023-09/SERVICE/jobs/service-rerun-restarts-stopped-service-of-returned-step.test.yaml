@@ -11,13 +11,16 @@
 # checks that S1's onEnter and A's Task have each run twice. Nothing orders C
 # after S1's second onExit (lifecycle constraint 7), so S1's exits are not
 # counted. Counts are kept in marker files in the host's temp directory keyed
-# by Job.Name and deleted by C's second run.
+# by Job.Name. Step Init removes any an earlier run left, and both Services
+# list Init, so they start after it; C's second run deletes them.
 template:
   specificationVersion: jobtemplate-2023-09
   extensions: [SERVICE, ENV_PARAMS, EXPR]
   name: RerunRestartsStoppedServiceOfReturnedStep
   services:
   - name: S1
+    dependencies:
+    - step: Init
     ports:
     - name: main
     healthCheck:
@@ -45,6 +48,8 @@ template:
               f.write("x\n")
           print(label, flush=True)
   - name: S2
+    dependencies:
+    - step: Init
     ports:
     - name: main
     healthCheck:
@@ -86,8 +91,15 @@ template:
                   print("S2_INSTANCE_1_EXITING", flush=True)
                   sys.exit(1)
   steps:
+  - name: Init
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "import glob, os, sys, tempfile; [os.remove(p) for p in glob.glob(os.path.join(tempfile.gettempdir(), 'openjd-' + sys.argv[1] + '.*'))]", "{{ Job.Name }}"]
   - name: A
     dependencies:
+    - dependsOn: Init
     - service: S1
     - service: S2
     script:

@@ -1,4 +1,4 @@
-# Section 9 item 4 / Section 9 scope rule 2 / Section 9.1 rule 2 (RFC 0009):
+# Section 9 item 4 / Section 9 visibility item 2 / Section 9.1 rule 2 (RFC 0009):
 # a Service may depend on another Service in the same list with
 # `service: <name>`, which lets it reference that Service's `port`
 # and `connectAddress`, guarantees Back is READY before Front starts, and puts

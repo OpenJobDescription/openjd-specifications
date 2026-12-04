@@ -1,4 +1,4 @@
-# Section 9 scope rule 4 / Section 9.8 item 2 (RFC 0009): a Job Environment
+# Section 9 visibility item 4 / Section 9.8 item 2 (RFC 0009): a Job Environment
 # that lists a required Service in `dependencies` may reference its `port` and
 # `connectAddress`, under the same rule as a Step or a Service; listing a
 # required Service grants visibility and nothing more. Neither Step lists or
