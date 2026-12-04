@@ -1315,27 +1315,27 @@ describes. It can then check constraints 5–7 before the Job is created.
 > values are conditional.
 
 `SERVICE` requires `ENV_PARAMS`, so every document that lists `SERVICE` may use the *step* and *environment* forms. An
-*environment* entry, with its *required*, *enableIf*, and *parameters*, is permitted in the *dependencies* of a Step and
-of a Service, and not in those of an Environment, which does not request another Environment. A Service's *environment*
-entries work exactly as a Step's do, with "Step" read as "Service": they request, decline, and supply values to
-Environments, and the Service is held to the same rules. Which Environments a Service's entries can name is given in
-[&lt;Environment&gt;](#4-environment) item 8, the values they may read in
+*environment* entry, with its *required*, *enableIf*, and *parameters*, is permitted in the *dependencies* of a Step
+and of a Service, and not in those of an Environment, which does not request another Environment. A Service's
+*environment* entries work exactly as a Step's do, with "Step" read as "Service": they request, decline, and supply
+values to Environments, and the Service is held to the same rules. Which Environments a Service's entries can name is
+given in [&lt;Environment&gt;](#4-environment) item 8, the values they may read in
 [&lt;Service&gt;](#9-service-extension-service) item 4, and how the entries of a Service of an Environment Template
-resolve, and the `required: false` rule for them, in [Environment Template](#12-environment-template) item 6 constraint
-5. Wherever the `ENV_PARAMS` rules speak of a Step's entries, effective values, set of Environments, or Sessions, as
-   [§3](#3-steptemplate) item 4 on how many *environment* entries an implementation must accept,
-   [§3.2.1](#321-resolving-external-environments), [§3.2.2](#322-effective-environment-parameter-values),
-   [§3.3](#33-hostrequirements), [&lt;Environment&gt;](#4-environment) items 3–7 and the bullets after its item list on
-   what is known before the Job is created, [§4.5](#45-environmentparameterdefinition-extension-env_params),
-   [§7.4](#74-template-processing-stages), [§7.4.1](#741-job-creation-with-env_params), and
-   [§7.6](#76-expression-fields) rule 6 do, they apply in the same way to a Service and its Sessions, over the
-   Environments that [&lt;Environment&gt;](#4-environment) item 8 makes available to it (for an attached Service with an
-   empty scope, see [§1.2.2](#122-services-from-environment-templates)). Wherever the `ENV_PARAMS` rules say what
-   happens to an *enableIf* that is evaluated for no Step, or *hostRequirements* that are resolved for no Step, as
-   [&lt;Environment&gt;](#4-environment) items 5 and 6 and [§7.4.1](#741-job-creation-with-env_params) steps 6 and 8 do,
-   an evaluation or resolution for a Service counts as one for a Step. No *enableIf* is evaluated and no
-   *hostRequirements* are resolved for an attached Service with an empty scope
-   ([§1.2.2](#122-services-from-environment-templates)). With the `SERVICE` extension, these constraints also apply:
+resolve, and the `required: false` rule for them, in [Environment Template](#12-environment-template) item 6
+constraint 5. Wherever the `ENV_PARAMS` rules speak of a Step's entries, effective values, set of Environments, or
+Sessions, as [§3](#3-steptemplate) item 4 on how many *environment* entries an implementation must accept,
+[§3.2.1](#321-resolving-external-environments), [§3.2.2](#322-effective-environment-parameter-values),
+[§3.3](#33-hostrequirements), [&lt;Environment&gt;](#4-environment) items 3–7 and the bullets after its item list on
+what is known before the Job is created, [§4.5](#45-environmentparameterdefinition-extension-env_params),
+[§7.4](#74-template-processing-stages), [§7.4.1](#741-job-creation-with-env_params), and [§7.6](#76-expression-fields)
+rule 6 do, they apply in the same way to a Service and its Sessions, over the Environments that
+[&lt;Environment&gt;](#4-environment) item 8 makes available to it (for an attached Service with an empty scope, see
+[§1.2.2](#122-services-from-environment-templates)). Wherever the `ENV_PARAMS` rules say what happens to an *enableIf*
+that is evaluated for no Step, or *hostRequirements* that are resolved for no Step, as
+[&lt;Environment&gt;](#4-environment) items 5 and 6 and [§7.4.1](#741-job-creation-with-env_params) steps 6 and 8 do,
+an evaluation or resolution for a Service counts as one for a Step. No *enableIf* is evaluated and no
+*hostRequirements* are resolved for an attached Service with an empty scope
+([§1.2.2](#122-services-from-environment-templates)). With the `SERVICE` extension, these constraints also apply:
 
 10. *dependsOn* must name a Step of the same Job Template, and *service* a Service of the same document's `services` or,
     in a Job Template, of its `externalServices`; neither may name the entity listing it.
@@ -3641,11 +3641,11 @@ Where:
 4. *dependencies* — The Steps and Services this Service depends on and the Environments it requests, declines, or
    supplies values to, each a [&lt;StepDependency&gt;](#32-stepdependency). The Service is started only once every
    *dependsOn*, *step*, and *service* entry is satisfied and every Service listed by an Environment its Sessions enter
-   is READY ([&lt;Environment&gt;](#4-environment) item 8), and is stopped before any Service it depends on (see [How
-   Jobs Are Run](How-Jobs-Are-Run#service-lifecycle)). A Step dependency orders the Service after the Step and nothing
-   more; the Step's output reaches the service host as it reaches any later Step, through a `PATH` Job Parameter or
-   other shared storage the scheduler provides. An *environment* entry requests, declines, or supplies values to an
-   Environment for the Service's Sessions as a Step's entry does for the Step's
+   is READY ([&lt;Environment&gt;](#4-environment) item 8), and is stopped before any Service it depends on, except one
+   whose instance has failed (see [How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle)). A Step dependency orders the
+   Service after the Step and nothing more; the Step's output reaches the service host as it reaches any later Step,
+   through a `PATH` Job Parameter or other shared storage the scheduler provides. An *environment* entry requests,
+   declines, or supplies values to an Environment for the Service's Sessions as a Step's entry does for the Step's
    ([&lt;StepDependency&gt;](#32-stepdependency) *environment*). The values that the *parameters* values and *enableIf*
    of an *environment* entry may reference are given in the [`ENV_PARAMS` Scope Summary](#732-env_params-scope-summary).
    `Step.Name`, which a Step's entries may reference, is not among them, since a Service belongs to no Step.

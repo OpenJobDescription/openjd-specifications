@@ -1,4 +1,4 @@
-# Section 1.2.2 / Section 9.9 and 14: an Environment's `dependencies`
+# Section 1.2.2 / Section 9.9: an Environment's `dependencies`
 # and `Service.*` references must resolve to a Service in the same document's
 # `services` list. Services defined in other documents are not visible.
 specificationVersion: environment-2023-09
