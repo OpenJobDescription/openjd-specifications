@@ -716,8 +716,14 @@ files.
 ### Depending on a Service
 
 A Step, a Service, a Job Environment, or an Environment Template's `environment` that uses a Service lists it in its
-`dependencies`, the list in which a Step or a Service also names the Steps it depends on (see
-[Dependencies are declared, and one list names both kinds](#dependencies-are-declared-and-one-list-names-both-kinds)).
+`dependencies`, the list in which a Step or a Service also names the Steps it depends on (see [Dependencies are
+declared, and one list names both kinds](#dependencies-are-declared-and-one-list-names-both-kinds)). A `service` entry's
+name resolves within its own document: to a Service the document declares or, in a Job Template, to an
+`externalServices` requirement, through which a Job Template reaches an attached Service. An Environment Template's
+Services and `environment` list only their own document's Services
+([§1.2](../wiki/2023-09-Template-Schemas.md#12-environment-template) item 6 constraint 5,
+[§4](../wiki/2023-09-Template-Schemas.md#4-environment) item 8 constraint 2; see [Environment Templates list only their
+own Services](#environment-templates-list-only-their-own-services)).
 
 * [§3.2](../wiki/2023-09-Template-Schemas.md#32-stepdependency) adds the `service` key to `<StepDependency>`, satisfied
   when the Service is READY, and lets a Service list a Step, satisfied when the Step completes. It says how the key
@@ -1077,6 +1083,38 @@ conflict: they are two separate Services, and each document's `Service.Cache.*` 
 Job Template reaches an attached Service only by naming it in `externalServices`, so that is the one
 place a name must match across documents, and the one place a Job Template may not also declare a
 Service of the same name.
+
+### Environment Templates list only their own Services
+
+An Environment Template's Services and its `environment` can list only the Services of their own document; there is no
+`externalServices` in an Environment Template. Take a queue that attaches a license proxy in one Environment Template
+and a render-farm cache in a second, whose Service needs a license. The second document's Service cannot name the
+first's proxy. That is deliberate, for three reasons.
+
+* An Environment Template is written without knowing what else the queue attaches, or in what order. A Job Template
+  names an attached Service in `externalServices` and the submission is rejected unless exactly one attachment provides
+  it, which is a contract between one Job and one queue. Between two attachments there is no one to hold that contract,
+  so a requirement there would have to be optional, with matching rules of its own for a provider that is missing, or
+  the queue would refuse every Job because of how its own attachments were combined. This RFC does not design those
+  rules.
+* Resolving a Service name across attachments would need rules of its own for a name that two attachments define, as
+  [§3.2.1](../wiki/2023-09-Template-Schemas.md#321-resolving-external-environments) has for Environments, and a
+  requirement's ports and protocols would have to be checked between attachments as well as against the Job Template.
+* The endpoint already has a path between attachments. The first document's client Environment, which lists its proxy
+  and sets, say, `LICENSE_SERVER` from `Service.Proxy.main.*`, is an Environment of an earlier attachment, so the
+  second document's Service may request it with `required: false` (see [An Environment Template's Service requests
+  another document's Environment only
+  optionally](#an-environment-templates-service-requests-another-documents-environment-only-optionally)). Its Session
+  then waits for the proxy and reads the endpoint from the Environment's variables, without its document naming the
+  proxy. The Service then depends on the proxy all the same: its Sessions enter an Environment that lists the proxy,
+  so [§9.1](../wiki/2023-09-Template-Schemas.md#91-service-scope) rule 2 puts its scope in the proxy's, and [Service
+  failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) step 8 stops it and starts it again
+  when the proxy begins a new Service Session.
+
+The cost is that the second document's Service reads the endpoint only through what the first document's Environment
+chooses to export, and that the queue's administrator has to attach the documents in that order. Allowing
+`externalServices` in an Environment Template, naming an earlier attachment's Service, is left to [Future
+Work](#future-work); it would keep every cycle within a document, since the name points only backward.
 
 ### Service Sessions enter the Job's Environments by the Steps' rule
 
@@ -1462,6 +1500,14 @@ could return as future work if a per-Service *external* wrapper is ever needed.
   `openjd_service_var` message, and files published under `Service.<name>.File.*`, with the same visibility rule as the
   endpoint values. This RFC leaves it out because the endpoint suffices for the use cases it targets and the
   scheduler-mediated channel needs a design of its own.
+* **`externalServices` in an Environment Template.** An Environment Template's Service, or its `environment`, could name
+  a Service of an Environment Template attached before it through a requirement of its own, matched when the Job is
+  created as a Job Template's are, with rules for a name that two earlier attachments define. Such a requirement would
+  need to be optional, so that a queue whose attachments do not provide it runs the requiring Service without the one it
+  names instead of rejecting every Job, as [Environment Templates list only their own
+  Services](#environment-templates-list-only-their-own-services) explains. Every such name points to an earlier
+  document, so cycles would still lie within one document. Today the endpoint passes between attachments only through an
+  earlier attachment's client Environment.
 * **The host and port functions in `EXPR`.** `join_host_port`, `split_host_port`, `is_ipv4`, `is_ipv6`, and `repr_sh`
   of an `int` and of a `list[int]` are useful without a Service, for example to format an endpoint given as a Job
   Parameter. A later change to the Expression Language could move them from `SERVICE` to `EXPR` (see [The host and port

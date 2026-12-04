@@ -487,6 +487,9 @@ entries exactly as a Step does (see [Environment Parameters](#environment-parame
 and of the Environment Templates attached before it. An enabled entry that does not name its own document's
 **Environment** gives `required: false`, since its author cannot know whether the queue attaches it ([Template Schemas
 §1.2](2023-09-Template-Schemas#12-environment-template) item 6 constraint 5).
+An Environment Template's **Services** and `environment` list only their own document's **Services**. To use an
+earlier attachment's **Service**, a **Service** enters that attachment's client **Environment**, requesting it with
+`required: false` when it is `ON_REQUEST`, and that **Environment** reads the endpoint for it.
 A Job Template that reads the endpoint itself declares the **Service** and the ports it uses in `externalServices` (see
 [Section 9.8](2023-09-Template-Schemas#98-servicerequirement)) and lists it in `dependencies` as it would an inline
 **Service**; at submission the scheduler matches each requirement to exactly one attached **Service** of that name
