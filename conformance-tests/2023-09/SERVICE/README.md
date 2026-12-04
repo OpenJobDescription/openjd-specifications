@@ -979,8 +979,8 @@ See the top-level [conformance README](../../README.md) for the standard runner 
    launched (an Environment's or the Service's `onEnter` exiting non-zero) is a start failure that consumes a restart
    and must be relaunched in a new Service Session. In every case the Service Session must be ended (`onRun` and any
    in-flight `onHealthCheck` canceled, `onExit` run if any action of the Service ran, Environments exited) when the
-   scope completes or fails — that is, when no Step in the Service's scope has a Task left to run — a Service being
-   stopped before any Service it depends on whose instance has not failed.
+   scope completes or fails — that is, when no Step in the Service's scope has a Task left to run — each Service stopped
+   before the Services it depends on, except one whose current instance has failed.
 6. Under `WRAP_ACTIONS`, a wrapping Environment that a Service Session enters must run its `onWrapService*` hooks in
    place of the Service's actions with `WrappedAction.*` and `WrappedService.*` populated, scanning the wrap script's
    stdout for `openjd_*` messages.
