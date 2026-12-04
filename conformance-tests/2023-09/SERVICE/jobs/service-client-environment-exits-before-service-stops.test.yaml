@@ -1,6 +1,6 @@
-# How Jobs Are Run Service lifecycle constraint 6 (RFC 0009): a Service that
-# has not FAILED is not stopped while a Session is still inside an Environment
-# that lists it. When the scope completes, the scheduler first exits those
+# How Jobs Are Run Service lifecycle constraint 6 (RFC 0009): a Service whose
+# current instance has not failed is not stopped while a Session is still
+# inside an Environment that lists it. When the scope completes, the scheduler first exits those
 # Environments in each such Session, so an Environment's onExit that reaches
 # the Service still finds it running, and the Session may stay open for Tasks
 # that need none of them.
