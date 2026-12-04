@@ -5,15 +5,15 @@ Conformance tests for the `SERVICE` extension defined in [RFC 0009 — Services]
 ## What this extension does
 
 `SERVICE` adds a new entity, the `<Service>` (Template Schemas §9): a long-lived process that a scheduler starts before
-scheduling the Tasks in its scope, keeps running for the lifetime of its scope, and stops once the scope no longer needs
-it. A Step depends on a Service by listing `service: <name>` in its `dependencies` (§3.2), beside the Steps it lists
-with `step` (or `dependsOn`), and a Service depends on Steps and other Services the same way. `SERVICE` requires
-`ENV_PARAMS` (RFC 0010) and `EXPR`, so a Service may also request Environments and supply their parameters with
-`environment:` entries. A Service Session chooses its Environments exactly as a Task Session does under RFC 0010, among
-those of its own document and of the Environment Templates attached before it, with no exception for an Environment that
-lists the Service: a Service whose Sessions would enter such an Environment is a cycle. A Service publishes one or more
-named ports, each TCP (the default) or UDP, whose endpoint the entities that depend on it read through the `Service.*`
-format-string scope.
+scheduling the Tasks in its scope, keeps it READY for the lifetime of its scope apart from suspension, and stops once
+the scope no longer needs it. A Step depends on a Service by listing `service: <name>` in its `dependencies` (§3.2),
+beside the Steps it lists with `step` (or `dependsOn`), and a Service depends on Steps and other Services the same way.
+`SERVICE` requires `ENV_PARAMS` (RFC 0010) and `EXPR`, so a Service may also request Environments and supply their
+parameters with `environment:` entries. A Service Session chooses its Environments exactly as a Task Session does under
+RFC 0010, among those of its own document and of the Environment Templates attached before it, with no exception for an
+Environment that lists the Service: a Service whose Sessions would enter such an Environment is a cycle. A Service
+publishes one or more named ports, each TCP (the default) or UDP, whose endpoint the entities that depend on it read
+through the `Service.*` format-string scope.
 
 ```yaml
 # Job Template (§1.1)
@@ -402,11 +402,11 @@ SERVICE/
 │   ├── 9.1--transitive-scope-via-dependent-service.yaml
 │   ├── 9.1--service-dependency-cycle-three.invalid.yaml
 │   ├── 9.1--service-dependency-cycle.invalid.yaml
+│   ├── 9.1--service-listed-only-by-unused-service.invalid.yaml
 │   ├── 9.1--service-references-service-without-dependency.invalid.yaml
 │   ├── 9.1--step-environment-references-service-without-dependency.invalid.yaml
 │   ├── 9.1--step-script-references-service-without-dependency.invalid.yaml
 │   ├── 9.1--unused-service-via-unrequested-environment.invalid.yaml
-│   ├── 9.1--service-listed-only-by-unused-service.invalid.yaml
 │   ├── 9.1--unused-service-with-own-dependencies.invalid.yaml
 │   ├── 9.1--unused-service.invalid.yaml
 │   │  # §9.2–§9.7 <ServiceName>, <ServicePort>, health, restart, script, actions
@@ -764,8 +764,9 @@ SERVICE/
   `REDACTED_ENV_VARS`, and its value is masked in the log either way
   (`service-on-enter-openjd-redacted-env-with-extension`, `service-on-enter-openjd-redacted-env-without-extension`).
   `onEnter` can read its own Service's endpoint (lifecycle constraint 1) and unset a declarative variable with
-  `openjd_unset_env`; `openjd_env` from `onRun` and `onHealthCheck` is ignored; and `openjd_fail` from `onExit` fails
-  that action though it exits 0, without failing the scope (`service-action-messages`).
+  `openjd_unset_env`; `openjd_env` from `onRun` and `onHealthCheck` is ignored; and an `onExit` that emits `openjd_fail`
+  does not fail the scope (`service-action-messages`). That the message marks `onExit` failed has no output a runner
+  must show, so it is not checked.
 - **Session end** (constraints 6–7): a Service's Session is ended, and its `onExit` run, when the scope fails
   (`service-on-exit-runs-after-task-failure`, `service-max-restarts-exhausted-task-never-runs`); a failing `onExit` does
   not fail the scope (`service-on-exit-failure-does-not-fail-scope`); `onExit` is not run when no action of the Service
@@ -854,8 +855,8 @@ SERVICE/
   ready timeout is an instance failure: the in-flight `onHealthCheck` is canceled, no Task runs, and `onExit` runs
   (`service-readiness-timeout-fails-scope`). A probe in flight when `onRun` exits is canceled, and no probe result after
   the exit makes the instance READY (`service-probe-after-on-run-exit-does-not-make-ready`; constraint 10). An
-  `openjd_fail` message from `onRun` is an instance failure in itself: the runtime cancels `onRun` — the instance never
-  gets to print past it — and relaunches with the message as the reason
+  `openjd_fail` message from `onRun` is an instance failure in itself: the scheduler cancels `onRun` — the instance
+  never gets to print past it — and relaunches with the message as the reason
   (`service-on-run-openjd-fail-cancels-and-relaunches`); from `onEnter` the message fails the action whatever its exit
   status, a start failure that with `maxRestarts` 0 fails the scope while `onExit` still runs
   (`service-on-enter-openjd-fail-exit-zero-is-start-failure`). A start failure — the `onEnter` of an Environment only
@@ -872,8 +873,8 @@ SERVICE/
   Service that then begins a new Service Session runs no further Tasks, so every later Task reads the new endpoint from
   the Environment's `variables`, in a new Session (`service-new-session-ends-client-sessions`). A new Service Session is
   required only after a start failure or host loss (step 3), and a start failure cannot be made to happen after the
-  Service has served a Task, so a runner that relaunches every instance in place passes both fixtures without restarting
-  a dependent or ending a client Session; each fixture's header says so.
+  Service has served a Task, so a runner that relaunches every instance in place passes these fixtures without
+  restarting a dependent or ending a client Session; each fixture's header says so.
 - **Health after READY** (§9.4, *How Jobs Are Run* Service failure and restart): the probe that proved readiness keeps
   running every `healthIntervalSeconds`, and `failureThreshold` consecutive failures make the instance UNHEALTHY, an
   instance failure that takes the ordinary restart decision. A `COMMAND` probe that starts exiting non-zero after Task 1
