@@ -983,7 +983,9 @@ idle Service (only under `KEEP`, since under `RERUN` suspension would discard ev
 Under `RERUN`, a Step outside the scope that depends on a returned Step has its completed and running Tasks returned to
 the queue too (step 7 of [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart)). Its
 Tasks consumed the scope's results, which `RERUN` says depend on the lost instance, so keeping them would let stale data
-flow on to later Steps. A Service that lists a returned Step consumed them too, so it is stopped, or has its
+flow on to later Steps. A Step that has already failed stays failed, and so does a Step in the scope of a FAILED Service:
+the first failure has already decided that the Job fails, and a Step returned to pending in a FAILED Service's scope
+could never be scheduled, so the Job would never end. A Service that lists a returned Step consumed them too, so it is stopped, or has its
 `completedTasks` applied if it had already stopped without failing, as are the Services that depend on it, and it starts
 again only after that Step has completed again. Each of them applies its own `completedTasks` to its own scope, and a
 Task is returned when any rule that applies to it returns it, since a Task that one rule returns cannot keep its result.
