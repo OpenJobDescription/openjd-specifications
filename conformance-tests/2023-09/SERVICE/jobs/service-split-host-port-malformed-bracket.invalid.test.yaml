@@ -1,0 +1,39 @@
+# Expression Language §2.2.4 (RFC 0009): split_host_port of a value with
+# malformed brackets is an error, not null. The Step's script reads it from a
+# Job Parameter, so the error is found at template validation, with the
+# parameter's default, or when the Task's script is resolved; either way the
+# Task does not run.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  name: SplitHostPortMalformedBracket
+  parameterDefinitions:
+  - name: Endpoint
+    type: STRING
+    default: "[::1"
+  services:
+  - name: Store
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "import time; print('openjd_service_ready: up', flush=True); time.sleep(600)"]
+          cancelation:
+            mode: TERMINATE
+  steps:
+  - name: Use
+    dependencies:
+    - service: Store
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('TASK_MUST_NOT_RUN', '{{ split_host_port(Param.Endpoint) }}', {{ Service.Store.main.port }})"]
+
+expected:
+  forbidden:
+  - TASK_MUST_NOT_RUN

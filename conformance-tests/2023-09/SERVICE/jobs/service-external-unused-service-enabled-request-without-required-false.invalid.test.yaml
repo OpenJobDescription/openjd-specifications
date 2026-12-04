@@ -1,0 +1,53 @@
+# Section 1.2.2 and Section 1.2 item 6 constraint 5 (RFC 0009): the twin of
+# service-external-enabled-request-without-required-false.invalid with the
+# attached Service Cache unused: nothing in the Job lists it, so its scope is
+# empty. An attached Service with an empty scope takes no part in §7.4.1 steps
+# 5 to 8, but the rule that an enabled entry for another document's
+# Environment gives `required: false` is not one of those and is applied
+# whatever its scope. The entry's enableIf reads a Job Parameter, so the rule
+# is checked when the Job is created, and the submission is rejected.
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: ExternalUnusedServiceEnabledRequestWithoutRequiredFalse
+  steps:
+  - name: Use
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('TASK_MUST_NOT_RUN')"]
+
+environments:
+- specificationVersion: environment-2023-09
+  extensions: [ENV_PARAMS, EXPR]
+  environment:
+    name: Tools
+    activation: ON_REQUEST
+    variables:
+      TOOLS: "yes"
+- specificationVersion: environment-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  parameterDefinitions:
+  - name: UseTools
+    type: BOOL
+    default: true
+  services:
+  - name: Cache
+    dependencies:
+    - environment: Tools
+      enableIf: Param.UseTools
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "import time; print('SERVICE_STARTED', flush=True); print('openjd_service_ready: up', flush=True); time.sleep(600)"]
+          cancelation:
+            mode: TERMINATE
+
+expected:
+  forbidden:
+  - TASK_MUST_NOT_RUN
