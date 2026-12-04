@@ -705,7 +705,8 @@ SERVICE/
 - **Stop ordering** (constraint 4): a Service that depends on another is stopped first, so its `onExit` can still reach
   the upstream Service (`service-stop-order-dependent-service-stopped-first`). That fixture covers the order when a
   scope completes. After an instance or start failure the order does not apply: the failed Service's Session ends at
-  once, and its dependents are stopped afterwards (Service failure and restart step 8).
+  once, and its dependents are stopped afterwards (Service failure and restart step 8), or stop as their scopes fail
+  when it is FAILED (step 4).
 - **Scope from dependencies** (§9.1; How Jobs Are Run Service lifecycle constraints 3, 4, 6, and 7): a Service that one
   Step lists is stopped, and its `onExit` run, once that Step completes, while a dependent Step outside the scope runs
   without the Service and is not ordered after its `onExit` (`service-scope-stopped-before-dependent-step`); two

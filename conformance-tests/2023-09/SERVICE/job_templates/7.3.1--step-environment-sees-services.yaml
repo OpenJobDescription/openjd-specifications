@@ -1,4 +1,4 @@
-# Section 9 scope rule 3 (RFC 0009): a Step Environment may reference the
+# Section 9 visibility item 3 (RFC 0009): a Step Environment may reference the
 # `port` and `connectAddress` of every Service its Step lists in
 # `dependencies`; a Step Environment follows its Step's dependencies (Section
 # 9.1 rule 1) and is entered only by the Task Sessions of its Step.

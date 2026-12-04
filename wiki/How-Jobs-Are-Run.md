@@ -236,7 +236,7 @@ reach the service process from every host in the scope, and from the host of eve
 `dependencies` or whose **Sessions** enter an **Environment** that lists it. A **Service Session** is a **Session** in
 every other respect too: it has its own working directory, and it receives [Path Mapping Rules](#path-mapping) for the
 **Service host** the same way a **Session** running Tasks does, so `PATH` Job Parameters in a **Service**'s actions are
-mapped for the host the **Service** runs on. Two things that end a **Session** that runs Tasks do not end a **Service
+mapped for the host the **Service** runs on. Two failures that would end any other **Session** do not end a **Service
 Session** (see [Sessions](#sessions)): a failed or canceled `onHealthCheck`, which is one probe result, and an `onRun`
 that exits or is canceled and is then relaunched in the same **Service Session** ([Service failure and
 restart](#service-failure-and-restart) step 3). A failed `onEnter`, of the **Service** or of an **Environment** it
@@ -250,15 +250,16 @@ relaunch creates a new one. A **Service** is always in exactly one of four state
 three: no instance has been launched, the current one has not yet passed a health-check probe, or the previous one
 failed and a relaunch is pending or in progress), **READY** (the current instance has passed a health-check probe and
 has had no instance failure since: it has not failed `failureThreshold` consecutive probes, exited, emitted
-`openjd_fail`, or reached its `timeout`), **UNHEALTHY** (the current instance has failed
-`failureThreshold` consecutive health-check probes and is being stopped; a transient state in which, for every other
-purpose including Task scheduling, the **Service** is not **READY**), or **FAILED** (the **Service** will not be
-relaunched and its scope has failed). A **Service** is **UNREADY** from Job creation. Starting a **Service** means
-opening a **Service Session** on a host that satisfies the **Service**'s combined host requirements and, within it,
-entering the **Environments** its **Sessions** enter, running `onEnter` if defined, launching `onRun`, and probing it
-with its health check. When a probe succeeds, the **Service** is **READY**, and the health check keeps probing it for as
-long as `onRun` runs: `failureThreshold` consecutive failed probes after **READY** make the instance **UNHEALTHY**,
-which is an instance failure (see [Service failure and restart](#service-failure-and-restart)).
+`openjd_fail`, or reached its `timeout`), **UNHEALTHY** (the current instance has failed `failureThreshold` consecutive
+health-check probes and is being stopped; a transient state in which, for every other purpose including Task scheduling,
+the **Service** is not **READY**), or **FAILED** (the **Service** will not be relaunched and its scope has failed). A
+**Service** is **UNREADY** from Job creation. Starting a **Service** means opening a **Service Session** on a host that
+satisfies the **Service**'s combined host requirements and, within it, entering the **Environments** its **Sessions**
+enter, running `onEnter` if defined, launching `onRun`, and probing it with its health check. When a probe succeeds, the
+**Service** is **READY**, and the health check keeps probing it while `onRun` runs, until the scope completes or a stop
+of the **Service** is decided (see [Service failure and restart](#service-failure-and-restart)): `failureThreshold`
+consecutive failed probes after **READY** make the instance **UNHEALTHY**, which is an instance failure (see [Service
+failure and restart](#service-failure-and-restart)).
 
 A scheduler must satisfy the following constraints; how it satisfies them is its own concern.
 
@@ -276,12 +277,14 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
    until that **Service** is **READY**. Once they are, Tasks are scheduled exactly as described above, with no change to
    how **Sessions** are formed, except that a **Session** that entered an **Environment** that lists a **Service**, or a
    Step **Environment** of a Step that lists it, runs no further Tasks once the scheduler has decided that the
-   **Service** will begin a new **Service Session**, including a **Session** still running such an **Environment**'s
-   `onEnter` then ([Service failure and restart](#service-failure-and-restart) steps 7 and 8, and constraint 6).
-4. A **Service** is stopped before any **Service** it depends on, except one whose current instance has failed: after
-   an instance or start failure, a **Service**'s **Service Session** ends without waiting for the **Services** that
-   depend on it (constraint 6), and step 8 then stops them. **Services** neither of which depends on the other may be
-   stopped concurrently.
+   **Service** will begin a new **Service Session** ([Service failure and restart](#service-failure-and-restart) steps 7
+   and 8, and constraint 6). This applies also to a **Session** that is still running such an **Environment**'s
+   `onEnter` at that moment.
+4. A **Service** is stopped before any **Service** it depends on, except one whose current instance has failed: after an
+   instance or start failure, a **Service**'s **Service Session** ends without waiting for the **Services** that depend
+   on it (constraint 6). Step 8 then stops them, or, when the **Service** becomes **FAILED**, they stop as their scopes
+   fail (step 4, since each dependent's scope is within the **Service**'s). **Services** neither of which depends on the
+   other may be stopped concurrently.
 5. A **Service** has at most one live **Service Session** at a time, and at most one running `onRun` within it. A
    **Service Session** is live from when it is opened until constraint 7 has completed for it, or, after host loss
    (step 6), until the scheduler has released the host's allocations; so a new **Service Session**, for a relocation or
@@ -309,8 +312,8 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
    **Sessions**, or for the **Services** that depend on it (constraint 4): the instance has failed (step 2 cancels it if
    it is still running), or after a start failure none was launched, so their **Environments**' `onExit` cannot rely on
    reaching it. Step 8 ends such a **Session** once the scheduler has decided that the **Service** will begin a new
-   **Service Session**, and a **Session** inside an **Environment** that lists a **FAILED** **Service** exits it on its
-   own course.
+   **Service Session**, and a **Session** inside an **Environment** that lists a **FAILED** **Service** ends as any
+   **Session** does once step 4 has failed and canceled its Tasks.
 7. Before a **Service Session** ends: any running **Action** is canceled with its own cancelation method; `onExit` runs
    if it is defined and any **Action** of the **Service** has run; then every **Environment** entered is exited in
    reverse order, as at the end of any **Session**. Then the working directory is deleted and the host's allocated
@@ -413,9 +416,9 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
    **Service** that depends on it, applies to that **Service**'s own scope as step 8's first paragraph says. Where this
    **Service**, or a **Service** that depends on it, has no **Service Session** (its scope completed without its
    becoming **FAILED**, or it is suspended), its `completedTasks` is applied to its scope's completed Tasks in the same
-   way, and it is started again when a Step of its scope next becomes schedulable. A **FAILED** **Service** stays
-   **FAILED**, and nothing of its scope is returned for it. The Steps that the `RERUN` of this **Service**, or of a
-   **Service** that depends on it, returns are handled by this step in turn.
+   way, with the same exception, and it is started again when a Step of its scope next becomes schedulable. A **FAILED**
+   **Service** stays **FAILED**, and nothing of its scope is returned for it. The Steps that the `RERUN` of this
+   **Service**, or of a **Service** that depends on it, returns are handled by this step in turn.
 8. **Dependents of a relaunched Service.** When the scheduler has decided that a **Service** will begin a new **Service
    Session** (after a start failure, host loss, suspected port conflict, suspension, relocation, or a stop under step
    7), every **Service** that depends on it, directly or transitively, by listing it or by entering an **Environment**
@@ -431,18 +434,19 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
    will begin one (it is suspended, or was stopped because its scope completed) holds no endpoint: it is not stopped,
    and is started again under constraint 9 or step 7 when a Step of its scope next becomes schedulable. The dependent's
    `completedTasks` applies to its own scope as for any instance that is stopped and started again: under `RERUN` its
-   completed Tasks are returned to the queue and its running Tasks are canceled and returned to the queue, and under
-   `KEEP` they keep their results or are left to finish or fail on their own. A dependent whose restart policy gives no
-   `completedTasks` (permitted when its `maxRestarts` is 0) is handled here as a `RERUN` **Service**; one that wants its
-   completed Tasks kept gives `completedTasks: KEEP` whatever its `maxRestarts`. A Task can be in the scopes of several
-   **Services** handled this way ([Template Schemas §9.1](2023-09-Template-Schemas#91-service-scope) rule 2). It is
-   returned to the queue when any rule that applies to it returns it (steps 1 and 3 for a `RERUN` **Service** that
-   failed, step 7's first paragraph, or the `RERUN` of a **Service** handled under step 7 or this step), a running Task
-   being canceled first unless that rule lets it finish and then returns it (step 7's first paragraph), and is otherwise
-   kept or left to finish. Returning or canceling a Task this way is not a Task failure; a Task left running under
-   `KEEP` that fails is retried under the ordinary Task retry rules, as in step 1. The Steps that a dependent's `RERUN`
-   returns are handled by step 7 as any `RERUN`'s are. A relaunch within the same **Service Session** keeps the same
-   ports and requires nothing of dependents.
+   completed Tasks are returned to the queue and its running Tasks are canceled and returned to the queue, except those
+   of a Step that has failed or that is in the scope of a **FAILED** **Service** (step 7), and under `KEEP` they keep
+   their results or are left to finish or fail on their own. A dependent whose restart policy gives no `completedTasks`
+   (permitted when its `maxRestarts` is 0) is handled here as a `RERUN` **Service**; one that wants its completed Tasks
+   kept gives `completedTasks: KEEP` whatever its `maxRestarts`. A Task can be in the scopes of several **Services**
+   handled this way ([Template Schemas §9.1](2023-09-Template-Schemas#91-service-scope) rule 2). It is returned to the
+   queue when any rule that applies to it returns it (steps 1 and 3 for a `RERUN` **Service** that failed, step 7's
+   first paragraph, or the `RERUN` of a **Service** handled under step 7 or this step), a running Task being canceled
+   first unless that rule lets it finish and then returns it (step 7's first paragraph), and is otherwise kept or left
+   to finish. Returning or canceling a Task this way is not a Task failure; a Task left running under `KEEP` that fails
+   is retried under the ordinary Task retry rules, as in step 1. The Steps that a dependent's `RERUN` returns are
+   handled by step 7 as any `RERUN`'s are. A relaunch within the same **Service Session** keeps the same ports and
+   requires nothing of dependents.
 
    A **Session** that runs Tasks holds endpoint values in the same way, in the `variables` and actions of the
    **Environments** it entered. So when the scheduler has decided that a **Service** will begin a new **Service

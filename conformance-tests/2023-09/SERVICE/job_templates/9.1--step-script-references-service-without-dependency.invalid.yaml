@@ -1,4 +1,4 @@
-# Section 9 scope rule 3 / Section 9.9 (RFC 0009): a Step's script may
+# Section 9 visibility item 3 / Section 9.9 (RFC 0009): a Step's script may
 # reference Service.<name>.* only when the Step lists `service: <name>` in its
 # `dependencies`. Render references Service.Store.main.port without the
 # dependency and is rejected; the reference is not taken as an implicit

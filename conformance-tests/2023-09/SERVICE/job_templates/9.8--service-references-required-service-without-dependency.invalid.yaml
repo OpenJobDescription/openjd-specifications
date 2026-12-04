@@ -1,4 +1,4 @@
-# Section 9 scope rule 2 / Section 9.8 item 2 / Section 9.9 (RFC 0009):
+# Section 9 visibility item 2 / Section 9.8 item 2 / Section 9.9 (RFC 0009):
 # an inline Service may reference a required Service's `port` and
 # `connectAddress` only when it lists `service: <name>` in its `dependencies`.
 # Proxy references Service.Ext.main without depending on Ext and is rejected.

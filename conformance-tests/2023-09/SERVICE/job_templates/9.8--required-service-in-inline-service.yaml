@@ -1,4 +1,4 @@
-# Section 9.8 item 2 / Section 9 scope rule 2 (RFC 0009): an inline Service may
+# Section 9.8 item 2 / Section 9 visibility item 2 (RFC 0009): an inline Service may
 # reference a required Service's `port` and `connectAddress` when it lists
 # `service: <name>` in its `dependencies`, as it would for another inline
 # Service; a required Service is READY before any Service or Task that lists
