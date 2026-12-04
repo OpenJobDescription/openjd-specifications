@@ -1,5 +1,5 @@
-# Section 1.2 item 6 constraint 4 / Section 3.2 constraint 12 / Section 9.9 item
-# 10: the dependencies among an Environment Template's Services must be
+# Section 1.2 item 6 constraint 4 / Section 3.2 constraint 12 / Section 9.9:
+# the dependencies among an Environment Template's Services must be
 # acyclic, as in a Job Template. Front depends on Service Back and Back on
 # Service Front.
 specificationVersion: environment-2023-09

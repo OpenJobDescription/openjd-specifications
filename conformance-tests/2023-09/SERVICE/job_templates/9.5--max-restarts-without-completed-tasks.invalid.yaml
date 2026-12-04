@@ -1,4 +1,4 @@
-# Section 9.5 item 2 / Section 9.9 item 12 (RFC 0009): when `maxRestarts` is
+# Section 9.5 item 2 / Section 9.9 (RFC 0009): when `maxRestarts` is
 # greater than 0, `completedTasks` must be provided. A template that allows a
 # relaunch must say what a relaunch means for the Tasks that completed against
 # the previous instance; there is no default.

@@ -1,5 +1,6 @@
-# Template Schemas §9 / §9.9 item 7: SERVICE requires EXPR; a template that
-# lists SERVICE alone must be rejected.
+# Template Schemas §9 / §9.9: SERVICE requires EXPR; a template that
+# lists SERVICE and ENV_PARAMS without EXPR must be rejected. ENV_PARAMS
+# requires EXPR too, so RFC 0010's rule also rejects it.
 template:
   specificationVersion: jobtemplate-2023-09
   extensions: [SERVICE, ENV_PARAMS]

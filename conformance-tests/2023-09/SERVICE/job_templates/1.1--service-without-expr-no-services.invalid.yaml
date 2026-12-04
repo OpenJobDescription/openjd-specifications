@@ -1,5 +1,6 @@
-# Section 9.9 item 7 (RFC 0009): the EXPR prerequisite applies to the
+# Section 9.9 (RFC 0009): the EXPR prerequisite applies to the
 # `extensions` list itself, even when the template declares no Service.
+# ENV_PARAMS requires EXPR too, so RFC 0010's rule also rejects it.
 specificationVersion: jobtemplate-2023-09
 extensions:
 - SERVICE

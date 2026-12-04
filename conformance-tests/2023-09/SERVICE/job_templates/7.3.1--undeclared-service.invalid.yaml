@@ -1,4 +1,4 @@
-# Section 9 / Section 9.9 item 1: a reference to a Service name that is not
+# Section 9 / Section 9.9: a reference to a Service name that is not
 # declared is invalid.
 specificationVersion: jobtemplate-2023-09
 extensions:

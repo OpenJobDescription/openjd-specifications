@@ -1,4 +1,4 @@
-# Section 9 / Section 9.9 item 1: a reference to a port name the Service does
+# Section 9 / Section 9.9: a reference to a port name the Service does
 # not declare is invalid.
 specificationVersion: jobtemplate-2023-09
 extensions:

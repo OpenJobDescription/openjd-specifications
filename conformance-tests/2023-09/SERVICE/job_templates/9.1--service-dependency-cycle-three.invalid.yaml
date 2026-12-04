@@ -1,4 +1,4 @@
-# Section 3.2 constraint 12 / Section 9.9 item 10: a cycle through three
+# Section 3.2 constraint 12 / Section 9.9: a cycle through three
 # Services (A -> B -> C -> A) is rejected like a cycle of two. Step1's
 # dependency on A is an edge into the cycle, not part of it.
 specificationVersion: jobtemplate-2023-09
