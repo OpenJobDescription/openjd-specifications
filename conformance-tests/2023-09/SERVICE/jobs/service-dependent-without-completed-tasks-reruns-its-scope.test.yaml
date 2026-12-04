@@ -10,11 +10,13 @@
 # scheduler should begin a new Service Session (step 3); its third serves the
 # rest (maxRestarts 2, KEEP). Every time Front is started again, Task 1 is
 # returned and runs again, so the fixture asserts that Task 1 has run as many
-# times as Front's onEnter has (twice under the reference runner). A scheduler
+# times as Front's onEnter has (twice under the reference runner); a later Step,
+# Check, which depends on Work, reads the counts once every Task of Work has
+# run, whatever order the requeued Task ran in. A scheduler
 # that relaunches every instance of Back in the same Service Session never
 # restarts Front, and then the fixture passes without exercising the rule.
 # Counts are kept in marker files in the host's temp directory keyed by
-# Job.Name and deleted by the last Task.
+# Job.Name and deleted by Check.
 template:
   specificationVersion: jobtemplate-2023-09
   extensions: [SERVICE, ENV_PARAMS, EXPR]
@@ -170,16 +172,29 @@ template:
               # Stay running while Back's first instance exits, so that the
               # scheduler sees Back UNREADY before Task 2 could be scheduled.
               time.sleep(1.5)
-          else:
-              counts = {}
-              for kind in ("back.enters", "front.enters", "back.runs", "task1.runs"):
-                  with open(base + kind) as f:
-                      counts[kind] = len(f.read().split())
-                  os.remove(base + kind)
-              print("BACK_RUNS", counts["back.runs"], flush=True)
-              print("TASK1_RUNS", counts["task1.runs"], "FRONT_ENTERS", counts["front.enters"], flush=True)
-              print("TASK1_RUNS_EQUAL_FRONT_ENTERS", counts["task1.runs"] == counts["front.enters"], flush=True)
           print("TASK", n, "DONE", flush=True)
+  - name: Check
+    dependencies:
+    - dependsOn: Work
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["{{ Task.File.Check }}", "{{ Job.Name }}"]
+      embeddedFiles:
+      - name: Check
+        type: TEXT
+        data: |
+          import os, sys, tempfile
+          base = os.path.join(tempfile.gettempdir(), "openjd-" + sys.argv[1] + ".")
+          counts = {}
+          for kind in ("back.enters", "front.enters", "back.runs", "task1.runs"):
+              with open(base + kind) as f:
+                  counts[kind] = len(f.read().split())
+              os.remove(base + kind)
+          print("BACK_RUNS", counts["back.runs"], flush=True)
+          print("TASK1_RUNS", counts["task1.runs"], "FRONT_ENTERS", counts["front.enters"], flush=True)
+          print("TASK1_RUNS_EQUAL_FRONT_ENTERS", counts["task1.runs"] == counts["front.enters"], flush=True)
 
 expected:
   output:

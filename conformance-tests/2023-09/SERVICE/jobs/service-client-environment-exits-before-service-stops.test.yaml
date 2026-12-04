@@ -11,7 +11,8 @@
 # outside the scope and runs after Store's scope has completed; Store's onExit
 # reports that it ran, and B checks that Store was stopped after Client's
 # onExit had reached it (the order is recorded in a marker file in the host's
-# temp directory keyed by Job.Name, which B removes).
+# temp directory keyed by Job.Name, which Client's onEnter empties and B
+# removes).
 template:
   specificationVersion: jobtemplate-2023-09
   extensions: [SERVICE, ENV_PARAMS, EXPR]
@@ -25,7 +26,7 @@ template:
       actions:
         onEnter:
           command: python
-          args: ["-c", "print('CLIENT_ENTERED')"]
+          args: ["-c", "import os, sys, tempfile; open(os.path.join(tempfile.gettempdir(), 'openjd-' + sys.argv[1] + '.order'), 'w').close(); print('CLIENT_ENTERED')", "{{ Job.Name }}"]
         onExit:
           command: python
           args: ["{{ Env.File.Exit }}", "{{ Service.Store.main.connectAddress }}", "{{ Service.Store.main.port }}", "{{ Job.Name }}"]

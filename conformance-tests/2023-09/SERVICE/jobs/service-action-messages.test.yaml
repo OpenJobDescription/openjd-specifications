@@ -8,9 +8,10 @@
 #   openjd_unset_env, so the later actions do not see it.
 # - openjd_env from onRun and from onHealthCheck is ignored: onExit sees
 #   neither variable.
-# - openjd_fail from onExit marks onExit failed even though it exits 0, which
-#   is reported but does not change the outcome of the scope, so the Job
-#   succeeds.
+# - onExit emits openjd_fail and exits 0. The message marks onExit failed,
+#   which is reported but does not change the outcome of the scope, so the
+#   Job succeeds; that onExit was marked failed has no output a runner must
+#   show, so only the Job's success is checked.
 # openjd_status and openjd_progress have no effect a runner's output must show,
 # so they are not checked here.
 template:
