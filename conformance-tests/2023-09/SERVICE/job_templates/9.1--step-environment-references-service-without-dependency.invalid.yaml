@@ -1,4 +1,4 @@
-# Section 9 scope rule 3 / Section 9.9 (RFC 0009): a Step Environment
+# Section 9 visibility item 3 / Section 9.9 (RFC 0009): a Step Environment
 # follows its Step's dependencies. Render's Step Environment references
 # Service.Store.main.port, but Render does not list `service: Store`, so the
 # template is rejected; Use depends on Store, so Store is not unused.

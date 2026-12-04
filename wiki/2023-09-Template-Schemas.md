@@ -231,12 +231,12 @@ the checks of the parameters its `environment:` entries supply and of the parame
 made only then, are not made, whichever document's Environment an entry names ([§3.2](#32-stepdependency) constraints 5,
 6 and 7, [§3.2.1](#321-resolving-external-environments) item 1, and resolving a value given as a format string), and an
 Environment's *enableIf* or *hostRequirements* that only such a Service would have read is evaluated or resolved once
-for the Job, as for an Environment that no Step enters (§7.4.1 steps 6 and 8). The errors that §7.4.1 steps 2 to 4 find
-in its entries, and other checks made when the Job is created, such as that a *maxRestarts* given as a format string
-resolves to 0 or greater ([§9.5.1](#951-numeric-fmtstring-fields)), are made whatever its scope, unless the rule itself
-is limited to Services with a non-empty scope, as item 4 below is. So an ambiguous name in an enabled entry (§3.2.1 item
-3), or an enabled entry that does not name the document's own *environment* and does not give `required: false`
-([§1.2](#12-environment-template) item 6 constraint 5), is reported whatever its scope. An error that template
+for the Job, as for one that is evaluated or resolved for no Step (§7.4.1 steps 6 and 8). The errors that §7.4.1 steps 2
+to 4 find in its entries, and other checks made when the Job is created, such as that a *maxRestarts* given as a format
+string resolves to 0 or greater ([§9.5.1](#951-numeric-fmtstring-fields)), are made whatever its scope, unless the rule
+itself is limited to Services with a non-empty scope, as item 4 below is. So an ambiguous name in an enabled entry
+(§3.2.1 item 3), or an enabled entry that does not name the document's own *environment* and does not give `required:
+false` ([§1.2](#12-environment-template) item 6 constraint 5), is reported whatever its scope. An error that template
 validation of its document finds, such as a literal value in an entry for that document's *environment* that the
 parameter's type does not accept, is reported whatever its scope.
 
@@ -1333,9 +1333,10 @@ rule 6 do, they apply in the same way to a Service and its Sessions, over the En
 [§1.2.2](#122-services-from-environment-templates)). Wherever the `ENV_PARAMS` rules say what happens to an *enableIf*
 that is evaluated for no Step, or *hostRequirements* that are resolved for no Step, as
 [&lt;Environment&gt;](#4-environment) items 5 and 6 and [§7.4.1](#741-job-creation-with-env_params) steps 6 and 8 do,
-an evaluation or resolution for a Service counts as one for a Step. No *enableIf* is evaluated and no
-*hostRequirements* are resolved for an attached Service with an empty scope
-([§1.2.2](#122-services-from-environment-templates)). With the `SERVICE` extension, these constraints also apply:
+an evaluation or resolution for a Service counts as one for a Step. No Environment's *enableIf* is evaluated, and no
+*hostRequirements* are resolved, for an attached Service with an empty scope; its entries' own *enableIf* still are
+([§7.4.1](#741-job-creation-with-env_params) step 2, [§1.2.2](#122-services-from-environment-templates)). With the
+`SERVICE` extension, these constraints also apply:
 
 10. *dependsOn* must name a Step of the same Job Template, and *service* a Service of the same document's `services` or,
     in a Job Template, of its `externalServices`; neither may name the entity listing it.
@@ -2867,9 +2868,9 @@ positive integer value in base-10, with optional white space around it
    "no timeout" and omit the underlying runtime's timeout flag in that case.
 
    <sup>3</sup> Available with the `SERVICE` extension. A `timeout` on a Service's `onRun` action is measured from
-   launch; its expiry is an instance failure of the Service when How Jobs Are Run counts it as one (see [How Jobs Are
-   Run](How-Jobs-Are-Run#service-failure-and-restart)). Each `onWrapService*` hook has the default of the Service action
-   it wraps.
+   launch; its expiry is an instance failure of the Service while the scope has work and no stop of the Service has been
+   decided (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)). Each `onWrapService*` hook has the
+   default of the Service action it wraps.
 
 4. *cancelation* — If defined, provides details regarding how this action should be canceled. If not provided, then it is
    treated as though provided with `<CancelationMethodTerminate>`.
@@ -3903,9 +3904,9 @@ Where:
 1. *maxRestarts* — The maximum number of times the scheduler will relaunch the Service after an instance failure or a
    start failure (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)). The initial launch is not a
    restart, so the default of 0 means the Service is not relaunched after a failure, and a Service with `maxRestarts: 2`
-   is relaunched after at most two failures. A new launch for another reason is not a restart and is not counted: after
-   a suspension, when a Service it depends on begins a new Service Session, or when a `RERUN` returns a Step of its
-   scope or one it lists (item 2). Must be 0 or greater.
+   is relaunched at most twice, once after each of its first two failures. A new launch for another reason is not a
+   restart and is not counted: after a suspension, when a Service it depends on begins a new Service Session, or when a
+   `RERUN` returns a Step of its scope or one it lists (item 2). Must be 0 or greater.
 2. *completedTasks* — Whether the results of the Tasks in the Service's scope depend on the state of the Service
    instance they ran against. It decides what happens, when a new instance is launched, to Tasks that completed
    successfully against a previous instance and to Tasks that were running at the time. Tasks not yet started are
@@ -3982,9 +3983,10 @@ Where:
    runs to completion and its `timeout` and `cancelation` apply as for any `<Action>`. A non-zero exit status or a
    timeout is a start failure of the Service (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)).
 2. *onRun* — The long-lived action whose process is the service. The scheduler starts it, probes it for readiness and
-   then for health, and expects it to run until canceled; an exit before then is an instance failure when How Jobs Are
-   Run counts it as one (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)). The scheduler stops the
-   Service by canceling *onRun* according to its `cancelation` method.
+   then for health, and expects it to run until canceled; an exit before then is an instance failure while the scope has
+   work and no stop of the Service has been decided (see [How Jobs Are
+   Run](How-Jobs-Are-Run#service-failure-and-restart)). The scheduler stops the Service by canceling *onRun* according
+   to its `cancelation` method.
 3. *onHealthCheck* — A short action the scheduler runs repeatedly, while *onRun* is running, as the probe of a
    `healthCheck` of type `COMMAND`; its exit status is the probe result (see
    [&lt;ServiceHealthCheck&gt;](#94-servicehealthcheck) and
@@ -4008,11 +4010,11 @@ Implementations of this specification must watch the stdout of *onEnter*, *onRun
 `openjd_status`, `openjd_progress`, and `openjd_fail` messages, and the stdout of *onRun* for the line
 `openjd_service_ready` when the Service's health check *type* is `STDOUT` (for *onHealthCheck*, see [Concurrency of
 onHealthCheck with onRun](#971-concurrency-of-onhealthcheck-with-onrun) rule 2). An `openjd_fail` message on *onRun*'s
-stdout is itself an instance failure, when How Jobs Are Run counts it as one: the scheduler must cancel *onRun* at once
-with its cancelation method, and the message is the failure's reason. An `openjd_fail` message on *onEnter*'s or
-*onExit*'s stdout marks that action failed when it exits, whatever its exit status — a start failure or an *onExit*
-failure respectively — and the message is that failure's reason. See [Service failure and
-restart](How-Jobs-Are-Run#service-failure-and-restart).
+stdout is itself an instance failure, while the scope has work and no stop of the Service has been decided: the
+scheduler must cancel *onRun* at once with its cancelation method, and the message is the failure's reason. An
+`openjd_fail` message on *onEnter*'s or *onExit*'s stdout marks that action failed when it exits, whatever its exit
+status — a start failure or an *onExit* failure respectively — and the message is that failure's reason. See [Service
+failure and restart](How-Jobs-Are-Run#service-failure-and-restart).
 
 Implementations must additionally watch the stdout of *onEnter* for `openjd_env`, `openjd_redacted_env`, and
 `openjd_unset_env`, with the same syntax and redaction rules as for an Environment's `onEnter` (see
