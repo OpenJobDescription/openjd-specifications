@@ -366,9 +366,12 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
    is handled with that **Service**, as below). Its running Tasks are returned to the queue as well, whether the
    scheduler cancels them at once or lets them finish and then returns them, and none of this counts as a Task failure.
    Step dependencies are then resolved again from scratch. `RERUN` says that the results of the scope's Tasks depend on
-   the lost instance, and a dependent Step's Tasks consumed those results, so their results are not valid either. A
-   **Service** that had been stopped because its scope completed, and whose scope includes a returned Step, is started
-   again, in a new **Service Session**, when that Step next becomes schedulable.
+   the lost instance, and a dependent Step's Tasks consumed those results, so their results are not valid either. A Step
+   that has failed, on its own or under step 4, is not returned to pending and stays failed, and neither is a Step in
+   the scope of a **FAILED** **Service**, which constraint 3 would never schedule again; so a `RERUN` never reopens a
+   Step that has failed. A **Service** that had been stopped because its scope completed, and whose scope includes a
+   returned Step, is started again, in a new **Service Session**, when that Step next becomes schedulable; a **FAILED**
+   **Service** is not one that was stopped because its scope completed.
 
    A **Service** that lists a returned Step in its `dependencies` consumed that Step's results too, for the same reason.
    The scheduler handles it as step 8 handles a dependent of a **Service** that begins a new **Service Session**, except
