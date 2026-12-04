@@ -1,5 +1,6 @@
 # Section 9.8 item 1 / Section 9.2 (RFC 0009): a requirement's `name` must
-# be an <Identifier>.
+# be an <Identifier>. The Step lists the requirement, so the name is the only
+# error.
 specificationVersion: jobtemplate-2023-09
 extensions:
 - SERVICE
@@ -12,6 +13,8 @@ externalServices:
   - name: main
 steps:
 - name: Use
+  dependencies:
+  - service: ext-cache
   script:
     actions:
       onRun:
