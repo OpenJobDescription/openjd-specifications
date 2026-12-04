@@ -5,9 +5,9 @@ Conformance tests for the `SERVICE` extension defined in [RFC 0009 — Services]
 ## What this extension does
 
 `SERVICE` adds a new entity, the `<Service>` (Template Schemas §9): a long-lived process that a scheduler starts before
-scheduling the Tasks in its scope, keeps it READY for the lifetime of its scope apart from suspension, and stops once
-the scope no longer needs it. A Step depends on a Service by listing `service: <name>` in its `dependencies` (§3.2),
-beside the Steps it lists with `step` (or `dependsOn`), and a Service depends on Steps and other Services the same way.
+scheduling the Tasks in its scope, keeps READY for the lifetime of its scope apart from suspension, and stops once the
+scope no longer needs it. A Step depends on a Service by listing `service: <name>` in its `dependencies` (§3.2), beside
+the Steps it lists with `step` (or `dependsOn`), and a Service depends on Steps and other Services the same way.
 `SERVICE` requires `ENV_PARAMS` (RFC 0010) and `EXPR`, so a Service may also request Environments and supply their
 parameters with `environment:` entries. A Service Session chooses its Environments exactly as a Task Session does under
 RFC 0010, among those of its own document and of the Environment Templates attached before it, with no exception for an
@@ -741,7 +741,7 @@ SERVICE/
   **`repr_sh`** of an `int` or `list[int]` is the decimal form, space-joined for a list, so a port or
   `WrappedService.Ports` needs no `string()` (`service-repr-sh-int`; without `SERVICE` the call is a type error,
   `expr2.2.6--repr-sh-int-requires-service-extension.invalid`).
-- **Numeric `@fmtstring` fields** resolve at job creation; a whole-field `null` leaves the port to the runtime;
+- **Numeric `@fmtstring` fields** resolve at job creation; a whole-field `null` leaves the port to the scheduler;
   out-of-range or non-integer resolutions are rejected at job creation (`service-numeric-fields-from-param`,
   `service-port-from-param-out-of-range`, `service-port-from-string-param-not-integer`,
   `service-max-restarts-from-param-negative`).

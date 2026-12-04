@@ -505,9 +505,9 @@ An `<Environment>` almost fits but differs in four ways that a schema needs to m
 2. **Lifetime.** An Environment's actions run to completion at Session start and end. A Service's
    main action runs for the *whole* lifetime of its scope, which is a set of Steps rather than one
    Session, and the scheduler must keep it alive across all of the scope's Sessions.
-3. **Endpoint publication.** A Service exposes one or more ports. The runtime allocates a concrete address and port and
-   makes them discoverable, on any host, both to the service process (so it knows what to bind) and to every entity that
-   lists it in its `dependencies` (so they know where to connect).
+3. **Endpoint publication.** A Service exposes one or more ports. The scheduler allocates a concrete address and port
+   and makes them discoverable, on any host, both to the service process (so it knows what to bind) and to every entity
+   that lists it in its `dependencies` (so they know where to connect).
 4. **Readiness, health, and failure.** A scheduler must know when the service is accepting
    connections before it schedules the Tasks in the Service's scope, must notice when a running
    service stops answering, and must react when it dies or hangs: relaunch it, or fail the scope.
@@ -697,11 +697,11 @@ such Services to every Job submitted through it, matches each `externalServices`
 keeps same-named Services of different documents apart, and checks attached wrapping Environments. It says that an
 attached Service that nothing lists is never started, and which job-creation checks an attached Service with an empty
 scope is left out of: steps 5 to 8 of [§7.4.1](../wiki/2023-09-Template-Schemas.md#741-job-creation-with-env_params), so
-that a value or combined-requirements error found only with its effective values does not reject a Job. An *enableIf* or
-*hostRequirements* that only it would read is evaluated or resolved once for the Job, as RFC 0010 does for one that no
-Step reads, and its errors are reported; so are the errors that §7.4.1 steps 2 to 4 and template validation of its
-document find, and those of its other job-creation checks. It says that wherever the `SERVICE` rules speak of a Job
-Environment, an attached Environment counts as one. It also says that each Job gets its own instance of an external
+that a value or combined-requirements error found only with its effective values does not reject a Job. An Environment's
+*enableIf* or *hostRequirements* that only it would read is evaluated or resolved once for the Job, as RFC 0010 does for
+one that no Step reads, and its errors are reported; so are the errors that §7.4.1 steps 2 to 4 and template validation
+of its document find, and those of its other job-creation checks. It says that wherever the `SERVICE` rules speak of a
+Job Environment, an attached Environment counts as one. It also says that each Job gets its own instance of an external
 Service and that the limit of 10 Services applies to each document, and it lists the only checks that need the combined
 Job (see [External Services via the Environment Template, not a new template
 type](#external-services-via-the-environment-template-not-a-new-template-type) and [Service names are per
@@ -731,7 +731,8 @@ A Step, a Service, a Job Environment, or an Environment Template's `environment`
   effective values, set of Environments, or Sessions applies in the same way to a Service, for example §3 item 4,
   §3.2.1, §3.2.2, §3.3, §4 items 3–7 and the bullets after §4's item list, §4.5, §7.4, §7.4.1, and §7.6 rule 6, and that
   an evaluation or resolution for a Service counts as one for a Step wherever RFC 0010's rules speak of an `enableIf`
-  evaluated, or `hostRequirements` resolved, for no Step. An attached Service with an empty scope has none to count
+  evaluated, or `hostRequirements` resolved, for no Step. No *enableIf* is evaluated and no *hostRequirements* are
+  resolved for an attached Service with an empty scope
   ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)).
 * [§3](../wiki/2023-09-Template-Schemas.md#3-steptemplate) item 4 says that a Step's `dependencies` may name Services,
   and the paragraph after the item list that a Step need not repeat a Step dependency that a Service it lists already
@@ -866,11 +867,12 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
   scheduler must satisfy: ports and addresses fixed before any action runs, ordering against `dependencies`, Tasks held
   until their Services are READY, stop order, one Session and one `onRun` at a time, when a Service Session ends and
   what happens before it does, a new Service Session after one ends, lazy start, suspension of a `KEEP` Service, and
-  probes in flight when `onRun` exits. Whenever a Service whose instance is still running is stopped (its scope
+  probes in flight when `onRun` exits. Whenever a Service whose current instance has not failed is stopped (its scope
   completes, it is suspended, or step 7 or 8 stops it), each Session still inside an Environment that lists the Service,
   or a Step Environment of a Step that lists it, first exits those Environments, so their `onExit` still reaches the
   Service. When the scope completes, such a Session may stay open; before the other stops, the whole Session is ended.
-  After an instance or start failure the old Service Session ends at once. The Basic Example [Execution
+  After an instance or start failure that ends the Service Session (a relaunch in a new Session, a relocation, or
+  FAILED), it ends without waiting for those Sessions, and step 8 ends them. The Basic Example [Execution
   order](#execution-order) shows the order of a start and a stop.
 * [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) defines instance failures and
   start failures and the scheduler's steps after one: canceling or keeping running Tasks, relaunching under the restart
@@ -928,12 +930,12 @@ environment, writing a configuration file.
 
 ### `onRun` exiting is always a failure
 
-A service has no "finished" state while its scope still has work, so any exit is an instance
-failure. The rule is tied to the scope having work rather than to the scheduler's cancelation so
-that a service which exits on its own once its clients are gone does not fail a Job whose work has
-all succeeded. For the same reason nothing observed after the scope has completed is a failure of
-any kind: a probe that fails because a client Environment's `onExit` told the service to shut down,
-or a host lost while the Service is being stopped, changes nothing about work that has finished.
+A service has no "finished" state while its scope still has work, so any exit is an instance failure. The rule is tied
+to the scope having work rather than to the scheduler's cancelation so that a service which exits on its own once its
+clients are gone does not fail a Job whose work has all succeeded. For the same reason nothing observed after the scope
+has completed, or after the scheduler has decided to stop the Service to start it again or to suspend it, is a failure
+of any kind: a probe that fails because a client Environment's `onExit` told the service to shut down, or a host lost
+while the Service is being stopped, changes nothing about work that has finished.
 
 `openjd_fail` from *onRun* is treated the same way, and proactively: a service that has detected it
 cannot serve (a corrupt store, a lost license) need not hang around until something notices. It
@@ -1259,10 +1261,11 @@ These parts of the proposal changed while the prototype was developed alongside 
    `environment:` entries applies per Service, and each Service has its own list of Environment statuses
    (`CreatedJob::service_environment_statuses`). The order in which Job creation reports a Service's errors relative to
    the Steps' is left to implementations; the prototype reports them after the Steps' in each §7.4.1 step of RFC 0010.
-   An Environment's *enableIf* evaluated, or its *hostRequirements* resolved, for a Service counts as one for a Step.
-   An attached Service with an empty scope takes no part in steps 5 to 8 of RFC 0010's job creation, so nothing is
-   evaluated or resolved for it, and the values of its `environment:` entries and the parameters it must supply are not
-   checked ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)).
+   An Environment's *enableIf* evaluated, or its *hostRequirements* resolved, for a Service counts as one for a Step. An
+   attached Service with an empty scope takes no part in steps 5 to 8 of RFC 0010's job creation, so no Environment's
+   *enableIf* is evaluated and no *hostRequirements* are resolved for it, and the values of its `environment:` entries
+   and the parameters it must supply are not checked
+   ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)).
 4. **A Service enters only Environments of its own and earlier documents.** When a queue's Service could enter every
    Environment of the Job, an Environment that a later document added could list a Service and close a cycle that no
    single document contains. With this rule, every cycle is within one document (see [Service Sessions enter the Job's
