@@ -1323,19 +1323,19 @@ Environments, and the Service is held to the same rules. Which Environments a Se
 [&lt;Service&gt;](#9-service-extension-service) item 4, and how the entries of a Service of an Environment Template
 resolve, and the `required: false` rule for them, in [Environment Template](#12-environment-template) item 6 constraint
 5. Wherever the `ENV_PARAMS` rules speak of a Step's entries, effective values, set of Environments, or Sessions, as
-[§3](#3-steptemplate) item 4 on how many *environment* entries an implementation must accept,
-[§3.2.1](#321-resolving-external-environments), [§3.2.2](#322-effective-environment-parameter-values),
-[§3.3](#33-hostrequirements), [&lt;Environment&gt;](#4-environment) items 3–7 and the bullets after its item list on
-what is known before the Job is created, [§4.5](#45-environmentparameterdefinition-extension-env_params),
-[§7.4](#74-template-processing-stages), [§7.4.1](#741-job-creation-with-env_params), and [§7.6](#76-expression-fields)
-rule 6 do, they apply in the same way to a Service and its Sessions, over the Environments that
-[&lt;Environment&gt;](#4-environment) item 8 makes available to it (for an attached Service with an empty scope, see
-[§1.2.2](#122-services-from-environment-templates)). Wherever the `ENV_PARAMS` rules say what happens to an *enableIf*
-that is evaluated for no Step, or *hostRequirements* that are resolved for no Step, as
-[&lt;Environment&gt;](#4-environment) items 5 and 6 and [§7.4.1](#741-job-creation-with-env_params) steps 6 and 8 do, an
-evaluation or resolution for a Service counts as one for a Step. An attached Service with an empty scope has none
-([§1.2.2](#122-services-from-environment-templates)). With the `SERVICE` extension, these constraints also
-apply:
+   [§3](#3-steptemplate) item 4 on how many *environment* entries an implementation must accept,
+   [§3.2.1](#321-resolving-external-environments), [§3.2.2](#322-effective-environment-parameter-values),
+   [§3.3](#33-hostrequirements), [&lt;Environment&gt;](#4-environment) items 3–7 and the bullets after its item list on
+   what is known before the Job is created, [§4.5](#45-environmentparameterdefinition-extension-env_params),
+   [§7.4](#74-template-processing-stages), [§7.4.1](#741-job-creation-with-env_params), and
+   [§7.6](#76-expression-fields) rule 6 do, they apply in the same way to a Service and its Sessions, over the
+   Environments that [&lt;Environment&gt;](#4-environment) item 8 makes available to it (for an attached Service with an
+   empty scope, see [§1.2.2](#122-services-from-environment-templates)). Wherever the `ENV_PARAMS` rules say what
+   happens to an *enableIf* that is evaluated for no Step, or *hostRequirements* that are resolved for no Step, as
+   [&lt;Environment&gt;](#4-environment) items 5 and 6 and [§7.4.1](#741-job-creation-with-env_params) steps 6 and 8 do,
+   an evaluation or resolution for a Service counts as one for a Step. No *enableIf* is evaluated and no
+   *hostRequirements* are resolved for an attached Service with an empty scope
+   ([§1.2.2](#122-services-from-environment-templates)). With the `SERVICE` extension, these constraints also apply:
 
 10. *dependsOn* must name a Step of the same Job Template, and *service* a Service of the same document's `services` or,
     in a Job Template, of its `externalServices`; neither may name the entity listing it.
@@ -2867,7 +2867,7 @@ positive integer value in base-10, with optional white space around it
    "no timeout" and omit the underlying runtime's timeout flag in that case.
 
    <sup>3</sup> Available with the `SERVICE` extension. A `timeout` on a Service's `onRun` action is measured from
-   launch; its expiry while the scope has work is an instance failure of the Service (see [How Jobs Are
+   launch; its expiry is an instance failure of the Service when How Jobs Are Run counts it as one (see [How Jobs Are
    Run](How-Jobs-Are-Run#service-failure-and-restart)). Each `onWrapService*` hook has the default of the Service action
    it wraps.
 
@@ -3605,11 +3605,11 @@ schedulers must reject templates that list `SERVICE` without both.
 
 A Service is a long-lived process that a scheduler starts before scheduling the Tasks in its scope, keeps READY for the
 lifetime of its scope apart from suspension (see [Service scope](#91-service-scope) and [How Jobs Are
-Run](How-Jobs-Are-Run#service-lifecycle)), and stops once the scope no longer needs it. A
-Service publishes one or more named ports that the runtime allocates on the Service's host, and every entity that lists
-the Service in its `dependencies` can discover the resulting endpoint via the `Service.*` format-string scope. Unlike an
-Environment, a Service may be placed on a different Worker Host than the Tasks that use it, in a Session of its own (see
-[How Jobs Are Run](How-Jobs-Are-Run#services) for the lifecycle, readiness and health, and failure semantics).
+Run](How-Jobs-Are-Run#service-lifecycle)), and stops once the scope no longer needs it. A Service publishes one or more
+named ports that the scheduler allocates on the Service's host, and every entity that lists the Service in its
+`dependencies` can discover the resulting endpoint via the `Service.*` format-string scope. Unlike an Environment, a
+Service may be placed on a different Worker Host than the Tasks that use it, in a Session of its own (see [How Jobs Are
+Run](How-Jobs-Are-Run#services) for the lifecycle, readiness and health, and failure semantics).
 
 A `<Service>` is the object:
 
@@ -3791,12 +3791,12 @@ Where:
    `File`, which keeps `Service.<service>.File.*` free for a later scope, such as values or files that a Service
    publishes to the entities that depend on it.
 2. *port* — If provided, the Service requires this specific port number on its host, in the space of the port's
-   *protocol*; if the scheduler cannot provide it on the chosen host, that is a start failure (see
-   [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)), and relocation to another host may succeed. If
-   not provided, the runtime allocates an available port of the port's *protocol*. Range: 1–65535. Authors should omit
-   this and let the runtime allocate, so that multiple Services and Sessions can share a host. A scheduler should not
-   place two Services of one Job that request the same *port* with the same *protocol* on one host, since one of them
-   could not start there, and may reject the Job when it is created if it cannot avoid doing so.
+   *protocol*; if the scheduler cannot provide it on the chosen host, that is a start failure (see [How Jobs Are
+   Run](How-Jobs-Are-Run#service-failure-and-restart)), and relocation to another host may succeed. If not provided, the
+   scheduler allocates an available port of the port's *protocol*. Range: 1–65535. Authors should omit this and let the
+   scheduler allocate, so that multiple Services and Sessions can share a host. A scheduler should not place two
+   Services of one Job that request the same *port* with the same *protocol* on one host, since one of them could not
+   start there, and may reject the Job when it is created if it cannot avoid doing so.
 3. *protocol* — The transport protocol the service process binds the port with, and which the scheduler uses for any
    publishing or forwarding it performs to make the port reachable (a container port mapping, a firewall rule, a NAT
    entry). One of `TCP` or `UDP`. Default: `TCP`.
@@ -3903,9 +3903,9 @@ Where:
 1. *maxRestarts* — The maximum number of times the scheduler will relaunch the Service after an instance failure or a
    start failure (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)). The initial launch is not a
    restart, so the default of 0 means the Service is not relaunched after a failure, and a Service with `maxRestarts: 2`
-   is relaunched after at most two. A new launch for another reason is not a restart and is not counted: after a
-   suspension, when a Service it depends on begins a new Service Session, or when a `RERUN` returns a Step of its scope
-   or one it lists (item 2). Must be 0 or greater.
+   is relaunched after at most two failures. A new launch for another reason is not a restart and is not counted: after
+   a suspension, when a Service it depends on begins a new Service Session, or when a `RERUN` returns a Step of its
+   scope or one it lists (item 2). Must be 0 or greater.
 2. *completedTasks* — Whether the results of the Tasks in the Service's scope depend on the state of the Service
    instance they ran against. It decides what happens, when a new instance is launched, to Tasks that completed
    successfully against a previous instance and to Tasks that were running at the time. Tasks not yet started are
@@ -3982,9 +3982,9 @@ Where:
    runs to completion and its `timeout` and `cancelation` apply as for any `<Action>`. A non-zero exit status or a
    timeout is a start failure of the Service (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)).
 2. *onRun* — The long-lived action whose process is the service. The scheduler starts it, probes it for readiness and
-   then for health, and expects it to run until canceled; an exit before then, while the scope has work, is an instance
-   failure (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)). The scheduler stops the Service by
-   canceling *onRun* according to its `cancelation` method.
+   then for health, and expects it to run until canceled; an exit before then is an instance failure when How Jobs Are
+   Run counts it as one (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)). The scheduler stops the
+   Service by canceling *onRun* according to its `cancelation` method.
 3. *onHealthCheck* — A short action the scheduler runs repeatedly, while *onRun* is running, as the probe of a
    `healthCheck` of type `COMMAND`; its exit status is the probe result (see
    [&lt;ServiceHealthCheck&gt;](#94-servicehealthcheck) and
@@ -4008,10 +4008,10 @@ Implementations of this specification must watch the stdout of *onEnter*, *onRun
 `openjd_status`, `openjd_progress`, and `openjd_fail` messages, and the stdout of *onRun* for the line
 `openjd_service_ready` when the Service's health check *type* is `STDOUT` (for *onHealthCheck*, see [Concurrency of
 onHealthCheck with onRun](#971-concurrency-of-onhealthcheck-with-onrun) rule 2). An `openjd_fail` message on *onRun*'s
-stdout, while the scope has work, is itself an instance failure: the scheduler must cancel *onRun* at once with its
-cancelation method, and the message is the failure's reason. An `openjd_fail` message on *onEnter*'s or *onExit*'s
-stdout marks that action failed when it exits, whatever its exit status — a start failure or an *onExit* failure
-respectively — and the message is that failure's reason. See [Service failure and
+stdout is itself an instance failure, when How Jobs Are Run counts it as one: the scheduler must cancel *onRun* at once
+with its cancelation method, and the message is the failure's reason. An `openjd_fail` message on *onEnter*'s or
+*onExit*'s stdout marks that action failed when it exits, whatever its exit status — a start failure or an *onExit*
+failure respectively — and the message is that failure's reason. See [Service failure and
 restart](How-Jobs-Are-Run#service-failure-and-restart).
 
 Implementations must additionally watch the stdout of *onEnter* for `openjd_env`, `openjd_redacted_env`, and
