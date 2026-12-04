@@ -859,7 +859,9 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
   scheduler must satisfy: ports and addresses fixed before any action runs, ordering against `dependencies`, Tasks held
   until their Services are READY, stop order, one Session and one `onRun` at a time, when a Service Session ends and
   what happens before it does, a new Service Session after one ends, lazy start, suspension of a `KEEP` Service, and
-  probes in flight when `onRun` exits. The Basic Example [Execution order](#execution-order) shows the order.
+  probes in flight when `onRun` exits. Whenever a Service that has not FAILED is stopped on a host that is still
+  available, each Session still inside an Environment that lists it is first made to exit that Environment, so the
+  Environment's `onExit` still reaches the Service; a FAILED Service's Session ends at once. The Basic Example [Execution order](#execution-order) shows the order.
 * [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) defines instance failures and
   start failures and the scheduler's steps after one: canceling or keeping running Tasks, relaunching under the restart
   policy, FAILED, relocation, host loss, `RERUN` and Step dependencies, and the Services that depend on a relaunched
@@ -1256,9 +1258,9 @@ These parts of the proposal changed while the prototype was developed alongside 
    applies its `completedTasks` if it had stopped without failing, and starts it again only once the Step has completed
    again.
 7. **Smaller rules the prototype made explicit.** `openjd_fail` from `onRun` is itself an instance failure; every
-   `Wrapped*` group is in scope in a hook's `timeout` and `cancelation`; a Service whose scope completes is not stopped
-   while a Session is still inside an Environment that lists it, or a Step Environment of a Step that lists it, and the
-   Session exits only those Environments and the ones entered after them; a Service's embedded files stay in place until
+   `Wrapped*` group is in scope in a hook's `timeout` and `cancelation`; a Service that has not FAILED is not stopped
+   while a Session is still inside an Environment that lists it, or a Step Environment of a Step that lists it, and when
+   its scope completes the Session exits only those Environments and the ones entered after them; a Service's embedded files stay in place until
    its Session ends; the `STDOUT` heartbeat deadline is re-armed by each line; the Services that depend on a Service
    that begins a new Service Session are stopped and restarted in dependency order; `repr_sh` accepts `int` and
    `list[int]`; and RFC 0010's rules for empty, discarded, and one-expression host requirements apply to a Service's own
