@@ -43,8 +43,8 @@ onWrapServiceEnter / onWrapServiceRun / onWrapServiceHealthCheck / onWrapService
   let: <LetBindings>                          # optional (job creation)
   dependencies: [ <StepDependency>, ... ]     # optional; Steps (complete) and Services (READY) first;
                                               #   `environment:` entries; in an Environment
-                                              #   Template an enabled one for another document's
-                                              #   Environment gives `required: false`
+                                              #   Template an enabled one that does not name the
+                                              #   document's own Environment gives `required: false`
   hostRequirements: <HostRequirements>        # optional
   ports: [ <ServicePort>, ... ]               # 1–10, unique names; { name, port?, protocol?: TCP | UDP }
   healthCheck: <ServiceHealthCheck>           # TCP_CONNECT (default, TCP ports only) | COMMAND | STDOUT
@@ -110,16 +110,16 @@ values. The rule has no exceptions.
   lists it, or by a Job Environment (every Step whose Sessions enter it) is valid, as is a Step that lists a Service it
   never references; a Service that no Step, Service, or Job Environment lists is unused and rejected, whether or not it
   has dependencies of its own; list order carries no meaning, so a Service may depend on one listed after it.
-- **Reference without dependency** (§9 scope rules 2–5, §9.9 item 1): a Step script, a Step Environment, a Service, a
+- **Reference without dependency** (§9 visibility items 2–5, §9.9): a Step script, a Step Environment, a Service, a
   Job Environment, or an Environment Template's Environment that references `Service.X.*` without listing `service: X`
   is rejected, whether `X` is an inline or a required Service; the reference is not an implicit dependency.
-- **Environment `dependencies`** (§4 item 8, §9.9 item 14): a Job Environment or an Environment Template's Environment
+- **Environment `dependencies`** (§4 item 8, §9.9): a Job Environment or an Environment Template's Environment
   may list Services in `dependencies`, every entry a `service` key naming a Service of the same document's `services`
   or, for a Job Environment of a Job Template only, of the Job Template's `externalServices`, with no duplicates; a Step
   name, an unknown Service, a duplicate, an `environment:` entry, and a list on a `stepEnvironments` entry (which
   follows its Step's list) are each rejected. The fixtures keep the listed Service's own Sessions out of the Environment
   with an `ON_REQUEST` client Environment that the Step requests, or with a disabled entry on the Service.
-- **One acyclic graph** (§3.2 constraint 12, §9.9 item 10): cycles through Services only (two and three), through a Step
+- **One acyclic graph** (§3.2 constraint 12, §9.9): cycles through Services only (two and three), through a Step
   and a Service (Step → Service X → Step), through a Step and two Services, and a Service that lists itself are
   rejected; so is a Service that a Job Environment lists, directly or through a Service that depends on it, and that
   depends on a Step, since the Job Environment puts every Step whose Sessions enter it in its scope. Entering an
@@ -141,8 +141,8 @@ values. The rule has no exceptions.
   a Job Environment (`1.2--service-own-environment-entry-required-false`); a disabled one may carry `parameters` or an
   `enableIf` expression, as a Step's may (`1.2--service-disabled-environment-entry-with-parameters`,
   `1.2--service-environment-entry-expression-enable-if`); one naming another Environment is valid on its own, since it
-  may name an earlier attachment's, but when enabled it must give `required: false`
-  (`1.2--service-requests-other-environment-optional`,
+  may name an earlier attachment's, but when enabled, since it does not name the document's own Environment, it must
+  give `required: false` (`1.2--service-requests-other-environment-optional`,
   `1.2--service-requests-other-environment-without-required-false`); not empty. A Service's `environment:` entry may
   read `RawParam.*`, `Param.*`, `Job.Name`, `Job.EnvNames`, and the Service's `let`, not `Step.Name`; §3.2 constraint 7
   holds a Service as it holds a Step.
@@ -168,15 +168,15 @@ values. The rule has no exceptions.
   the Service hooks, and a Step Environment wrapper may too. An Environment Template's wrapper is checked on its own
   only for what it defines; whether a Service Session enters it is checked at submission. A Service Session's stack
   holds at most one wrap layer.
-- **Scope rules** (§7.3.1, §9, §9.9 items 1–2): a Service, inline or required, visible to the scripts and Step
+- **Visibility rules** (§7.3.1, §9, §9.9): a Service, inline or required, visible to the scripts and Step
   Environments of the Steps that list it, to the Services that list it, and to the Job Environments that list it;
   `bindAddress` only in the declaring Service; no `Service.*` in `hostRequirements`, `<Service>.let`, a Step's `let`, or
   an action `timeout`; `Task.*`, `Step.Name`, and a Step's `let` bindings never inside a Service; `Service.File.*` only
   in the declaring Service's script; types `int` / `string` / `path`.
-- **Port protocol** (§9 item 6 constraint 4, §9.3 item 3, §9.9 item 8): `protocol` is `TCP` (default) or `UDP`, a
+- **Port protocol** (§9 item 6 constraint 4, §9.3 item 3, §9.9): `protocol` is `TCP` (default) or `UDP`, a
   case-sensitive literal that is not `@fmtstring`; two ports may share a `port` number only when their `protocol`
   differs.
-- **Health check and restart** (§9 item 7, §9.4, §9.5, §9.9 item 4): `onHealthCheck` defined iff the type is `COMMAND`;
+- **Health check and restart** (§9 item 7, §9.4, §9.5, §9.9): `onHealthCheck` defined iff the type is `COMMAND`;
   every `TCP_CONNECT` port declared and TCP, defaulting to every TCP port; a Service none of whose ports is TCP must
   give a `STDOUT` or `COMMAND` check, so omitting `healthCheck` or giving `TCP_CONNECT` on it is rejected; a `STDOUT`
   check rejects `readinessIntervalSeconds`, and accepts `failureThreshold` only with `healthIntervalSeconds`;
@@ -185,7 +185,7 @@ values. The rule has no exceptions.
   `healthIntervalSeconds`, `failureThreshold`, `maxRestarts`; `@fmtstring` numeric fields (all four health-check fields
   included) resolved at job creation in the `<Service>.let` scope with a whole-field `null` meaning "not provided";
   `completedTasks` is a literal enum, not `@fmtstring`, so a format string over a parameter is rejected at validation;
-  `completedTasks` is required when `maxRestarts` is greater than 0 and may be omitted when it is 0 (§9.9 item 12).
+  `completedTasks` is required when `maxRestarts` is greater than 0 and may be omitted when it is 0 (§9.9).
 - **Extensions are per document** (§1.2 item 3): an Environment Template's `extensions` apply to that document only, so
   an attachment that declares `SERVICE`, `ENV_PARAMS`, and `EXPR` may use `services` and the §2.2.4 host/port functions
   while the Job Template it is applied to declares no extensions.
@@ -323,7 +323,7 @@ SERVICE/
 │   ├── 4.3.1--wrapped-service-in-task-hook.invalid.yaml
 │   ├── 4.3.1--wrapped-service-ports-not-strings.invalid.yaml
 │   ├── 4.3.1--wrapped-step-in-service-hook.invalid.yaml
-│   │  # §7.3.1 / §9 scope rules
+│   │  # §7.3.1 / §9 visibility rules
 │   ├── 7.3.1--bind-address-in-own-service.yaml
 │   ├── 7.3.1--service-dependency-chain-three.yaml
 │   ├── 7.3.1--service-depends-on-earlier-service.yaml
@@ -760,10 +760,11 @@ SERVICE/
   (`service-external-request-undeclared-parameter`), and so does an enabled one without `required: false` when its
   `enableIf` is known only then (`service-external-enabled-request-without-required-false`). An attached Service with an
   empty scope takes no part in job creation's §7.4.1 steps 5 to 8, which include the checks of the parameters its
-  `environment:` entries supply, and of those it must supply, made only when the Job is created, so an undeclared key or a wrong-typed value in its entry for an earlier
-  attachment's Environment is not reported (`service-external-unused-service-entry-values-unchecked`) until a Step lists
-  the Service (`service-external-unused-service-entry-values-checked-when-listed`), and neither is a value for its own
-  document's Environment that is known only at job creation
+  `environment:` entries supply, and of those it must supply, made only when the Job is created, so an undeclared key or
+  a wrong-typed value in its entry for an earlier attachment's Environment is not reported
+  (`service-external-unused-service-entry-values-unchecked`) until a Step lists the Service
+  (`service-external-unused-service-entry-values-checked-when-listed`), and neither is a value for its own document's
+  Environment that is known only at job creation
   (`service-external-unused-service-own-environment-entry-job-creation-value-unchecked`), nor an undeclared key in its
   entry for its own document's Environment whose *enableIf* is known only then
   (`service-external-unused-service-own-environment-entry-undeclared-key-unchecked`,
@@ -831,7 +832,10 @@ SERVICE/
   reached the upstream's new instance through the dependent
   (`service-dependent-restarts-when-upstream-gets-new-session`). A Task Session that entered a client Environment of a
   Service that then begins a new Service Session runs no further Tasks, so every later Task reads the new endpoint from
-  the Environment's `variables`, in a new Session (`service-new-session-ends-client-sessions`).
+  the Environment's `variables`, in a new Session (`service-new-session-ends-client-sessions`). A new Service Session is
+  required only after a start failure or host loss (step 3), and a start failure cannot be made to happen after the
+  Service has served a Task, so a runner that relaunches every instance in place passes both fixtures without
+  restarting a dependent or ending a client Session; each fixture's header says so.
 - **Health after READY** (§9.4, *How Jobs Are Run* Service failure and restart): the probe that proved readiness keeps
   running every `healthIntervalSeconds`, and `failureThreshold` consecutive failures make the instance UNHEALTHY, an
   instance failure that takes the ordinary restart decision. A `COMMAND` probe that starts exiting non-zero after Task 1
@@ -862,6 +866,11 @@ SERVICE/
   `environment:` entry that supplies a parameter to an attached Environment that declares none, here one from a document
   that does not list `ENV_PARAMS`, is rejected even with `required: false`, as a Step's is (Template Schemas §3.2
   constraint 5; `service-entry-supplies-parameters-to-environment-without-definitions`).
+- **Not tested**: a single-host runner such as `openjd run` cannot show suspension (lifecycle constraint 9), relocation
+  and host loss (Service failure and restart steps 5 and 6), the placement of a Service Session on a host that meets
+  its combined host requirements and the allocation of their amounts (§9 item 5), so no execution fixture covers them.
+  Nor does one cover a fixed `port` that the chosen host cannot provide (§9.3 item 2), which a fixture cannot arrange
+  portably.
 
 ## Running the tests
 

@@ -1,4 +1,4 @@
-# Section 9.1 rule 4 / Section 1.1 item 8 constraint 6 / Section 9.9 item 11
+# Section 9.1 rule 4 / Section 1.1 item 8 constraint 6 / Section 9.9
 # (RFC 0009): a Service that no Step, Service, or Job Environment lists in
 # `dependencies` has an empty scope and is rejected. Indexer's own dependency
 # on Prepare does not make it used; nothing depends on Indexer.

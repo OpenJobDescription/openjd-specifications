@@ -1,5 +1,6 @@
-# Section 9 / Section 9.9 item 7: an Environment Template that lists SERVICE
-# must also list EXPR.
+# Section 9 / Section 9.9: an Environment Template that lists SERVICE
+# must also list EXPR. ENV_PARAMS requires EXPR too, so this is also rejected
+# by RFC 0010's rule; the SERVICE rule cannot be tested apart from it.
 specificationVersion: environment-2023-09
 extensions:
 - SERVICE

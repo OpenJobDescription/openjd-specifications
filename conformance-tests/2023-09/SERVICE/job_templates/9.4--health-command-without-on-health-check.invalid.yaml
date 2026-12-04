@@ -1,4 +1,4 @@
-# Section 9.4 item 1 / Section 9.7 item 3 / Section 9.9 item 4: a Service
+# Section 9.4 item 1 / Section 9.7 item 3 / Section 9.9: a Service
 # whose health check type is COMMAND must define onHealthCheck.
 specificationVersion: jobtemplate-2023-09
 extensions:
