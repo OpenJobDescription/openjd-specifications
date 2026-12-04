@@ -110,8 +110,9 @@ values. The rule has no exceptions.
   lists it, or by a Job Environment (every Step whose Sessions enter it) is valid, as is a Step that lists a Service it
   never references; a Service that no Step, Service, or Job Environment lists is unused and rejected, whether or not it
   has dependencies of its own, and so is one listed only by unused Services
-  (`9.1--service-listed-only-by-unused-service`); list order carries no meaning, so a Service may depend on one listed
-  after it.
+  (`9.1--service-listed-only-by-unused-service`, which Front's own error also rejects, so the execution fixture
+  `service-external-listed-only-by-unused-service-never-started` isolates the rule); list order carries no meaning, so a
+  Service may depend on one listed after it.
 - **Reference without dependency** (§9 visibility items 2–5, §9.9): a Step script, a Step Environment, a Service, a
   Job Environment, or an Environment Template's Environment that references `Service.X.*` without listing `service: X`
   is rejected, whether `X` is an inline or a required Service; the reference is not an implicit dependency.
@@ -614,6 +615,7 @@ SERVICE/
     ├── service-external-disabled-entry-for-pre-extension-environment.test.yaml
     ├── service-external-disabled-entry-matching-nothing-ignored.test.yaml
     ├── service-external-enters-only-earlier-documents-environments.test.yaml
+    ├── service-external-listed-only-by-unused-service-never-started.test.yaml
     ├── service-external-optional-request-without-attachment.test.yaml
     ├── service-external-own-environment-hides-earlier-same-name.test.yaml
     ├── service-external-parameter-override.test.yaml
@@ -718,8 +720,8 @@ SERVICE/
   so the Service is READY before the Task and stopped after it (`service-dependency-without-reference`); a Service that
   no Step, Service, or Job Environment lists is rejected before the Job is created (`service-scope-unused-service`).
   When a scope completes, a Session still inside a client Environment that lists the Service exits it first, so the
-  Environment's `onExit` still reaches the Service, and a later Step outside the scope runs after the Service has
-  stopped (`service-client-environment-exits-before-service-stops`; constraint 6).
+  Environment's `onExit` still reaches the Service and runs before the Service's own `onExit`
+  (`service-client-environment-exits-before-service-stops`; constraint 6).
 - **Service `dependencies`** (§9 item 4; How Jobs Are Run Service lifecycle constraint 2): a Service that depends on a
   Step is not started until the Step has completed, and then serves the Step's output to the Step that depends on it
   (`service-dependencies-starts-after-step`).
@@ -775,8 +777,9 @@ SERVICE/
 - **External Services** (§1.2.2): a services-plus-environment attachment publishes an endpoint to a Job Template that
   knows nothing of `SERVICE`; the attachment's parameters are Job Parameters; a services-only attachment whose Service
   nothing in the Job lists is accepted but the Service never starts (`service-external-client-environment`,
-  `service-external-parameter-override`, `service-external-services-only-attachment`); the attachment's `extensions`
-  gate the §2.2.4 host/port functions for its own `variables` while the Job Template declares none
+  `service-external-parameter-override`, `service-external-services-only-attachment`), and so is one listed only by an
+  attached Service that nothing lists (`service-external-listed-only-by-unused-service-never-started`); the attachment's
+  `extensions` gate the §2.2.4 host/port functions for its own `variables` while the Job Template declares none
   (`service-external-client-environment-uses-service-functions`). An attached Service's Session enters the Environments
   of its own document and of earlier attachments only, never a later attachment's or the Job Template's, while the Task
   Session enters all of them (`service-external-enters-only-earlier-documents-environments`). Each attached Service
@@ -809,8 +812,8 @@ SERVICE/
   checks are made whatever its scope, so a `maxRestarts` that resolves to -1 rejects the Job
   (`service-external-unused-service-max-restarts-negative`), and an Environment's `enableIf` that only such a Service
   would have read is evaluated once for the Job and its error reported
-  (`service-external-unused-service-enable-if-error-reported`). An attached Service may also
-  decline an earlier attachment's `BY_DEFAULT` Environment, here one with a parameter it does not supply
+  (`service-external-unused-service-enable-if-error-reported`). An attached Service may also decline an earlier
+  attachment's `BY_DEFAULT` Environment, here one with a parameter it does not supply
   (`service-external-declines-earlier-attachment-environment`) and an RFC 0008 wrapper that cannot wrap it
   (`service-external-declines-earlier-attachment-wrapper`), but not an `ALWAYS` one
   (`service-external-declines-earlier-attachment-always-environment`). An Environment from a document that does not list
