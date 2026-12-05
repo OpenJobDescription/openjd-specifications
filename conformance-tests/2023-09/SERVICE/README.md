@@ -617,6 +617,7 @@ SERVICE/
     ├── service-external-enters-only-earlier-documents-environments.test.yaml
     ├── service-external-listed-only-by-unused-service-never-started.test.yaml
     ├── service-external-optional-request-without-attachment.test.yaml
+    ├── service-external-reaches-earlier-attachment-service-through-client-environment.test.yaml
     ├── service-external-own-environment-hides-earlier-same-name.test.yaml
     ├── service-external-parameter-override.test.yaml
     ├── service-external-requests-earlier-attachment-environment.test.yaml
@@ -786,8 +787,11 @@ SERVICE/
   declines its own document's client Environment. An attached Service may supply values to its own document's
   Environment (`service-external-supplies-parameters-to-own-environment`), and request an earlier attachment's with
   `required: false` and values of its own (`service-external-requests-earlier-attachment-environment`), which has no
-  effect where no earlier attachment defines it (`service-external-optional-request-without-attachment`). Such a request
-  is checked when the Job is created, so a key the Environment does not declare rejects the Job
+  effect where no earlier attachment defines it (`service-external-optional-request-without-attachment`). Through such a
+  request it can reach an earlier attachment's Service: the requested Environment lists that Service and sets a variable
+  from its endpoint, and the requesting Service's Session waits for it and reads the variable
+  (`service-external-reaches-earlier-attachment-service-through-client-environment`). Such a request is checked when the
+  Job is created, so a key the Environment does not declare rejects the Job
   (`service-external-request-undeclared-parameter`), and so does an enabled one without `required: false` when its
   `enableIf` is known only then (`service-external-enabled-request-without-required-false`), whether or not anything
   lists the Service (`service-external-unused-service-enabled-request-without-required-false`). An attached Service with
