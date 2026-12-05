@@ -9,11 +9,11 @@
 #
 # This Job declares one Service, "AssetServer": a Python http.server that
 # serves a small asset directory. The Service:
-#   - publishes one named port ("http") whose number the runtime allocates;
+#   - publishes one named port ("http") whose number the scheduler allocates;
 #   - binds Service.AssetServer.http.bindAddress (only the Service itself may
 #     read bindAddress);
 #   - uses a TCP_CONNECT health check (the default type), so it is READY once
-#     the runtime can connect to the port;
+#     the scheduler can connect to the port;
 #   - prepares its asset directory once in onEnter, hands the directory name to
 #     onRun with openjd_env, and cleans up in onExit;
 #   - may be relaunched once if it exits (restartPolicy.maxRestarts: 1); the

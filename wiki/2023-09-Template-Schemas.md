@@ -3888,7 +3888,8 @@ Where:
 The health check applies to every instance of the Service: after a restart, the new `onRun` must pass a probe before
 Tasks in the scope are scheduled again, and is monitored in the same way once it has. Probing stops when the Service's
 scope completes, and when the scheduler decides to stop the Service to start it again or to suspend it, and no probe
-result after then is a failure (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)).
+result after then is a failure until the Service is started again (see [How Jobs Are
+Run](How-Jobs-Are-Run#service-failure-and-restart)).
 
 ### 9.5. `<ServiceRestartPolicy>`
 
