@@ -972,12 +972,12 @@ See the top-level [conformance README](../../README.md) for the standard runner 
    running `onEnter`, launching `onRun`, and probing it with its health check every `readinessIntervalSeconds` — and be
    READY. `Service.<name>.<port>.port` and `.connectAddress` must resolve in the Task's actions to an endpoint that
    reaches the process.
-4. Once READY, and until the scope completes or a stop of its current Service Session is decided, the runner must keep
+4. Once READY, and until the scope completes or an end of its current Service Session is decided, the runner must keep
    probing every `healthIntervalSeconds` (`TCP_CONNECT` and `COMMAND`; `STDOUT` only when the field is given, as a
    heartbeat deadline for `openjd_service_ready`), count consecutive failures, reset the count on a success, and on
    `failureThreshold` failures mark the instance UNHEALTHY, cancel `onRun` by its cancelation method, wait for it to
    exit, and take the restart decision below.
-5. While the scope has work and no stop of its current Service Session has been decided, an `onRun` exit, an
+5. While the scope has work and no end of its current Service Session has been decided, an `onRun` exit, an
    `openjd_fail` from `onRun`, a ready timeout, a timed-out `onRun`, or an UNHEALTHY instance is an instance failure
    governed by `restartPolicy`: relaunch up to `maxRestarts` times, applying `completedTasks`; otherwise fail the scope.
    A failure before `onRun` is launched (an Environment's or the Service's `onEnter` exiting non-zero) is a start
