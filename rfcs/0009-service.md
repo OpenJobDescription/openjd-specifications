@@ -1270,13 +1270,13 @@ management system may show them to anyone who can see the Job. They are not secr
 ## Prototype
 
 The prototype is commit
-[`d630a78e`](https://github.com/mwiebe/openjd-rs/commit/d630a78e70fea10098097fe96dd912699c867fed), the head of the
+[`1b6ebbf2`](https://github.com/mwiebe/openjd-rs/commit/1b6ebbf20474726f44c6db9bafe256a15ee10163), the head of the
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
 alongside this RFC. It is built on commit
-[`c98e1e65`](https://github.com/mwiebe/openjd-rs/commit/c98e1e65744264514c9e60ba654308b94cb2ecc6) of the
+[`a937d698`](https://github.com/mwiebe/openjd-rs/commit/a937d698f1c31b4a73fd10dde228f8eefa97a5e7) of the
 [`env-params-full`](https://github.com/mwiebe/openjd-rs/tree/env-params-full) branch of mwiebe/openjd-rs, which
 implements RFC 0010, on [OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs) `main` at
-`004408fd`. It implements the extension in `openjd-model`, `openjd-expr`, `openjd-sessions`, and `openjd-cli`, where
+`b86e2c7d`. It implements the extension in `openjd-model`, `openjd-expr`, `openjd-sessions`, and `openjd-cli`, where
 `openjd run` is a single-host scheduler for Services. At this RFC's head, on Linux, its `openjd check` and `openjd run`
 pass all 414 tests under `conformance-tests/2023-09/SERVICE` and all 481 under `conformance-tests/2023-09/ENV_PARAMS`
 that run there (3 more run only on Windows).
@@ -1298,10 +1298,10 @@ These parts of the proposal changed while the prototype was developed alongside 
    raising the same question for each new ENV_PARAMS rule: does it apply to a Service? The RFC now defers to RFC 0010
    with "Step" read as "Service" instead of restating its rules. In the prototype, a Service is one more requester in
    the same pass at Job creation as the Steps: an `exclusiveGroup` supersedes its Environments, the limit on
-   `environment:` entries applies per Service, and each Service has its own list of Environment statuses
-   (`CreatedJob::service_environment_statuses`). The order in which Job creation reports a Service's errors relative to
-   the Steps' is left to implementations; the prototype reports them after the Steps' in each §7.4.1 step of RFC 0010.
-   An Environment's *enableIf* evaluated, or its *hostRequirements* resolved, for a Service counts as one for a Step. An
+   `environment:` entries applies per Service, and each Service of the created Job carries its own list of Environment
+   statuses, as each Step does. The order in which Job creation reports a Service's errors relative to the Steps' is
+   left to implementations; the prototype reports them after the Steps' in each §7.4.1 step of RFC 0010. An
+   Environment's *enableIf* evaluated, or its *hostRequirements* resolved, for a Service counts as one for a Step. An
    attached Service with an empty scope takes no part in steps 5 to 8 of RFC 0010's job creation, so no Environment's
    *enableIf* is evaluated and no *hostRequirements* are resolved for it, and the values of its `environment:` entries
    and the parameters it must supply are not checked
