@@ -936,7 +936,8 @@ to the scope having work rather than to the scheduler's cancelation so that a se
 clients are gone does not fail a Job whose work has all succeeded. For the same reason nothing observed after the scope
 has completed, or after the scheduler has decided to stop the Service to start it again or to suspend it, is a failure
 of any kind: a probe that fails because a client Environment's `onExit` told the service to shut down, or a host lost
-while the Service is being stopped, changes nothing about work that has finished.
+while the Service is being stopped, changes nothing about work that has finished. When the Service is started again, its
+new instance is judged by the ordinary rules.
 
 `openjd_fail` from *onRun* is treated the same way, and proactively: a service that has detected it
 cannot serve (a corrupt store, a lost license) need not hang around until something notices. It
@@ -982,10 +983,10 @@ The two motivating examples pull in opposite directions: a cache loses nothing o
 coordinator that loses its state has invalidated every result produced against it. No single behavior is correct, so the
 policy is per-Service, and because neither answer is safe to assume the field has no default: an author who allows a
 relaunch must say what a relaunch means for completed Tasks. When `maxRestarts` is 0 no relaunch after a failure can
-happen and the field is needed only when a Service this one depends on begins a new Service Session, or a `RERUN`
-returns a Step that this one, or a Service it depends on, lists, where an omitted value is read as `RERUN`, since that
-is the reading that never keeps a result the author did not vouch for, or when a scheduler would suspend the Service,
-which needs `KEEP`.
+happen, and the field matters in three cases: when a Service this one depends on begins a new Service Session; when a
+`RERUN` returns a Step that this one, or a Service it depends on, lists; and when a scheduler would suspend the Service,
+which needs `KEEP`. In the first two an omitted value is read as `RERUN`, since that is the reading that never keeps a
+result the author did not vouch for.
 
 The same distinction decides what happens to Tasks running at the moment of failure (requeued under
 `RERUN`, left to finish or fail on their own under `KEEP`) and whether a scheduler may suspend an
@@ -1231,7 +1232,7 @@ management system may show them to anyone who can see the Job. They are not secr
 ## Prototype
 
 The prototype is commit
-[`6d7d0c4d`](https://github.com/mwiebe/openjd-rs/commit/6d7d0c4d352e6b705e385446dd3b18063260a1c8), the head of the
+[`ffb63a1e`](https://github.com/mwiebe/openjd-rs/commit/ffb63a1e89aa2aa5efff02390cc860eecddc323c), the head of the
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
 alongside this RFC. It is built on commit
 [`c98e1e65`](https://github.com/mwiebe/openjd-rs/commit/c98e1e65744264514c9e60ba654308b94cb2ecc6) of the
@@ -1301,13 +1302,14 @@ These were hard to implement or are left open:
 1. **Two actions at once.** The existing Session runs one action at a time, with one log stream and one cancelation
    target. Running `onHealthCheck` while `onRun` runs needed a second action slot with its own cancelation, and the
    attribution rules of [§9.7.1](../wiki/2023-09-Template-Schemas.md#971-concurrency-of-onhealthcheck-with-onrun).
-2. **Stop order on an interruption.** When a run is interrupted while a Service is being started or relaunched, the
-   prototype can end that Service's Session before it stops the READY Services that list it, so a dependent's `onExit`
-   can run after the listed Service's, which lifecycle constraint 4 orders the other way. After a failure the order does
-   not apply, and the prototype ends the failed Service's Session first, as the specification allows; a dependent that
-   step 8 stops waits until a Task Session inside an Environment that lists it has exited that Environment (constraint
-   6). Following constraint 4 on an interruption would need the prototype's scheduler restructured. No execution fixture
-   checks this order, so the conformance suite does not show the gap (see its
+2. **Stop order on an interruption.** When a run is interrupted while the readiness check awaits a relaunch whose
+   `onRun` has been launched but is not yet READY, the prototype can end that Service's Session before it stops the
+   READY Services that list it, so a dependent's `onExit` can run after the listed Service's, which lifecycle constraint
+   4 orders the other way. After a failure the order does not apply, and the prototype ends the failed Service's Session
+   first, as the specification allows; a dependent that step 8 stops waits until a Task Session inside an Environment
+   that lists it has exited that Environment (constraint 6). Following constraint 4 on an interruption would need the
+   prototype's scheduler restructured. No execution fixture checks this order, so the conformance suite does not show
+   the gap (see its
    [README](../conformance-tests/2023-09/SERVICE/README.md#semantics-tested-by-the-execution-fixtures)).
 3. **Which Steps a consuming Service's `RERUN` returns.** `openjd run` holds a Service that lists a returned Step until
    the Step has completed again, and applies the Service's own `completedTasks`, as step 7 of [Service failure and

@@ -358,7 +358,9 @@ completed is a failure of the **Service**, whatever its kind, and the restart po
 timeout, a failed probe, an `openjd_fail` line, or the loss of the host, whether or not the scheduler's cancelation had
 yet reached the process. Nor is anything observed after the scheduler has decided to stop the **Service** under step 7
 or 8, or to suspend it (lifecycle constraint 9), a failure of the **Service**: the stop is already under way.
-Health-check probing stops when the scope completes and when such a stop is decided.
+Health-check probing stops when the scope completes and when such a stop is decided. Both hold only until the
+**Service** is started again (step 7, step 8, or constraint 9): its new **Service Session** and instance are judged by
+the ordinary rules, and a failure of them is a failure of the **Service**.
 
 On either failure the **Service** becomes **UNREADY** (an **UNHEALTHY** instance, once its `onRun` has exited) and the
 scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can produce.
@@ -434,7 +436,8 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
    **Session** that holds the dependent's endpoint, as the second paragraph of this step says for the **Service** itself
    (lifecycle constraint 6). A dependent that has no **Service Session** when the scheduler decides that the **Service**
    will begin one (it is suspended, or was stopped because its scope completed) holds no endpoint: it is not stopped,
-   and is started again under constraint 9 or step 7 when a Step of its scope next becomes schedulable. The dependent's
+   its `completedTasks` is not applied for this, since none of its results came from the old endpoint, and it is started
+   again under constraint 9 or step 7 when a Step of its scope next becomes schedulable. The dependent's
    `completedTasks` applies to its own scope as for any instance that is stopped and started again: under `RERUN` its
    completed Tasks are returned to the queue and its running Tasks are canceled and returned to the queue, except those
    of a Step that has failed or that is in the scope of a **FAILED** **Service** (step 7), and under `KEEP` they keep
