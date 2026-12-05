@@ -1272,7 +1272,7 @@ management system may show them to anyone who can see the Job. They are not secr
 ## Prototype
 
 The prototype is commit
-[`1b6ebbf2`](https://github.com/mwiebe/openjd-rs/commit/1b6ebbf20474726f44c6db9bafe256a15ee10163), the head of the
+[`a73c6b88`](https://github.com/mwiebe/openjd-rs/commit/a73c6b88bc53af694d064614c381b0a498080ca3), the head of the
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
 alongside this RFC. It is built on commit
 [`a937d698`](https://github.com/mwiebe/openjd-rs/commit/a937d698f1c31b4a73fd10dde228f8eefa97a5e7) of the
@@ -1280,7 +1280,7 @@ alongside this RFC. It is built on commit
 implements RFC 0010, on [OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs) `main` at
 `b86e2c7d`. It implements the extension in `openjd-model`, `openjd-expr`, `openjd-sessions`, and `openjd-cli`, where
 `openjd run` is a single-host scheduler for Services. At this RFC's head, on Linux, its `openjd check` and `openjd run`
-pass all 414 tests under `conformance-tests/2023-09/SERVICE` and all 481 under `conformance-tests/2023-09/ENV_PARAMS`
+pass all 416 tests under `conformance-tests/2023-09/SERVICE` and all 481 under `conformance-tests/2023-09/ENV_PARAMS`
 that run there (3 more run only on Windows).
 
 These parts of the proposal changed while the prototype was developed alongside it:
@@ -1334,8 +1334,9 @@ These parts of the proposal changed while the prototype was developed alongside 
    inside an Environment that lists it, or a Step Environment of a Step that lists it, and the Session exits only those
    Environments and the ones entered after them; a Service's embedded files stay in place until its Session ends; the
    `STDOUT` heartbeat deadline is re-armed by each line; the Services that depend on a Service that begins a new Service
-   Session are stopped and restarted in dependency order; `repr_sh` accepts `int` and `list[int]`; and RFC 0010's rules
-   for empty, discarded, and one-expression host requirements apply to a Service's own `hostRequirements`.
+   Session are stopped and restarted in dependency order; `repr_sh` accepts `int` and `list[int]`; RFC 0010's rules for
+   empty, discarded, and one-expression host requirements apply to a Service's own `hostRequirements`; and a
+   `TCP_CONNECT` check's `ports` has at most 10 entries and names no port twice, as a Service's own `ports` does.
 
 These were hard to implement or are left open:
 
