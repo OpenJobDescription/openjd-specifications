@@ -177,6 +177,51 @@ uv run run_openjd_cli_tests.py --include-unreleased '2023-09/*' # Run every 2023
 
 A pattern with a wildcard in the extension part, such as the default `*/*/*` or `2023-09/*`, skips them. A test file given directly always runs.
 
+### Expected Failures
+
+A test that is correct but that an implementation does not pass yet can say so, in the way
+pytest's `xfail` marker does, with a line in the file's leading comment block (the comment and
+blank lines before its first line of YAML):
+
+```yaml
+# Expression Language §2.1.7 defines no subscript of a path.
+# conformance: xfail(rs, reason="openjd-rs accepts the subscript at check time and fails at run time")
+specificationVersion: jobtemplate-2023-09
+```
+
+- The arguments before `reason` name the implementations the marker applies to: `py` for
+  [openjd-cli](https://github.com/OpenJobDescription/openjd-cli) (Python) and `rs` for the
+  [openjd-rs](https://github.com/OpenJobDescription/openjd-rs) CLI. `xfail(py, rs, reason="...")`
+  names both. An implementation may be named by at most one marker in a file.
+- `reason` is required, and should say what the implementation does wrong and, where there is
+  one, link the issue or pull request that tracks the fix. `strict` is `true` or `false`.
+- The test still runs. For a named implementation a failure of any kind is reported as `XFAIL`
+  and does not fail the run. A pass is reported as `XPASS`, counted as failed, and fails the
+  run, so the marker is removed in the change that fixes the implementation. Add `strict=false`
+  to report an `XPASS` (counted as xpassed) without failing the run, for a test whose outcome on
+  that implementation varies.
+- A comment line in the leading block is read as a marker line when its text starts with
+  `conformance`, in any case and after any number of `#`, followed by a colon or by the word
+  `xfail` anywhere later. Other text is an ordinary comment, such as `# TODO xfail rs`. So is a
+  line whose colon is followed by `amount.` or `attr.` and that does not name `xfail` later: that
+  is a capability name with the vendor prefix `conformance` (`conformance:amount.widgets`).
+- A marker line that does not read `# conformance: ` followed by a valid `xfail(...)` (an
+  unknown marker name or implementation, no `reason`, an argument given twice) fails the test,
+  whichever implementation runs it, so a single typo after the leading `conformance` cannot
+  silently turn a marker off. This holds for a test that `runOn` or `requiresUnreleased` would
+  skip, but not for one in an unreleased extension's folder that the run skips: its files are not
+  read, so a marker there, malformed or stale, takes effect only in a run that includes the
+  folder.
+- A marker never changes what the test asserts: a test is correct against the specification or
+  it does not belong in the suite. Markers are for implementation defects only.
+- JSON test files have no comments, so they cannot hold markers.
+
+The runner applies the markers for the implementation given by `--implementation py|rs`. By
+default (`--implementation auto`) it detects which `openjd` is on `PATH` from the CLI's own banner
+(the Rust CLI's `--help` heading, openjd-cli's `--version` line), and when it cannot tell it says
+so and applies none. `--implementation none` applies none. A malformed marker fails its test in
+every mode.
+
 ## Writing Your Own Test Runner
 
 To validate your OpenJD library against these tests:
@@ -198,4 +243,7 @@ uv run run_openjd_cli_tests.py 2023-09/TASK_CHUNKING    # Run TASK_CHUNKING exte
 uv run run_openjd_cli_tests.py 2023-09/*/jobs           # Run all job execution tests
 uv run run_openjd_cli_tests.py '*/*/jobs/*param*'       # Pattern match test names
 uv run run_openjd_cli_tests.py --include-unreleased     # Also run unreleased extensions
+uv run run_openjd_cli_tests.py --implementation rs      # Apply the xfail markers for openjd-rs
 ```
+
+Some job tests run small python programs that print non-ASCII text. On Windows, python writes to a pipe in the locale code page (cp1252 on an English system), not UTF-8. The runner starts `openjd run` with `PYTHONUTF8=1` unless you set `PYTHONUTF8` yourself. The tasks inherit it from the CLI, so a CLI written in Python also runs in UTF-8 mode during job tests, and the suite does not test that CLI's console encoding. `openjd check` runs without it, so a CLI that reads a template in the locale encoding still fails the template tests. A runner of your own needs the same setting for the job tests to pass on Windows.
