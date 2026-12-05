@@ -259,7 +259,7 @@ in which, for every other purpose including Task scheduling, the **Service** is 
 **Service** means opening a **Service Session** on a host that satisfies the **Service**'s combined host requirements
 and, within it, entering the **Environments** its **Sessions** enter, running `onEnter` if defined, launching `onRun`,
 and probing it with its health check. When a probe succeeds, the **Service** is **READY**, and the health check keeps
-probing it while `onRun` runs, until the scope completes or a stop of its current **Service Session** is decided (see
+probing it while `onRun` runs, until the scope completes or an end of its current **Service Session** is decided (see
 [Service failure and restart](#service-failure-and-restart)): `failureThreshold` consecutive failed probes after
 **READY** make the instance **UNHEALTHY**, which is an instance failure (see [Service failure and
 restart](#service-failure-and-restart)).
@@ -340,9 +340,10 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
    any **Service** that lists it in its `dependencies`, or whose **Sessions** enter an **Environment** that lists it,
    has a **Service Session**; a **Service** that other **Services** depend on is therefore suspended only after they
    are, which requires them to be `KEEP` **Services** too.
-10. A health-check probe in flight when `onRun` exits is canceled, with its cancelation method when it is an
-    **Action**, and its result is discarded, whether the instance was **READY** or not. No probe result observed after
-    `onRun` has exited makes an instance **READY** or keeps it **READY**; the instance has failed.
+10. A health-check probe in flight when `onRun` exits is canceled, with its cancelation method when it is an **Action**,
+    and its result is discarded, whether the instance was **READY** or not. No probe result observed after `onRun` has
+    exited makes an instance **READY** or keeps it **READY**. Whether that exit is a failure is decided by [Service
+    failure and restart](#service-failure-and-restart).
 
 ### Service failure and restart
 
@@ -357,12 +358,12 @@ scheduler loses the **Service host** (step 6 below). A **start failure** occurs 
 the **Service**'s `onEnter` exits non-zero, times out, or emits `openjd_fail`. Nothing observed after the scope has
 completed is a failure of the **Service**, whatever its kind, and the restart policy is not consulted: an exit, a
 timeout, a failed probe, an `openjd_fail` line, or the loss of the host, whether or not the scheduler's cancelation had
-yet reached the process. Nor is anything observed in a **Service Session** after the scheduler has decided to end it a
-failure of the **Service**: to relaunch the **Service** in a new **Service Session** after a failure (step 3, or
-relocation under step 5), to stop it under step 7 or 8, or to suspend it (lifecycle constraint 9). Health-check probing
-stops when the scope completes and when such an end is decided. These exemptions, and the end of probing, cover only
-that **Service Session**: the new **Service Session** and its instance are judged by the ordinary rules, and a failure
-of them is a failure of the **Service**.
+yet reached the process. Nor, once the scheduler has decided to end a **Service Session**, whether to relaunch the
+**Service** in a new one after a failure (step 3, or relocation under step 5), to stop it under step 7 or 8, or to
+suspend it (lifecycle constraint 9), is anything observed in that **Service Session** a failure of the **Service**.
+Health-check probing stops when the scope completes and when such an end is decided. These exemptions, and the end of
+probing, cover only that **Service Session**: the new **Service Session** and its instance are judged by the ordinary
+rules, and a failure of them is a failure of the **Service**.
 
 On either failure the **Service** becomes **UNREADY** (an **UNHEALTHY** instance, once its `onRun` has exited) and the
 scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can produce.
