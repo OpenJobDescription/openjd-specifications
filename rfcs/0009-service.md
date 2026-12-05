@@ -934,10 +934,10 @@ environment, writing a configuration file.
 A service has no "finished" state while its scope still has work, so any exit is an instance failure. The rule is tied
 to the scope having work rather than to the scheduler's cancelation so that a service which exits on its own once its
 clients are gone does not fail a Job whose work has all succeeded. For the same reason nothing observed after the scope
-has completed, or after the scheduler has decided to stop the Service to start it again or to suspend it, is a failure
-of any kind: a probe that fails because a client Environment's `onExit` told the service to shut down, or a host lost
-while the Service is being stopped, changes nothing about work that has finished. When the Service is started again, its
-new Service Session and instance are judged by the ordinary rules.
+has completed, or in a Service Session after the scheduler has decided to end it (to relaunch, restart, or suspend the
+Service), is a failure of any kind: a probe that fails because a client Environment's `onExit` told the service to shut
+down, or a host lost while the old Service Session is being torn down, changes nothing that has not already been
+decided. The new Service Session and its instance are judged by the ordinary rules.
 
 `openjd_fail` from *onRun* is treated the same way, and proactively: a service that has detected it
 cannot serve (a corrupt store, a lost license) need not hang around until something notices. It
@@ -1232,7 +1232,7 @@ management system may show them to anyone who can see the Job. They are not secr
 ## Prototype
 
 The prototype is commit
-[`fcd16d8d`](https://github.com/mwiebe/openjd-rs/commit/fcd16d8d829d730cf28e3a8b44b41191976bf411), the head of the
+[`8b9c5548`](https://github.com/mwiebe/openjd-rs/commit/8b9c5548b6a415671d09379bd2c408321d5de22f), the head of the
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
 alongside this RFC. It is built on commit
 [`c98e1e65`](https://github.com/mwiebe/openjd-rs/commit/c98e1e65744264514c9e60ba654308b94cb2ecc6) of the
@@ -1240,7 +1240,7 @@ alongside this RFC. It is built on commit
 implements RFC 0010, on [OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs) `main` at
 `004408fd`. It implements the extension in `openjd-model`, `openjd-expr`, `openjd-sessions`, and `openjd-cli`, where
 `openjd run` is a single-host scheduler for Services. At this RFC's head, on Linux, its `openjd check` and `openjd run`
-pass all 413 tests under `conformance-tests/2023-09/SERVICE` and all 481 under `conformance-tests/2023-09/ENV_PARAMS`
+pass all 414 tests under `conformance-tests/2023-09/SERVICE` and all 481 under `conformance-tests/2023-09/ENV_PARAMS`
 that run there (3 more run only on Windows).
 
 These parts of the proposal changed while the prototype was developed alongside it:
