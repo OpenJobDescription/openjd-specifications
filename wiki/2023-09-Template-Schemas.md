@@ -3871,7 +3871,10 @@ Where:
       instance then being that its `onRun` process is still running.
 2. *ports* (`TCP_CONNECT` only) — The names of the ports to probe. Each must be declared in the Service's *ports* and
    have `protocol: TCP`; naming a UDP port is a validation error, since a UDP port cannot accept a connection. Defaults
-   to every TCP port the Service declares.
+   to every TCP port the Service declares. Constraints:
+    1. Minimum number of elements: If provided, then this list must contain at least one element.
+    2. Maximum number of elements: 10, the limit on the Service's *ports*.
+    3. No two elements may have the same value.
 3. *readinessIntervalSeconds* (`TCP_CONNECT` and `COMMAND` only) — Seconds between probes before the instance is READY.
    Default: 1 for `TCP_CONNECT`, 5 for `COMMAND`. A `STDOUT` check that gives this field must be rejected at template
    validation.
