@@ -180,16 +180,17 @@ values. The rule has no exceptions.
 - **Port protocol** (§9 item 6 constraint 4, §9.3 item 3, §9.9): `protocol` is `TCP` (default) or `UDP`, a
   case-sensitive literal that is not `@fmtstring`; two ports may share a `port` number only when their `protocol`
   differs.
-- **Health check and restart** (§9 item 7, §9.4, §9.5, §9.9): `onHealthCheck` defined iff the type is `COMMAND`;
-  every `TCP_CONNECT` port declared and TCP, defaulting to every TCP port; a Service none of whose ports is TCP must
-  give a `STDOUT` or `COMMAND` check, so omitting `healthCheck` or giving `TCP_CONNECT` on it is rejected; a `STDOUT`
-  check rejects `readinessIntervalSeconds`, and accepts `failureThreshold` only with `healthIntervalSeconds`;
-  `readinessIntervalSeconds` is accepted on `TCP_CONNECT` as well as `COMMAND`; the keys `readinessCheck` and
-  `timeoutSeconds` are unknown and rejected; ranges of `port`, `readinessIntervalSeconds`, `readinessTimeoutSeconds`,
-  `healthIntervalSeconds`, `failureThreshold`, `maxRestarts`; `@fmtstring` numeric fields (all four health-check fields
-  included) resolved at job creation in the `<Service>.let` scope with a whole-field `null` meaning "not provided";
-  `completedTasks` is a literal enum, not `@fmtstring`, so a format string over a parameter is rejected at validation;
-  `completedTasks` is required when `maxRestarts` is greater than 0 and may be omitted when it is 0 (§9.9).
+- **Health check and restart** (§9 item 7, §9.4, §9.5, §9.9): `onHealthCheck` defined iff the type is `COMMAND`; every
+  `TCP_CONNECT` port declared and TCP, 1 to 10 of them with none named twice, defaulting to every TCP port; a Service
+  none of whose ports is TCP must give a `STDOUT` or `COMMAND` check, so omitting `healthCheck` or giving `TCP_CONNECT`
+  on it is rejected; a `STDOUT` check rejects `readinessIntervalSeconds`, and accepts `failureThreshold` only with
+  `healthIntervalSeconds`; `readinessIntervalSeconds` is accepted on `TCP_CONNECT` as well as `COMMAND`; the keys
+  `readinessCheck` and `timeoutSeconds` are unknown and rejected; ranges of `port`, `readinessIntervalSeconds`,
+  `readinessTimeoutSeconds`, `healthIntervalSeconds`, `failureThreshold`, `maxRestarts`; `@fmtstring` numeric fields
+  (all four health-check fields included) resolved at job creation in the `<Service>.let` scope with a whole-field
+  `null` meaning "not provided"; `completedTasks` is a literal enum, not `@fmtstring`, so a format string over a
+  parameter is rejected at validation; `completedTasks` is required when `maxRestarts` is greater than 0 and may be
+  omitted when it is 0 (§9.9).
 - **Extensions are per document** (§1.2 item 3): an Environment Template's `extensions` apply to that document only, so
   an attachment that declares `SERVICE`, `ENV_PARAMS`, and `EXPR` may use `services` and the §2.2.4 host/port functions
   while the Job Template it is applied to declares no extensions.
@@ -466,6 +467,8 @@ SERVICE/
 │   ├── 9.4--health-stdout-with-on-health-check.invalid.yaml
 │   ├── 9.4--health-stdout-with-ports.invalid.yaml
 │   ├── 9.4--health-tcp-connect-empty-ports.invalid.yaml
+│   ├── 9.4--health-tcp-connect-repeated-port.invalid.yaml
+│   ├── 9.4--health-tcp-connect-too-many-ports.invalid.yaml
 │   ├── 9.4--health-tcp-connect-undeclared-port.invalid.yaml
 │   ├── 9.4--health-unknown-type.invalid.yaml
 │   ├── 9.5--completed-tasks-format-string.invalid.yaml

@@ -1200,9 +1200,11 @@ A scheduler places, probes, and stops each Service, and allocates and publishes 
 bounds that a template author can rely on and a scheduler can plan for. The Basic Examples use one Service per document
 and one or two ports per Service. A limit of 10 Services per document, 10 `externalServices` requirements, and 10 ports
 per Service leaves room for a Job with several cooperating Services, such as a coordinator, a cache, and a license
-proxy, while keeping the dependency graph and the set of ports a scheduler must publish small. The limit on Services
-applies to each document, so a queue can supply more through several Environment Templates, and the scheduler bounds the
-total by how many it attaches. A later revision can raise these limits without changing what a valid template means.
+proxy, while keeping the dependency graph and the set of ports a scheduler must publish small. A `TCP_CONNECT` check's
+`ports` has the same limit and names no port twice: a Service declares at most 10 ports, so a longer list must repeat a
+name or name an undeclared port, and the limit lets a validator reject it by its length. The limit on Services applies
+to each document, so a queue can supply more through several Environment Templates, and the scheduler bounds the total
+by how many it attaches. A later revision can raise these limits without changing what a valid template means.
 
 The health-check defaults follow the cost of a probe. A `TCP_CONNECT` probe is cheap, so before READY it runs every
 second; a `COMMAND` probe starts a process, so it runs every 5 seconds. After READY both run every 30 seconds, and 3
