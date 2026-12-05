@@ -259,9 +259,10 @@ in which, for every other purpose including Task scheduling, the **Service** is 
 **Service** means opening a **Service Session** on a host that satisfies the **Service**'s combined host requirements
 and, within it, entering the **Environments** its **Sessions** enter, running `onEnter` if defined, launching `onRun`,
 and probing it with its health check. When a probe succeeds, the **Service** is **READY**, and the health check keeps
-probing it while `onRun` runs, until the scope completes or a stop of the **Service** is decided (see [Service failure
-and restart](#service-failure-and-restart)): `failureThreshold` consecutive failed probes after **READY** make the
-instance **UNHEALTHY**, which is an instance failure (see [Service failure and restart](#service-failure-and-restart)).
+probing it while `onRun` runs, until the scope completes or a stop of its current **Service Session** is decided (see
+[Service failure and restart](#service-failure-and-restart)): `failureThreshold` consecutive failed probes after
+**READY** make the instance **UNHEALTHY**, which is an instance failure (see [Service failure and
+restart](#service-failure-and-restart)).
 
 A scheduler must satisfy the following constraints; how it satisfies them is its own concern.
 
@@ -358,9 +359,9 @@ completed is a failure of the **Service**, whatever its kind, and the restart po
 timeout, a failed probe, an `openjd_fail` line, or the loss of the host, whether or not the scheduler's cancelation had
 yet reached the process. Nor is anything observed after the scheduler has decided to stop the **Service** under step 7
 or 8, or to suspend it (lifecycle constraint 9), a failure of the **Service**: the stop is already under way.
-Health-check probing stops when the scope completes and when such a stop is decided. Both hold only until the
-**Service** is started again (step 7, step 8, or constraint 9): its new **Service Session** and instance are judged by
-the ordinary rules, and a failure of them is a failure of the **Service**.
+Health-check probing stops when the scope completes and when such a stop is decided. These exemptions, and the end of
+probing, hold only until the **Service** is started again (step 7, step 8, or constraint 9): its new **Service Session**
+and instance are judged by the ordinary rules, and a failure of them is a failure of the **Service**.
 
 On either failure the **Service** becomes **UNREADY** (an **UNHEALTHY** instance, once its `onRun` has exited) and the
 scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can produce.
@@ -436,22 +437,22 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
    **Session** that holds the dependent's endpoint, as the second paragraph of this step says for the **Service** itself
    (lifecycle constraint 6). A dependent that has no **Service Session** when the scheduler decides that the **Service**
    will begin one (it is suspended, or was stopped because its scope completed) holds no endpoint: it is not stopped,
-   its `completedTasks` is not applied for this, since none of its results came from the old endpoint, and it is started
-   again under constraint 9 or step 7 when a Step of its scope next becomes schedulable. The dependent's
-   `completedTasks` applies to its own scope as for any instance that is stopped and started again: under `RERUN` its
-   completed Tasks are returned to the queue and its running Tasks are canceled and returned to the queue, except those
-   of a Step that has failed or that is in the scope of a **FAILED** **Service** (step 7), and under `KEEP` they keep
-   their results or are left to finish or fail on their own. A dependent whose restart policy gives no `completedTasks`
-   (permitted when its `maxRestarts` is 0) is handled here as a `RERUN` **Service**; one that wants its completed Tasks
-   kept gives `completedTasks: KEEP` whatever its `maxRestarts`. A Task can be in the scopes of several **Services**
-   handled this way ([Template Schemas §9.1](2023-09-Template-Schemas#91-service-scope) rule 2). It is returned to the
-   queue when any rule that applies to it returns it (steps 1 and 3 for a `RERUN` **Service** that failed, step 7's
-   first paragraph, or the `RERUN` of a **Service** handled under step 7 or this step), a running Task being canceled
-   first unless that rule lets it finish and then returns it (step 7's first paragraph), and is otherwise kept or left
-   to finish. Returning or canceling a Task this way is not a Task failure; a Task left running under `KEEP` that fails
-   is retried under the ordinary Task retry rules, as in step 1. The Steps that a dependent's `RERUN` returns are
-   handled by step 7 as any `RERUN`'s are. A relaunch within the same **Service Session** keeps the same ports and
-   requires nothing of dependents.
+   its `completedTasks` is not applied under this step, since its instance has already ended and none is replaced here
+   (step 7 applies it when the cause is a returned Step it lists), and it is started again under constraint 9 or step 7
+   when a Step of its scope next becomes schedulable. The dependent's `completedTasks` applies to its own scope as for
+   any instance that is stopped and started again: under `RERUN` its completed Tasks are returned to the queue and its
+   running Tasks are canceled and returned to the queue, except those of a Step that has failed or that is in the scope
+   of a **FAILED** **Service** (step 7), and under `KEEP` they keep their results or are left to finish or fail on their
+   own. A dependent whose restart policy gives no `completedTasks` (permitted when its `maxRestarts` is 0) is handled
+   here as a `RERUN` **Service**; one that wants its completed Tasks kept gives `completedTasks: KEEP` whatever its
+   `maxRestarts`. A Task can be in the scopes of several **Services** handled this way ([Template Schemas
+   §9.1](2023-09-Template-Schemas#91-service-scope) rule 2). It is returned to the queue when any rule that applies to
+   it returns it (steps 1 and 3 for a `RERUN` **Service** that failed, step 7's first paragraph, or the `RERUN` of a
+   **Service** handled under step 7 or this step), a running Task being canceled first unless that rule lets it finish
+   and then returns it (step 7's first paragraph), and is otherwise kept or left to finish. Returning or canceling a
+   Task this way is not a Task failure; a Task left running under `KEEP` that fails is retried under the ordinary Task
+   retry rules, as in step 1. The Steps that a dependent's `RERUN` returns are handled by step 7 as any `RERUN`'s are. A
+   relaunch within the same **Service Session** keeps the same ports and requires nothing of dependents.
 
    A **Session** that runs Tasks holds endpoint values in the same way, in the `variables` and actions of the
    **Environments** it entered. So when the scheduler has decided that a **Service** will begin a new **Service

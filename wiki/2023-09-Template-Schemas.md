@@ -2868,9 +2868,9 @@ positive integer value in base-10, with optional white space around it
    "no timeout" and omit the underlying runtime's timeout flag in that case.
 
    <sup>3</sup> Available with the `SERVICE` extension. A `timeout` on a Service's `onRun` action is measured from
-   launch; its expiry is an instance failure of the Service while the scope has work and no stop of the Service has been
-   decided (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)). Each `onWrapService*` hook has the
-   default of the Service action it wraps.
+   launch; its expiry is an instance failure of the Service while the scope has work and no stop of its current Service
+   Session has been decided (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)). Each
+   `onWrapService*` hook has the default of the Service action it wraps.
 
 4. *cancelation* — If defined, provides details regarding how this action should be canceled. If not provided, then it is
    treated as though provided with `<CancelationMethodTerminate>`.
@@ -3985,7 +3985,7 @@ Where:
    timeout is a start failure of the Service (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)).
 2. *onRun* — The long-lived action whose process is the service. The scheduler starts it, probes it for readiness and
    then for health, and expects it to run until canceled; an exit before then is an instance failure while the scope has
-   work and no stop of the Service has been decided (see [How Jobs Are
+   work and no stop of its current Service Session has been decided (see [How Jobs Are
    Run](How-Jobs-Are-Run#service-failure-and-restart)). The scheduler stops the Service by canceling *onRun* according
    to its `cancelation` method.
 3. *onHealthCheck* — A short action the scheduler runs repeatedly, while *onRun* is running, as the probe of a
@@ -4011,9 +4011,9 @@ Implementations of this specification must watch the stdout of *onEnter*, *onRun
 `openjd_status`, `openjd_progress`, and `openjd_fail` messages, and the stdout of *onRun* for the line
 `openjd_service_ready` when the Service's health check *type* is `STDOUT` (for *onHealthCheck*, see [Concurrency of
 onHealthCheck with onRun](#971-concurrency-of-onhealthcheck-with-onrun) rule 2). An `openjd_fail` message on *onRun*'s
-stdout is itself an instance failure, while the scope has work and no stop of the Service has been decided: the
-scheduler must cancel *onRun* at once with its cancelation method, and the message is the failure's reason. An
-`openjd_fail` message on *onEnter*'s or *onExit*'s stdout marks that action failed when it exits, whatever its exit
+stdout is itself an instance failure, while the scope has work and no stop of its current Service Session has been
+decided: the scheduler must cancel *onRun* at once with its cancelation method, and the message is the failure's reason.
+An `openjd_fail` message on *onEnter*'s or *onExit*'s stdout marks that action failed when it exits, whatever its exit
 status — a start failure or an *onExit* failure respectively — and the message is that failure's reason. See [Service
 failure and restart](How-Jobs-Are-Run#service-failure-and-restart).
 
