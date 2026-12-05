@@ -224,6 +224,11 @@ The runner applies the markers for the implementation given by
 `--version` line), and when it cannot tell it says so and applies none. `--implementation none`
 applies none. A malformed marker fails its test in every mode.
 
+The `xfail(py)` markers describe openjd-cli 0.8.0 with openjd-model 0.13.0 and openjd-sessions
+0.13.0, the versions the Conformance Tests workflow pins. A newer release can fix a marked defect,
+which turns that marker's test into an `XPASS` that fails the run, so move the pins and the markers
+in the same change. A local run with a newer openjd-cli shows the same `XPASS` failures.
+
 ## Writing Your Own Test Runner
 
 To validate your OpenJD library against these tests:

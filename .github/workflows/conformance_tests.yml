@@ -5,15 +5,19 @@ on:
     branches: [ mainline ]
     paths:
       - conformance-tests/**
+      - .github/workflows/conformance_tests.yml
   pull_request:
     branches: [ mainline ]
     paths:
       - conformance-tests/**
+      - .github/workflows/conformance_tests.yml
   workflow_dispatch:
 
 jobs:
   test:
     strategy:
+      # Run every OS to the end, so a failure on one does not cancel the other's report.
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -28,12 +32,15 @@ jobs:
     - name: Install dependencies
       run: |
         pip install --upgrade pip
-        pip install openjd-cli pyyaml
+        # Pinned: the xfail(py) markers in conformance-tests/ describe this release. A newer one can
+        # fix a marked defect and turn its marker into an XPASS that fails the run. Move the
+        # pins and the markers in the same change.
+        pip install openjd-cli==0.8.0 openjd-model==0.13.0 openjd-sessions==0.13.0 pyyaml
 
     - name: Run full conformance test suite
-      # We expect some tests to fail with the openjd CLI at the moment. The CLI is also not in the scope
-      # of this repo, so PRs in this repo should not depend too specifically on its functionality. Still run
-      # the conformance tests against it to validate the example runner works and to see where the test cases
-      # and the CLI differ.
+      # The openjd CLI is not in the scope of this repo, so PRs here should not depend too specifically on
+      # its functionality. Still run the conformance tests against it to validate the example runner works
+      # and to see where the test cases and the CLI differ. The tests it is known to fail carry an
+      # xfail(py) marker (see conformance-tests/README.md, "Expected Failures").
       working-directory: conformance-tests
       run: python run_openjd_cli_tests.py

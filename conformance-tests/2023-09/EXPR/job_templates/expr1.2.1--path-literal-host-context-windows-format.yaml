@@ -1,3 +1,4 @@
+# conformance: xfail(py, reason="openjd-cli 0.8.0 checks a host-context Windows path literal with the host's path format, so check fails on a POSIX host and passes on a Windows host; fixed in openjd-rs#611 (openjd-expr 0.18), not in openjd-model 0.13", strict=false)
 # Expression Language 1.2.1 and "Path Format": in a host-context field, a
 # path built from a literal has the worker's path semantics, which are not
 # known when the template is checked. Each expression here fails on a POSIX
