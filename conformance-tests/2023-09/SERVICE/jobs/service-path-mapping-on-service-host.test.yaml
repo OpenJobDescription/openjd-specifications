@@ -1,0 +1,68 @@
+# Template Schemas §9 format string scopes item 1 and 2, How Jobs Are Run
+# Services (RFC 0009): a Service Session receives path mapping rules for the
+# service host as a Session running Tasks does. A PATH Job Parameter read by a
+# Service's `variables` and actions is mapped for the service host, while
+# RawParam.* keeps the submitted value, and Session.HasPathMappingRules and
+# Session.PathMappingRulesFile describe the rules in the Service Session. The
+# value is submitted rather than defaulted because a default must be relative.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  name: ServicePathMappingOnServiceHost
+  parameterDefinitions:
+  - name: Assets
+    type: PATH
+    objectType: DIRECTORY
+  services:
+  - name: Store
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+    variables:
+      STORE_ASSETS: "{{ Param.Assets }}"
+    script:
+      actions:
+        onRun:
+          command: python
+          args:
+          - -c
+          - |
+            import os, time
+            print('SVC_VAR_MAPPED:' + os.environ['STORE_ASSETS'])
+            print(r'SVC_ARG_MAPPED:{{ Param.Assets }}')
+            print(r'SVC_RAW:{{ RawParam.Assets }}')
+            print('SVC_HAS_RULES:{{ Session.HasPathMappingRules }}')
+            print('SVC_RULES_FILE_EXISTS:' + str(os.path.isfile(r'{{ Session.PathMappingRulesFile }}')))
+            print('openjd_service_ready: up', flush=True)
+            time.sleep(600)
+          cancelation:
+            mode: TERMINATE
+  steps:
+  - name: Use
+    dependencies:
+    - service: Store
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print(r'TASK_MAPPED:{{ Param.Assets }}', {{ Service.Store.main.port }} > 0)"]
+
+parameters:
+  Assets: /mnt/shared/assets
+
+pathMapping:
+  - source_path_format: POSIX
+    source_path: /mnt/shared
+    destination_path: /local/cache
+
+runOn: [posix]
+
+expected:
+  output:
+  - "SVC_VAR_MAPPED:/local/cache/assets"
+  - "SVC_ARG_MAPPED:/local/cache/assets"
+  - "SVC_RAW:/mnt/shared/assets"
+  - "SVC_HAS_RULES:true"
+  - "SVC_RULES_FILE_EXISTS:True"
+  - "TASK_MAPPED:/local/cache/assets True"

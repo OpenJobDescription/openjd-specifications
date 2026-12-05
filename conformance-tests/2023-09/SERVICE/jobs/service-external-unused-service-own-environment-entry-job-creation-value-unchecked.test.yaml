@@ -1,0 +1,60 @@
+# Section 1.2.2 (RFC 0009): an attached Service with an empty scope is left
+# out of the checks of its environment: entries' values made only when the Job
+# is created, including those of its entries for its own document's
+# Environment. Unused's entry for Own supplies Jobs, an INT, from the Job
+# Parameter N, a STRING whose default "many" is known only at job creation.
+# Nothing lists Unused, so the value is not checked, the Job is created, its
+# Task runs, and Unused is never started. The counterpart
+# service-external-unused-service-own-environment-entry-literal-value-rejected.invalid
+# supplies the literal "many", which template validation of the Environment
+# Template rejects whatever Unused's scope.
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: ExternalUnusedServiceOwnEnvironmentEntryJobCreationValueUnchecked
+  steps:
+  - name: Use
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('TASK_RAN')"]
+
+environments:
+- specificationVersion: environment-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  parameterDefinitions:
+  - name: N
+    type: STRING
+    default: many
+  environment:
+    name: Own
+    activation: ON_REQUEST
+    envParameterDefinitions:
+    - name: Jobs
+      type: INT
+      default: 1
+    variables:
+      OWN_JOBS: "{{ Env.Param.Jobs }}"
+  services:
+  - name: Unused
+    dependencies:
+    - environment: Own
+      parameters:
+        Jobs: "{{ Param.N }}"
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "import time; print('SERVICE_STARTED', flush=True); print('openjd_service_ready: up', flush=True); time.sleep(600)"]
+          cancelation:
+            mode: TERMINATE
+
+expected:
+  output:
+  - TASK_RAN
+  forbidden:
+  - SERVICE_STARTED

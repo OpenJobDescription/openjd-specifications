@@ -1,0 +1,221 @@
+# How Jobs Are Run, Service failure and restart step 7 (RFC 0009): a Service
+# that lists a Step that a `completedTasks: RERUN` relaunch returns consumed
+# that Step's results, so it is stopped and started again, in a new Service
+# Session, once the Step has completed again. Store (`RERUN`) has scope Load
+# and Check; Index lists `step: Load` and has scope Build and Query. Store's
+# first instance exits while Build runs, after Load has completed, so Load is
+# returned and runs again. Index, still READY with Query to run, is stopped
+# and launched a second time after Load's second run, and not before. Its
+# restart consumes none of its restarts (it has none), and its own
+# `completedTasks: KEEP` governs Build's Task: kept if it has completed, and
+# left to finish if it is still running when Index is stopped. Either way it
+# does not run again, so no Build output names Index's second launch.
+#
+# Store's instances, Load's runs, and Index's launches are counted with
+# markers in the host's temp directory keyed by Job.Name. Build writes a
+# marker that makes Store's first instance exit and waits for the instance to
+# say it has. Query's Task, the last Task to run, removes the markers. A stale
+# marker from an aborted run makes the first instance report itself as 2, so
+# it never exits and Build never prints `BUILD SAW STORE INSTANCE 1 EXIT`.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  name: RerunRestartsServiceListingReturnedStep
+  services:
+  - name: Store
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+      readinessTimeoutSeconds: 60
+    restartPolicy:
+      maxRestarts: 1
+      completedTasks: RERUN
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["{{ Service.File.Serve }}", "{{ Service.Store.main.bindAddress }}", "{{ Service.Store.main.port }}", "{{ Job.Name }}"]
+          cancelation:
+            mode: TERMINATE
+      embeddedFiles:
+      - name: Serve
+        type: TEXT
+        data: |
+          import os, socket, sys, tempfile
+          host, port, job = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+          def marker(suffix):
+              return os.path.join(tempfile.gettempdir(), "openjd-" + job + suffix)
+          instance = 2 if os.path.exists(marker(".store-instance")) else 1
+          open(marker(".store-instance"), "a").close()
+          s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+          s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+          s.bind((host, port))
+          s.listen(16)
+          s.settimeout(0.1)
+          print("openjd_service_ready: instance", instance, flush=True)
+          while True:
+              if instance == 1 and os.path.exists(marker(".store-fail")):
+                  print("STORE INSTANCE 1 EXITING", flush=True)
+                  open(marker(".store-exited"), "a").close()
+                  sys.exit(1)
+              try:
+                  c, _ = s.accept()
+              except socket.timeout:
+                  continue
+              c.recv(64)
+              c.sendall(str(instance).encode())
+              c.close()
+  - name: Index
+    dependencies:
+    - step: Load
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+      readinessTimeoutSeconds: 60
+    restartPolicy:
+      maxRestarts: 0
+      completedTasks: KEEP
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["{{ Service.File.Serve }}", "{{ Service.Index.main.bindAddress }}", "{{ Service.Index.main.port }}", "{{ Job.Name }}"]
+          cancelation:
+            mode: TERMINATE
+      embeddedFiles:
+      - name: Serve
+        type: TEXT
+        data: |
+          import os, socket, sys, tempfile
+          host, port, job = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+          def marker(suffix):
+              return os.path.join(tempfile.gettempdir(), "openjd-" + job + suffix)
+          launch = 1
+          if os.path.exists(marker(".index-launches")):
+              with open(marker(".index-launches")) as f:
+                  launch = int(f.read()) + 1
+          with open(marker(".index-launches"), "w") as f:
+              f.write(str(launch))
+          with open(marker(".load-runs")) as f:
+              load_runs = f.read()
+          print("INDEX LAUNCH", launch, "AFTER LOAD RUN", load_runs, flush=True)
+          s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+          s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+          s.bind((host, port))
+          s.listen(16)
+          print("openjd_service_ready: launch", launch, flush=True)
+          while True:
+              c, _ = s.accept()
+              c.recv(64)
+              c.sendall(str(launch).encode())
+              c.close()
+  steps:
+  - name: Load
+    dependencies:
+    - service: Store
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["{{ Task.File.Load }}", "{{ Service.Store.main.connectAddress }}", "{{ Service.Store.main.port }}", "{{ Job.Name }}"]
+      embeddedFiles:
+      - name: Load
+        type: TEXT
+        data: |
+          import os, socket, sys, tempfile
+          m = os.path.join(tempfile.gettempdir(), "openjd-" + sys.argv[3] + ".load-runs")
+          runs = 1
+          if os.path.exists(m):
+              with open(m) as f:
+                  runs = int(f.read()) + 1
+          c = socket.create_connection((sys.argv[1], int(sys.argv[2])), timeout=10)
+          c.sendall(b"Load")
+          instance = c.recv(64).decode()
+          c.close()
+          with open(m, "w") as f:
+              f.write(str(runs))
+          print("LOAD RUN", runs, "GOT STORE INSTANCE", instance, flush=True)
+  - name: Build
+    dependencies:
+    - service: Index
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["{{ Task.File.Build }}", "{{ Service.Index.main.connectAddress }}", "{{ Service.Index.main.port }}", "{{ Job.Name }}"]
+      embeddedFiles:
+      - name: Build
+        type: TEXT
+        data: |
+          import os, socket, sys, tempfile, time
+          def marker(suffix):
+              return os.path.join(tempfile.gettempdir(), "openjd-" + sys.argv[3] + suffix)
+          c = socket.create_connection((sys.argv[1], int(sys.argv[2])), timeout=10)
+          c.sendall(b"Build")
+          print("BUILD GOT INDEX LAUNCH", c.recv(64).decode(), flush=True)
+          c.close()
+          open(marker(".store-fail"), "a").close()
+          # Wait, up to 60 seconds, for Store's first instance to say it has exited.
+          for _ in range(600):
+              if os.path.exists(marker(".store-exited")):
+                  print("BUILD SAW STORE INSTANCE 1 EXIT", flush=True)
+                  break
+              time.sleep(0.1)
+  - name: Check
+    dependencies:
+    - step: Build
+    - service: Store
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["{{ Task.File.Ask }}", "{{ Service.Store.main.connectAddress }}", "{{ Service.Store.main.port }}"]
+      embeddedFiles:
+      - name: Ask
+        type: TEXT
+        data: |
+          import socket, sys
+          c = socket.create_connection((sys.argv[1], int(sys.argv[2])), timeout=10)
+          c.sendall(b"Check")
+          print("CHECK GOT STORE INSTANCE", c.recv(64).decode(), flush=True)
+  - name: Query
+    dependencies:
+    - step: Check
+    - service: Index
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["{{ Task.File.Query }}", "{{ Service.Index.main.connectAddress }}", "{{ Service.Index.main.port }}", "{{ Job.Name }}"]
+      embeddedFiles:
+      - name: Query
+        type: TEXT
+        data: |
+          import os, socket, sys, tempfile
+          c = socket.create_connection((sys.argv[1], int(sys.argv[2])), timeout=10)
+          c.sendall(b"Query")
+          print("QUERY GOT INDEX LAUNCH", c.recv(64).decode(), flush=True)
+          c.close()
+          for suffix in (".store-instance", ".store-fail", ".store-exited", ".load-runs", ".index-launches"):
+              m = os.path.join(tempfile.gettempdir(), "openjd-" + sys.argv[3] + suffix)
+              if os.path.exists(m):
+                  os.remove(m)
+
+expected:
+  output:
+  - LOAD RUN 1 GOT STORE INSTANCE 1
+  - INDEX LAUNCH 1 AFTER LOAD RUN 1
+  - BUILD GOT INDEX LAUNCH 1
+  - STORE INSTANCE 1 EXITING
+  - BUILD SAW STORE INSTANCE 1 EXIT
+  - LOAD RUN 2 GOT STORE INSTANCE 2
+  - INDEX LAUNCH 2 AFTER LOAD RUN 2
+  - CHECK GOT STORE INSTANCE 2
+  - QUERY GOT INDEX LAUNCH 2
+  forbidden:
+  - INDEX LAUNCH 2 AFTER LOAD RUN 1
+  - INDEX LAUNCH 3
+  - BUILD GOT INDEX LAUNCH 2
+  - LOAD RUN 3

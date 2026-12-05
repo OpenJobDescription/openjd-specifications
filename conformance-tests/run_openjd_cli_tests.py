@@ -45,7 +45,7 @@ CONFORMANCE_DIR = Path(__file__).parent
 # to run them. An extension comes out of this list when an implementation ships
 # it. A job test can also list extensions in `requiresUnreleased`; it is skipped
 # while any of them is in this list.
-UNRELEASED_EXTENSIONS = ["ENV_PARAMS"]
+UNRELEASED_EXTENSIONS = ["ENV_PARAMS", "SERVICE"]
 
 
 # Test files are UTF-8, and every file the runner reads or writes names the
