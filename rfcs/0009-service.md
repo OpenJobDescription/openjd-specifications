@@ -937,7 +937,7 @@ clients are gone does not fail a Job whose work has all succeeded. For the same 
 has completed, or after the scheduler has decided to stop the Service to start it again or to suspend it, is a failure
 of any kind: a probe that fails because a client Environment's `onExit` told the service to shut down, or a host lost
 while the Service is being stopped, changes nothing about work that has finished. When the Service is started again, its
-new instance is judged by the ordinary rules.
+new Service Session and instance are judged by the ordinary rules.
 
 `openjd_fail` from *onRun* is treated the same way, and proactively: a service that has detected it
 cannot serve (a corrupt store, a lost license) need not hang around until something notices. It
@@ -1232,7 +1232,7 @@ management system may show them to anyone who can see the Job. They are not secr
 ## Prototype
 
 The prototype is commit
-[`ffb63a1e`](https://github.com/mwiebe/openjd-rs/commit/ffb63a1e89aa2aa5efff02390cc860eecddc323c), the head of the
+[`fcd16d8d`](https://github.com/mwiebe/openjd-rs/commit/fcd16d8d829d730cf28e3a8b44b41191976bf411), the head of the
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
 alongside this RFC. It is built on commit
 [`c98e1e65`](https://github.com/mwiebe/openjd-rs/commit/c98e1e65744264514c9e60ba654308b94cb2ecc6) of the
@@ -1304,12 +1304,12 @@ These were hard to implement or are left open:
    attribution rules of [§9.7.1](../wiki/2023-09-Template-Schemas.md#971-concurrency-of-onhealthcheck-with-onrun).
 2. **Stop order on an interruption.** When a run is interrupted while the readiness check awaits a relaunch whose
    `onRun` has been launched but is not yet READY, the prototype can end that Service's Session before it stops the
-   READY Services that list it, so a dependent's `onExit` can run after the listed Service's, which lifecycle constraint
-   4 orders the other way. After a failure the order does not apply, and the prototype ends the failed Service's Session
-   first, as the specification allows; a dependent that step 8 stops waits until a Task Session inside an Environment
-   that lists it has exited that Environment (constraint 6). Following constraint 4 on an interruption would need the
-   prototype's scheduler restructured. No execution fixture checks this order, so the conformance suite does not show
-   the gap (see its
+   READY Services that depend on it, so a dependent's `onExit` can run after the listed Service's, which lifecycle
+   constraint 4 orders the other way. After a failure the order does not apply, and the prototype ends the failed
+   Service's Session first, as the specification allows; a dependent that step 8 stops waits until a Task Session inside
+   an Environment that lists it has exited that Environment (constraint 6). Following constraint 4 on an interruption
+   would need the prototype's scheduler restructured. No execution fixture checks this order, so the conformance suite
+   does not show the gap (see its
    [README](../conformance-tests/2023-09/SERVICE/README.md#semantics-tested-by-the-execution-fixtures)).
 3. **Which Steps a consuming Service's `RERUN` returns.** `openjd run` holds a Service that lists a returned Step until
    the Step has completed again, and applies the Service's own `completedTasks`, as step 7 of [Service failure and
