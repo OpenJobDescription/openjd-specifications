@@ -1,0 +1,35 @@
+# Template Schemas §2.3: <JobIntParameterDefinition>.allowedValues is
+# `[ <integer> | <intstring>, ... ]` in base 2023-09, and it is an error to provide a value
+# that is not in the list. An <intstring> is the base-10 string representation of an integer
+# (§7.5, Numeric strings), so membership is decided on the parsed value, not on the text.
+#
+# The list is ['1', '2', '04'] and the submitted value is the number 4, which equals '04'
+# numerically and matches no element textually.
+#
+# The job must be created and print 4. An implementation that compares string forms finds no
+# match and wrongly rejects the job.
+#
+# The FLOAT counterpart is 1.1--float-floatstring-allowedvalues-member.test.yaml.
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: TestJob
+  parameterDefinitions:
+  - name: Count
+    type: INT
+    allowedValues: ['1', '2', '04']
+  steps:
+  - name: Step1
+    script:
+      actions:
+        onRun:
+          command: python
+          args:
+          - -c
+          - print(r'COUNT[{{Param.Count}}]')
+parameters:
+  Count: 4
+expected:
+  output:
+  - 'COUNT[4]'
+  forbidden:
+  - '{{Param.'
