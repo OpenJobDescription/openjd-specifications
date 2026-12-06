@@ -46,6 +46,7 @@ template:
     - 'v25 = repr_sh(["a b"])'
     - 'v26 = repr_sh([])'  # zero words
     - 'v27 = repr_sh([path("/a b"), path("c")])'
+    - 'v28 = repr_sh("   ")'  # whitespace only: one word, not zero
     script:
       actions:
         onRun:
@@ -57,7 +58,7 @@ template:
             import subprocess
             import sys
             import tempfile
-            names = ['SIMPLE', 'SPACE', 'SQUOTE', 'DQUOTE', 'MIXED', 'ONLY_QUOTES', 'BACKSLASH', 'TRAIL_BACKSLASH', 'DOLLAR', 'DOLLAR_SQUOTE', 'BACKTICK', 'BANG', 'GLOB', 'GLOB2', 'TILDE', 'HASH', 'OPERATORS', 'NEWLINE', 'TAB', 'EMPTY', 'DASH', 'EQUALS', 'NON_ASCII', 'PATH', 'LIST', 'LIST_ONE', 'LIST_EMPTY', 'LIST_PATH']
+            names = ['SIMPLE', 'SPACE', 'SQUOTE', 'DQUOTE', 'MIXED', 'ONLY_QUOTES', 'BACKSLASH', 'TRAIL_BACKSLASH', 'DOLLAR', 'DOLLAR_SQUOTE', 'BACKTICK', 'BANG', 'GLOB', 'GLOB2', 'TILDE', 'HASH', 'OPERATORS', 'NEWLINE', 'TAB', 'EMPTY', 'DASH', 'EQUALS', 'NON_ASCII', 'PATH', 'LIST', 'LIST_ONE', 'LIST_EMPTY', 'LIST_PATH', 'WHITESPACE_ONLY']
             for name, text in zip(names, sys.argv[1:]):
                 script = "set -- " + text + "\nfor w in \"$@\"; do printf '%s\\0' \"$w\"; done\n"
                 with tempfile.TemporaryDirectory() as tmp:
@@ -94,6 +95,7 @@ template:
           - '{{ v25 }}'
           - '{{ v26 }}'
           - '{{ v27 }}'
+          - '{{ v28 }}'
 expected:
   output:
   - "[SIMPLE]=['hello']"
@@ -124,3 +126,4 @@ expected:
   - "[LIST_ONE]=['a b']"
   - "[LIST_EMPTY]=[]"
   - "[LIST_PATH]=['/a b', 'c']"
+  - "[WHITESPACE_ONLY]=['   ']"
