@@ -2959,6 +2959,23 @@ is not part of that text.
 U+1680, U+2000 to U+200A, U+2028, U+2029, U+202F, U+205F and U+3000. No other character is white space here. In
 particular U+001C to U+001F, U+200B (zero width space) and U+FEFF (zero width no-break space) are not.
 
+Where a numeric string is rendered back into text, in a [Format String](#73-format-strings)'s result and from there on a
+Task's command line, these rules say which parts of how it was written are kept:
+
+1. **Notation redundant to the value is removed.** Redundant leading zeros and a leading `+` are both removed: an
+   `<intstring>` of `'007'` renders `7`, and a `<floatstring>` of `'+2.50'` renders `2.50`. A leading zero that is not
+   redundant is kept: `'0.50'` renders `0.50`, while `'02.50'` renders `2.50`.
+2. **Notation the value was written in is preserved.** Decimal places and an exponent are both kept: `'2.50'` renders
+   `2.50` and not `2.5`, and `'1E+2'` renders `1E+2` and not `100`. An exponent keeps the case of its marker, the sign
+   inside it and its digits, so `'1.5e-03'` renders `1.5e-03`. To give a fixed number of decimal places, which renderers
+   commonly require, write the value as a string. A `<float>` literal cannot give one, because `2.50` and `2.5` are the
+   same number once the YAML or JSON is parsed ([§2.4](#24-jobfloatparameterdefinition)).
+
+An `<intstring>` and a `<posintstring>` have no decimal places and no exponent, so rule 1 is the whole of their
+behaviour: each renders as the integer it denotes.
+
+Whether a `<floatstring>` of zero keeps its sign is not specified: `'-0.00'` may render `-0.00` or `0.00`.
+
 ### 7.6. Expression Fields
 
 An *expression field* holds one [Expression Language](2026-02-Expression-Language) expression, written without
