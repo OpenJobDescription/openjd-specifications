@@ -1,0 +1,52 @@
+# Expression Language §1.2.1 gives `int` the range "−2⁶³ to 2⁶³−1", and an
+# INT job parameter is an `int` (Expression Language "Job Parameter Types";
+# Template Schemas §2.3). So each value below is at the edge of the range
+# and must be accepted with its value unchanged: a default of -2^63, a
+# default of 2^63-1 in its <intstring> form, and an allowedValues list
+# holding 2^63-1 and -2^63, with 2^63-1 supplied. An implementation that
+# bounds INT more tightly than 64 bits, or refuses every <intstring>
+# default, fails here.
+# The reject pairs, one past each edge, are in EXPR/job_templates:
+# expr2.1.1--int64-overflow-param-default-neg.invalid.yaml,
+# expr2.1.1--int64-overflow-param-default-intstring.invalid.yaml and
+# expr2.1.1--int64-overflow-param-allowedvalues.invalid.yaml.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions:
+  - EXPR
+  name: TestJob
+  parameterDefinitions:
+  - name: DefMin
+    type: INT
+    default: -9223372036854775808
+  - name: StrMax
+    type: INT
+    default: "9223372036854775807"
+  - name: Allowed
+    type: INT
+    allowedValues:
+    - 9223372036854775807
+    - -9223372036854775808
+  steps:
+  - name: Step1
+    script:
+      actions:
+        onRun:
+          command: python
+          args:
+          - -c
+          - |
+            print(r'DEF_MIN:[{{ Param.DefMin }}]')
+            print(r'STR_MAX:[{{ Param.StrMax }}]')
+            print(r'ALLOWED:[{{ Param.Allowed }}]')
+            print(r'DEF_MIN_IS_MIN:[{{ Param.DefMin == -9223372036854775807 - 1 }}]')
+            print(r'STR_MAX_IS_MAX:[{{ Param.StrMax == 9223372036854775807 }}]')
+parameters:
+  Allowed: 9223372036854775807
+expected:
+  output:
+  - "DEF_MIN:[-9223372036854775808]"
+  - "STR_MAX:[9223372036854775807]"
+  - "ALLOWED:[9223372036854775807]"
+  - "DEF_MIN_IS_MIN:[true]"
+  - "STR_MAX_IS_MAX:[true]"
