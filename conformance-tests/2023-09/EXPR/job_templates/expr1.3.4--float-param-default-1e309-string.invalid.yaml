@@ -1,0 +1,32 @@
+# conformance: xfail(py, reason="openjd-cli 0.8.0 checks a FLOAT string default as a decimal, which is finite, so '1.0e+309' passes check and fails only at job creation, converting it to float")
+# A FLOAT default given as the string "1.0e+309" (a <floatstring>, TS §2.4) is above the
+# largest finite 64-bit IEEE value (about 1.8e+308), so as a 64-bit value it is infinity.
+# Unlike the YAML number in expr1.3.4--float-param-default-1e309.invalid, which the YAML
+# loaders of both CLIs read as infinity, the string is kept as written. EL §1.3.4 keeps the
+# original text when a float is only copied, as {{ Param.MyParam }} copies it, but that
+# decides how the value is written, not its type: the value is still a `float` (EL §1.2.2).
+#
+# With EXPR, Template Schemas §2.4 says the value of a FLOAT parameter is an Expression
+# Language `float`, and EL §1.2.1 defines `float` as a 64-bit IEEE value. EL §1.3.4 says the
+# language "does not produce negative zero, infinity, or NaN": an operation that would produce
+# infinity or NaN is an error, and so is `float('inf')`. So an EXPR float is never infinite
+# or NaN, and a FLOAT default whose value is one is invalid. A literal default is known at
+# template validation (Template Schemas §7.4), so `openjd check` must reject the template.
+# The base schema states no such bound (TS §2.4), so this fixture is under EXPR.
+specificationVersion: jobtemplate-2023-09
+extensions:
+- EXPR
+name: TestJob
+parameterDefinitions:
+- name: MyParam
+  type: FLOAT
+  default: "1.0e+309"
+steps:
+- name: Step1
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print(r'{{ Param.MyParam }}')
