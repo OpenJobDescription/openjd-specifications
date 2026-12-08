@@ -406,12 +406,13 @@ type-checked once with the loop variable unresolved, and the comprehension's typ
 empty list. If they fail, the error is suppressed (unless it names something that does not exist, see
 Names that Resolve Nowhere below) and the comprehension has type
 `list[nulltype]`: only a run that keeps no element can succeed, and a run that keeps one reports
-the error. An iterable whose type has no member a run can take elements from, such as an `int`,
-an `int?` or an `int | list[nulltype]`, is the exception: no run binds the loop variable, so the
-condition and element expression are checked only for names that resolve nowhere. The
-comprehension has type `list[nulltype]` when the iterable may be the empty list, and otherwise
-fails every run that evaluates it, which static type checking may report (see Errors that Every
-Run Reports below). Elements of a known iterable before the first unknown condition are evaluated
+the error. An iterable with a member that cannot be iterated and no member a run can take
+elements from, such as an `int`, an `int?` or an `int | list[nulltype]`, is the exception: no run
+binds the loop variable, so the condition and element expression are checked only for names that
+resolve nowhere. The comprehension has type `list[nulltype]` when the iterable may be the empty
+list. Otherwise it fails every run that evaluates it, which static type checking may report (see
+Errors that Every Run Reports below), and if it does not, the comprehension has type
+`noreturn`. Elements of a known iterable before the first unknown condition are evaluated
 as usual, and a failure on one that is kept is reported. See
 [List Comprehensions](#137-list-comprehensions).
 
@@ -432,8 +433,8 @@ suppressed.
 
 **Errors that Every Run Reports:**
 
-Static type checking may report an error in an expression that every run fails with, whatever
-values its unresolved inputs resolve to, even where the rules in this document give the
+Static type checking may report an error that every run of the whole expression fails with,
+whatever values its unresolved inputs resolve to, even where the rules in this document give the
 expression a type. Reporting it loses no template that could run, and catches the error at
 validation, as the [Fail-fast errors](#design-constraints) design constraint asks. The
 permission covers only such an error: static type checking must not report one that a run with
@@ -1355,8 +1356,8 @@ the elements it keeps are known:
   `expr` on it is an error, as is a `condition` that is not a boolean for an element before it, or
   whose value is not known but whose type can never be a boolean for the first element it is not
   known for (every run evaluates it there): `[x.upper() for x in [1, 2] if x == 1 or flag]` fails
-  static type checking with `flag: bool`, while `[x.upper() for x in [2, 1] if x == 1 or flag]`
-  fails only when it runs.
+  static type checking with `flag: bool`, while `[x.upper() for x in [2, 3] if x == 1 or flag]`
+  fails only when it runs with `flag` true.
 - In that case the comprehension has type `list[nulltype]` when only a run that keeps no element
   can succeed: nothing is left of `T` (`expr` can only be `null`), `T` is `noreturn` (`expr`
   never produces a value), every form of `T` (see [section 1.2.1](#121-expression-types)) is a
@@ -1382,13 +1383,13 @@ the elements it keeps are known:
   the member contributes nothing to the type of `var` (above). A member of unknown type (`any`, a
   type variable that static type checking leaves unbound, or `noreturn`, which fails the run
   itself), a list type other than `list[nulltype]`, or a `range_expr` makes the `iterable` one
-  that may be iterated, typed as above. When at least one member is such a type and every other
-  member is `list[nulltype]`, `var` is not bound in any run; `condition` and `expr` are type-checked with
-  `var` of type `any`, and only a reference in them that resolves nowhere is reported:
-  - If the members are such types and `list[nulltype]`, with at least one of each
-    (`int | list[nulltype]`, `list[nulltype]?`), no run keeps an element, and the comprehension
-    has type `list[nulltype]`.
-  - If every member is such a type, every run that evaluates the comprehension fails:
+  that may be iterated, typed as above. When at least one member cannot be iterated and every
+  other member is `list[nulltype]`, `var` is not bound in any run; `condition` and `expr` are
+  type-checked with `var` of type `any`, and only a reference in them that resolves nowhere is
+  reported:
+  - If at least one member is `list[nulltype]` (`int | list[nulltype]`, `list[nulltype]?`), no
+    run keeps an element, and the comprehension has type `list[nulltype]`.
+  - If no member can be iterated, every run that evaluates the comprehension fails:
     `[x for x in Task.Param.Frame]` with an `INT` task parameter `Frame`, or
     `[x for x in (Task.Param.Frame if Param.UseFrame else None)]`, whose `iterable` is an `int?`.
     Static type checking may report it (see Errors that Every Run Reports in
