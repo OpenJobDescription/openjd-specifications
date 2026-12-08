@@ -1,8 +1,9 @@
 # No run binds x, since Task.Param.Frame is an int, which cannot be iterated,
-# and a run with UseFrame false skips the comprehension. But strr is not a
-# function, and whether a name exists does not depend on any value, so static
-# type checking reports it (§1.3.7; Static Type Checking, Names that Resolve
-# Nowhere).
+# and a run with UseFrame false skips the comprehension, so its failure on the
+# int is suppressed. The element expression is still type-checked with x of
+# type any, and strr is not a function: whether a name exists does not depend
+# on any value, so static type checking must report it (§1.3.7; Static Type
+# Checking via Unresolved Values, Names that Resolve Nowhere).
 specificationVersion: jobtemplate-2023-09
 extensions:
 - EXPR

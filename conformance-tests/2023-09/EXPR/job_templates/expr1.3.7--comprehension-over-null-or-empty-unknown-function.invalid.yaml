@@ -1,7 +1,9 @@
-# The iterable is null or the empty list, so no run binds x. But strr is not a
-# function, and whether a name exists does not depend on any value, so static
-# type checking reports it (§1.3.7; Static Type Checking, Names that Resolve
-# Nowhere).
+# The iterable is null or the empty list, a list[nulltype]?, so no run binds x
+# and the comprehension has type list[nulltype]. The element expression is
+# still type-checked with x of type any, and strr is not a function: whether a
+# name exists does not depend on any value, so static type checking must
+# report it (§1.3.7; Static Type Checking via Unresolved Values, Names that
+# Resolve Nowhere).
 specificationVersion: jobtemplate-2023-09
 extensions:
 - EXPR
