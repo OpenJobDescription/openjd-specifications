@@ -1272,13 +1272,13 @@ management system may show them to anyone who can see the Job. They are not secr
 ## Prototype
 
 The prototype is commit
-[`a73c6b88`](https://github.com/mwiebe/openjd-rs/commit/a73c6b88bc53af694d064614c381b0a498080ca3), the head of the
+[`ccba3e40`](https://github.com/mwiebe/openjd-rs/commit/ccba3e40850a434c005d42d4124e5020d21100a5), the head of the
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
 alongside this RFC. It is built on commit
-[`a937d698`](https://github.com/mwiebe/openjd-rs/commit/a937d698f1c31b4a73fd10dde228f8eefa97a5e7) of the
+[`e1678cf8`](https://github.com/mwiebe/openjd-rs/commit/e1678cf807963fe7d39641d64552d6dbcf2fcbbb) of the
 [`env-params-full`](https://github.com/mwiebe/openjd-rs/tree/env-params-full) branch of mwiebe/openjd-rs, which
 implements RFC 0010, on [OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs) `main` at
-`b86e2c7d`. It implements the extension in `openjd-model`, `openjd-expr`, `openjd-sessions`, and `openjd-cli`, where
+`40bb002a`. It implements the extension in `openjd-model`, `openjd-expr`, `openjd-sessions`, and `openjd-cli`, where
 `openjd run` is a single-host scheduler for Services. At this RFC's head, on Linux, its `openjd check` and `openjd run`
 pass all 416 tests under `conformance-tests/2023-09/SERVICE` and all 481 under `conformance-tests/2023-09/ENV_PARAMS`
 that run there (3 more run only on Windows).
