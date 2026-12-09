@@ -1343,9 +1343,10 @@ the elements it keeps are known:
   leaves unbound (such as the `T3` of a `list[T3]` element), or for `noreturn`. For a union it is
   the union of its members' element types (`list[int] | list[string]` gives `int | string`); a
   member whose type cannot be iterated, `nulltype` among them, contributes nothing, since a run
-  that takes it fails. A `nulltype` element type contributes nothing (see [section 1.2.1](#121-expression-types)). `T` is the type
-  of `expr` with `var` of that type, with a `nulltype` member removed: a list cannot hold `null`,
-  so a run whose `expr` produces `null` fails. The comprehension has type `list[T | nulltype]`.
+  that takes it fails. A `nulltype` element type contributes nothing (see
+  [section 1.2.1](#121-expression-types)). `T` is the type of `expr` with `var` of that type,
+  with a `nulltype` member removed: a list cannot hold `null`, so a run whose `expr` produces
+  `null` fails. The comprehension has type `list[T | nulltype]`.
   For example, `[x * 2 for x in values]` with `values: list[int]` has type `list[int | nulltype]`,
   and indexing it gives `int`. When the elements of `iterable` are known, they are evaluated in
   order until `condition` is not known for one of them, and the comprehension is typed as a whole
@@ -1389,9 +1390,9 @@ the elements it keeps are known:
   - If no member can be iterated, every run that evaluates the comprehension fails:
     `[x for x in Task.Param.Frame]` with an `INT` task parameter `Frame`, or
     `[x for x in (Task.Param.Frame if Param.UseFrame else None)]`, whose `iterable` is an `int?`.
-    Static type checking may report it (see Errors that Every Run Reports in
-    [Static Type Checking via Unresolved Values](#static-type-checking-via-unresolved-values)); if
-    it does not, the comprehension has type `noreturn`.
+    Static type checking may report it as Errors that Every Run Reports in
+    [Static Type Checking via Unresolved Values](#static-type-checking-via-unresolved-values)
+    describes; if it does not, the comprehension has type `noreturn`.
 - If the value of `iterable` is not known and it can only be the empty list, `expr` is not
   type-checked, and the comprehension has type `list[nulltype]`.
 

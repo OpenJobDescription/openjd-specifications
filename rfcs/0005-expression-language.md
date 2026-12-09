@@ -1243,13 +1243,13 @@ suppressed.
 **Errors that Every Run Reports:**
 
 Static type checking may report an error that every run of the whole expression fails with,
-whatever values its unresolved inputs resolve to, even where the rules in this RFC give the expression a
-type. Reporting it loses no template that could run, and catches the error at validation, as the
-[Fail-Fast Errors](#technical-requirements) requirement asks. The permission covers only such an
-error: it does not cover one that a run with some values of the unresolved inputs would not fail,
-just as type-level coercion must never reject a pair the concrete value would accept. For example,
-static type checking may report `[x for x in Task.Param.Frame]` with an `INT` task parameter
-`Frame`, which fails every run (see [List Comprehensions](#list-comprehensions)).
+whatever values its unresolved inputs resolve to, even where the rules in this RFC give the
+expression a type. Reporting it loses no template that could run, and catches the error at
+validation, as the [Fail-Fast Errors](#technical-requirements) requirement asks. The permission
+covers only such an error: it does not cover one that a run with some values of the unresolved
+inputs would not fail, just as type-level coercion must never reject a pair the concrete value
+would accept. For example, static type checking may report `[x for x in Task.Param.Frame]` with an
+`INT` task parameter `Frame`, which fails every run (see [List Comprehensions](#list-comprehensions)).
 
 **Example:**
 
@@ -2136,7 +2136,7 @@ the loop variable of type `any` only to report a name that resolves nowhere. Wit
 `list[nulltype]` member (`int | list[nulltype]`, `list[nulltype]?`), no run keeps an element and
 the comprehension is `list[nulltype]`. With none (`[x for x in Task.Param.Frame]` with an `INT`
 task parameter, or over an `int?`), every run that evaluates it fails: static type checking may
-report it (see Errors that Every Run Reports), and if it does not, the comprehension is
+report it as Errors that Every Run Reports describes, and if it does not, the comprehension is
 `noreturn`.
 
 Examples:
