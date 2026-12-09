@@ -437,14 +437,11 @@ Static type checking may report an error that every run of the whole expression 
 whatever values its unresolved inputs resolve to, even where the rules in this document give the
 expression a type. Reporting it loses no template that could run, and catches the error at
 validation, as the [Fail-fast errors](#design-constraints) design constraint asks. The
-permission covers only such an error: static type checking must not report one that a run with
-some values of the unresolved inputs would not fail, just as type-level coercion must never
-reject a pair the concrete value would accept. A failure in a part of the expression a run may
-skip is still suppressed as described above, since a run that skips it succeeds. For example,
-static type checking may report `[x for x in Task.Param.Frame]` with an `INT` task parameter
-`Frame`, which fails every run ([section 1.3.7](#137-list-comprehensions)), and passes
-`[x for x in Task.Param.Frame] if Param.UseFrame else []`, which a run with `UseFrame` false
-completes.
+permission covers only such an error: it does not cover one that a run with some values of the
+unresolved inputs would not fail, just as type-level coercion must never reject a pair the
+concrete value would accept. For example, static type checking may report
+`[x for x in Task.Param.Frame]` with an `INT` task parameter `Frame`, which fails every run
+([section 1.3.7](#137-list-comprehensions)).
 
 ### Progressive Expression Evaluation
 
@@ -1394,9 +1391,7 @@ the elements it keeps are known:
     `[x for x in (Task.Param.Frame if Param.UseFrame else None)]`, whose `iterable` is an `int?`.
     Static type checking may report it (see Errors that Every Run Reports in
     [Static Type Checking via Unresolved Values](#static-type-checking-via-unresolved-values)); if
-    it does not, the comprehension has type `noreturn`. In a part of the expression a run may
-    skip it is suppressed, as other failures are there:
-    `[x for x in Task.Param.Frame] if Param.UseFrame else []` passes static type checking.
+    it does not, the comprehension has type `noreturn`.
 - If the value of `iterable` is not known and it can only be the empty list, `expr` is not
   type-checked, and the comprehension has type `list[nulltype]`.
 
