@@ -1272,10 +1272,10 @@ management system may show them to anyone who can see the Job. They are not secr
 ## Prototype
 
 The prototype is commit
-[`b3d9e6e4`](https://github.com/mwiebe/openjd-rs/commit/b3d9e6e448e93f5276f31e624eff4eb6d0a7a8fc), the head of the
+[`95bfb73d`](https://github.com/mwiebe/openjd-rs/commit/95bfb73d120bc7c24c7402ab2cbe1f6bdd6d61e1), the head of the
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
 alongside this RFC. It is built on commit
-[`4d81ec7f`](https://github.com/mwiebe/openjd-rs/commit/4d81ec7f81e0421faed8864a6e9914659dc7dd1e) of the
+[`4f8fb882`](https://github.com/mwiebe/openjd-rs/commit/4f8fb882cec494b0d4167cfa2eb8f11a3df8ca8b) of the
 [`env-params-full`](https://github.com/mwiebe/openjd-rs/tree/env-params-full) branch of mwiebe/openjd-rs, which
 implements RFC 0010, on [OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs) `main` at
 `b202c1f4`. It implements the extension in `openjd-model`, `openjd-expr`, `openjd-sessions`, and `openjd-cli`, where
