@@ -32,8 +32,8 @@ jobs:
     - name: Install dependencies
       run: |
         pip install --upgrade pip
-        # Pinned: the xfail(py) markers in conformance-tests/ describe this release. A newer one can
-        # fix a marked defect and turn its marker into an XPASS that fails the run. Move the
+        # Pinned: the xfail(openjd-py) markers in conformance-tests/ describe this release. A newer
+        # one can fix a marked defect and turn its marker into an XPASS that fails the run. Move the
         # pins and the markers in the same change.
         pip install openjd-cli==0.8.0 openjd-model==0.13.0 openjd-sessions==0.13.0 pyyaml
 
@@ -41,6 +41,6 @@ jobs:
       # The openjd CLI is not in the scope of this repo, so PRs here should not depend too specifically on
       # its functionality. Still run the conformance tests against it to validate the example runner works
       # and to see where the test cases and the CLI differ. The tests it is known to fail carry an
-      # xfail(py) marker (see conformance-tests/README.md, "Expected Failures").
+      # xfail(openjd-py) marker (see conformance-tests/README.md, "Expected Failures").
       working-directory: conformance-tests
       run: python run_openjd_cli_tests.py
