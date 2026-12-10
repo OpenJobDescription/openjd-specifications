@@ -2,6 +2,8 @@
 # that inherits the command's output stream does not extend the Action's lifetime.
 # The environment action's descendant waits for the task, so waiting for the
 # descendant to close stdout would deadlock until the Action times out.
+# The descendant gives up after 60 seconds so that a failing run does not leave it
+# behind. That is longer than the Action's timeout, so the failure is still a timeout.
 runOn: [posix]
 template:
   specificationVersion: jobtemplate-2023-09
@@ -14,7 +16,7 @@ template:
           command: sh
           args:
           - -c
-          - 'while [ ! -f "{{Session.WorkingDirectory}}/task-started" ]; do sleep 1; done &'
+          - 'i=0; while [ ! -f "{{Session.WorkingDirectory}}/task-started" ] && [ $i -lt 60 ]; do sleep 1; i=$((i+1)); done &'
           timeout: 15
   steps:
   - name: Step1
