@@ -17,12 +17,12 @@ Examples:
   uv run run_openjd_cli_tests.py 2023-09/base/jobs/1.1--basic-job-creation.test.yaml  # run single test
   uv run run_openjd_cli_tests.py 2023-09/ENV_PARAMS       # run an unreleased extension's tests
   uv run run_openjd_cli_tests.py --include-unreleased     # run all tests, unreleased ones too
-  uv run run_openjd_cli_tests.py --implementation rs      # apply the xfail markers for openjd-rs
+  uv run run_openjd_cli_tests.py --implementation openjd-rs  # apply the xfail markers for openjd-rs
 
 A test file may mark itself as an expected failure for one implementation with a
 comment in its leading comment block (see "Expected Failures" in README.md):
 
-  # conformance: xfail(rs, reason="openjd-rs accepts this at check time")
+  # conformance: xfail(openjd-rs, reason="openjd-rs accepts this at check time")
 """
 
 import argparse
@@ -89,9 +89,9 @@ def load_yaml_or_json(path: Path):
 # not a marker.
 # ---------------------------------------------------------------------------
 
-# The implementations a marker may name: "py" is openjd-cli (Python), "rs" is
-# the openjd-rs CLI.
-IMPLEMENTATIONS = ("py", "rs")
+# The implementations a marker may name: "openjd-py" is the Python CLI
+# (openjd-cli) and "openjd-rs" is the Rust CLI (openjd-rs).
+IMPLEMENTATIONS = ("openjd-py", "openjd-rs")
 
 # A comment line that is meant as a marker, well formed or not.
 _MARKER_LINE_RE = re.compile(
@@ -127,11 +127,14 @@ def _parse_marker(call: str) -> XfailMarker:
         raise MarkerError(f"unknown marker {node.func.id!r} (expected 'xfail')")
     impls = []
     for arg in node.args:
-        if not isinstance(arg, ast.Name) or arg.id not in IMPLEMENTATIONS:
+        # A name such as openjd-rs is not a Python identifier (it parses as a
+        # subtraction), so the argument's source text is what is compared.
+        name = ast.get_source_segment(call, arg) or ast.unparse(arg)
+        if name not in IMPLEMENTATIONS:
             raise MarkerError(
-                f"xfail takes implementations from {IMPLEMENTATIONS}, got {ast.unparse(arg)!r}"
+                f"xfail takes implementations from {IMPLEMENTATIONS}, got {name!r}"
             )
-        impls.append(arg.id)
+        impls.append(name)
     if not impls:
         raise MarkerError("xfail names no implementation")
     if len(set(impls)) != len(impls):
@@ -198,8 +201,8 @@ def marker_for(markers: list[XfailMarker], implementation: str | None) -> XfailM
 
 
 def detect_implementation() -> str | None:
-    """Which CLI `openjd` on PATH is: "rs" when its help names the Rust CLI,
-    "py" when `--version` names openjd-cli, else None."""
+    """Which CLI `openjd` on PATH is: "openjd-rs" when its help names the Rust
+    CLI, "openjd-py" when `--version` names the Python CLI, else None."""
     # Detection reads two banners: the Rust CLI's help heading and
     # openjd-cli's --version line. If either changes, detection says it
     # cannot tell rather than guessing, and --implementation is needed.
@@ -211,10 +214,10 @@ def detect_implementation() -> str | None:
     try:
         help_text = run("--help")
         if "Open Job Description CLI (Rust)" in help_text.stdout + help_text.stderr:
-            return "rs"
+            return "openjd-rs"
         version = run("--version")
         if version.returncode == 0 and version.stdout.startswith("Open Job Description CLI "):
-            return "py"
+            return "openjd-py"
     except (OSError, subprocess.TimeoutExpired):
         pass
     return None
@@ -537,9 +540,9 @@ def main():
     parser.add_argument("pattern", nargs="?", default="*/*/*",
                         help="Pattern: {version}/{component}/{type}/{test} or file path")
     parser.add_argument("--implementation", choices=[*IMPLEMENTATIONS, "auto", "none"], default="auto",
-                        help="Which implementation's xfail markers apply: py (openjd-cli), rs (openjd-rs), "
-                             "auto (detect from `openjd` on PATH, the default) or none (apply none; a "
-                             "malformed marker still fails its test)")
+                        help="Which implementation's xfail markers apply: openjd-py (the Python CLI), "
+                             "openjd-rs (the Rust CLI), auto (detect from `openjd` on PATH, the default) "
+                             "or none (apply none; a malformed marker still fails its test)")
     parser.add_argument("--include-unreleased", action="store_true",
                         help=f"Also run unreleased extensions ({', '.join(UNRELEASED_EXTENSIONS)}) "
                              "and the tests that require them")
@@ -549,7 +552,7 @@ def main():
         IMPLEMENTATION = detect_implementation()
         if IMPLEMENTATION is None:
             print("Note: could not tell which openjd CLI is on PATH; xfail markers are not applied. "
-                  "Pass --implementation py|rs to apply them.")
+                  "Pass --implementation openjd-py|openjd-rs to apply them.")
     elif args.implementation != "none":
         IMPLEMENTATION = args.implementation
     if IMPLEMENTATION:

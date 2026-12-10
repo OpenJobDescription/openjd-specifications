@@ -185,14 +185,15 @@ blank lines before its first line of YAML):
 
 ```yaml
 # Expression Language §2.1.7 defines no subscript of a path.
-# conformance: xfail(rs, reason="openjd-rs accepts the subscript at check time and fails at run time")
+# conformance: xfail(openjd-rs, reason="openjd-rs accepts the subscript at check time and fails at run time")
 specificationVersion: jobtemplate-2023-09
 ```
 
-- The arguments before `reason` name the implementations the marker applies to: `py` for
-  [openjd-cli](https://github.com/OpenJobDescription/openjd-cli) (Python) and `rs` for the
-  [openjd-rs](https://github.com/OpenJobDescription/openjd-rs) CLI. `xfail(py, rs, reason="...")`
-  names both. An implementation may be named by at most one marker in a file.
+- The arguments before `reason` name the implementations the marker applies to: `openjd-py` for
+  the Python CLI ([openjd-cli](https://github.com/OpenJobDescription/openjd-cli)) and `openjd-rs`
+  for the Rust CLI ([openjd-rs](https://github.com/OpenJobDescription/openjd-rs)).
+  `xfail(openjd-py, openjd-rs, reason="...")` names both. An implementation may be named by at
+  most one marker in a file.
 - `reason` is required, and should say what the implementation does wrong and, where there is
   one, link the issue or pull request that tracks the fix. `strict` is `true` or `false`.
 - The test still runs. For a named implementation a failure of any kind is reported as `XFAIL`
@@ -202,9 +203,10 @@ specificationVersion: jobtemplate-2023-09
   that implementation varies.
 - A comment line in the leading block is read as a marker line when its text starts with
   `conformance`, in any case and after any number of `#`, followed by a colon or by the word
-  `xfail` anywhere later. Other text is an ordinary comment, such as `# TODO xfail rs`. So is a
-  line whose colon is followed by `amount.` or `attr.` and that does not name `xfail` later: that
-  is a capability name with the vendor prefix `conformance` (`conformance:amount.widgets`).
+  `xfail` anywhere later. Other text is an ordinary comment, such as `# TODO xfail openjd-rs`.
+  So is a line whose colon is followed by `amount.` or `attr.` and that does not name `xfail`
+  later: that is a capability name with the vendor prefix `conformance`
+  (`conformance:amount.widgets`).
 - A marker line that does not read `# conformance: ` followed by a valid `xfail(...)` (an
   unknown marker name or implementation, no `reason`, an argument given twice) fails the test,
   whichever implementation runs it, so a single typo after the leading `conformance` cannot
@@ -216,11 +218,11 @@ specificationVersion: jobtemplate-2023-09
   it does not belong in the suite. Markers are for implementation defects only.
 - JSON test files have no comments, so they cannot hold markers.
 
-The runner applies the markers for the implementation given by `--implementation py|rs`. By
-default (`--implementation auto`) it detects which `openjd` is on `PATH` from the CLI's own banner
-(the Rust CLI's `--help` heading, openjd-cli's `--version` line), and when it cannot tell it says
-so and applies none. `--implementation none` applies none. A malformed marker fails its test in
-every mode.
+The runner applies the markers for the implementation given by
+`--implementation openjd-py|openjd-rs`. By default (`--implementation auto`) it detects which
+`openjd` is on `PATH` from the CLI's own banner (the Rust CLI's `--help` heading, the Python CLI's
+`--version` line), and when it cannot tell it says so and applies none. `--implementation none`
+applies none. A malformed marker fails its test in every mode.
 
 ## Writing Your Own Test Runner
 
@@ -243,5 +245,5 @@ uv run run_openjd_cli_tests.py 2023-09/TASK_CHUNKING    # Run TASK_CHUNKING exte
 uv run run_openjd_cli_tests.py 2023-09/*/jobs           # Run all job execution tests
 uv run run_openjd_cli_tests.py '*/*/jobs/*param*'       # Pattern match test names
 uv run run_openjd_cli_tests.py --include-unreleased     # Also run unreleased extensions
-uv run run_openjd_cli_tests.py --implementation rs      # Apply the xfail markers for openjd-rs
+uv run run_openjd_cli_tests.py --implementation openjd-rs  # Apply the xfail markers for openjd-rs
 ```
