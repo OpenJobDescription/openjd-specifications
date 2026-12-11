@@ -31,8 +31,9 @@ jobs:
 
     - name: Install openjd CLI
       shell: bash
-      # Pinned: the xfail(openjd-rs) markers in conformance-tests/ describe this release. Move the
-      # pin and the markers in the same change.
+      # Pinned: the xfail(openjd-rs) markers in conformance-tests/ describe this release. They mark
+      # tests added after 0.8.0 whose fixes are not released yet (openjd-rs#640, openjd-rs#662).
+      # Move the pin and the markers in the same change.
       run: cargo install openjd-cli --version 0.8.0 --locked
 
     - name: Install uv
