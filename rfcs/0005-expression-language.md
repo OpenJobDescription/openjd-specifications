@@ -1215,8 +1215,14 @@ type-checked once with the loop variable unresolved, and the comprehension's typ
 empty list. If they fail, the error is suppressed (unless it names something that does not exist, see
 Names that Resolve Nowhere below) and the comprehension has type
 `list[nulltype]`: only a run that keeps no element can succeed, and a run that keeps one reports
-the error. Elements of a known iterable before the first unknown condition are evaluated as
-usual, and a failure on one that is kept is reported. See
+the error. An iterable with a member that cannot be iterated and no member a run can take
+elements from, such as an `int`, an `int?` or an `int | list[nulltype]`, is the exception: no run
+binds the loop variable, so the condition and element expression are checked only for names that
+resolve nowhere. The comprehension has type `list[nulltype]` when the iterable may be the empty
+list. Otherwise it fails every run that evaluates it, which static type checking may report (see
+Errors that Every Run Reports below), and if it does not, the comprehension has type
+`noreturn`. Elements of a known iterable before the first unknown condition are evaluated
+as usual, and a failure on one that is kept is reported. See
 [List Comprehensions](#list-comprehensions).
 
 **Names that Resolve Nowhere:**
@@ -1233,6 +1239,17 @@ loses only templates that succeed solely when the part is skipped. For example, 
 `1 if flag else strr(1)` and `[Param.Typo for x in values]` fail static type checking. A
 failure that depends on the values' types, such as `x.upper()` with `x: int`, is still
 suppressed.
+
+**Errors that Every Run Reports:**
+
+Static type checking may report an error that every run of the whole expression fails with,
+whatever values its unresolved inputs resolve to, even where the rules in this RFC give the
+expression a type. Reporting it loses no template that could run, and catches the error at
+validation, as the [Fail-Fast Errors](#technical-requirements) requirement asks. The permission
+covers only such an error: it does not cover one that a run with some values of the unresolved
+inputs would not fail, just as type-level coercion must never reject a pair the concrete value
+would accept. For example, static type checking may report `[x for x in Task.Param.Frame]` with an
+`INT` task parameter `Frame`, which fails every run (see [List Comprehensions](#list-comprehensions)).
 
 **Example:**
 
@@ -2087,9 +2104,9 @@ when the filter keeps no element, `expr` is never evaluated and the result is `l
 When static type checking cannot evaluate it, because the value of the iterable, or of the filter
 for one of its elements, is not known, its type covers every result a run can build, the empty one
 included. The loop variable has the iterable's element type (`E` for `list[E]`, `int` for
-`range_expr`, `any` for `any` or an unbound type variable such as `T3`, the union of the members'
-element types for a union, with a `nulltype` element type or member contributing nothing and a
-member whose type cannot be iterated giving `any`). Let `T` be the type of `expr` with the loop
+`range_expr`, `any` for `any`, an unbound type variable such as `T3`, or `noreturn`, the union of
+the members' element types for a union, with a `nulltype` element type, and a member whose type
+cannot be iterated (`nulltype` among them), contributing nothing). Let `T` be the type of `expr` with the loop
 variable of that type, with a `nulltype` member removed, since a list cannot hold `null`. The
 comprehension is `list[T | nulltype]`. It is `list[nulltype]`, the only result a run can succeed
 with, when nothing is left of `T`, `T` is `noreturn`, every form of `T` is a list of lists (each
@@ -2108,10 +2125,19 @@ boolean for an earlier element, or whose type can never be a boolean for the fir
 known for. A filter typed `noreturn` from operands whose values are not known can be a boolean in
 this sense: it fails the run itself, and the comprehension is typed from `expr`; one that fails on
 known operands fails to type-check. If the iterable's value is not known and it can only be the
-empty list, or `null`, `expr` is not type-checked and the comprehension is `list[nulltype]`. An
-iterable whose value is known and cannot be iterated is an error; one whose value is not known and
-whose type cannot be iterated binds the loop variable to `any`, since its type may come from typing
-an operation on values of unknown type, and a run reports it.
+empty list, `expr` is not type-checked and the comprehension is `list[nulltype]`. An iterable whose
+value is known and cannot be iterated is an error. When the iterable's value is not known, a member
+of its type that is `nulltype`, `bool`, `int`, `float`, `string` or `path` cannot be iterated, and
+contributes nothing to the loop variable's type; a member of unknown type (`any`, an unbound type
+variable, or `noreturn`), a list type other than `list[nulltype]`, or a `range_expr` lets the
+iterable be iterated. When at least one member cannot be iterated and every other member is
+`list[nulltype]`, no run binds the loop variable, and the filter and `expr` are type-checked with
+the loop variable of type `any` only to report a name that resolves nowhere. With at least one
+`list[nulltype]` member (`int | list[nulltype]`, `list[nulltype]?`), no run keeps an element and
+the comprehension is `list[nulltype]`. With none (`[x for x in Task.Param.Frame]` with an `INT`
+task parameter, or over an `int?`), every run that evaluates it fails: static type checking may
+report it as Errors that Every Run Reports describes, and if it does not, the comprehension is
+`noreturn`.
 
 Examples:
 - `[['-e', e] for e in Task.Environment]` transforms `["A=1", "B=2"]` into

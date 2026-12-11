@@ -1,0 +1,46 @@
+# The first two expressions iterate an int, or null, beside the empty list
+# (int | list[nulltype], list[nulltype]?). No run keeps an element, so the
+# comprehension has type list[nulltype], and only a name that resolves nowhere
+# is reported in it, not x.upper() (§1.3.7). The other expressions iterate a
+# union with a list member (beside an int, or null), a RANGE_EXPR, a LIST[INT]
+# and a CHUNK[INT], which can be iterated.
+specificationVersion: jobtemplate-2023-09
+extensions:
+- EXPR
+- TASK_CHUNKING
+name: TestJob
+parameterDefinitions:
+- name: UseFrame
+  type: BOOL
+  default: false
+- name: Frames
+  type: RANGE_EXPR
+  default: "1-3"
+- name: Items
+  type: LIST[INT]
+  default: [1, 2]
+steps:
+- name: Step1
+  parameterSpace:
+    taskParameterDefinitions:
+    - name: Frame
+      type: INT
+      range: "1-3"
+    - name: Chunk
+      type: CHUNK[INT]
+      range: "1-4"
+      chunks:
+        defaultTaskCount: 2
+        rangeConstraint: CONTIGUOUS
+    combination: "Frame * Chunk"
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - "-c"
+        - "print(r'{{ [x.upper() for x in (Task.Param.Frame if Param.UseFrame else [])] }}')"
+        - "{{ [x.upper() for x in (None if Param.UseFrame else [])] }}"
+        - "{{ [x for x in (Task.Param.Frame if Param.UseFrame else Param.Items)] }}"
+        - "{{ [x for x in (Param.Items if Param.UseFrame else None)] }}"
+        - "{{ [x for x in Param.Frames] + [x for x in Param.Items] + [x for x in Task.Param.Chunk] }}"
