@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-rs, reason="openjd-rs CLI 0.8.0 does not check the length of an Environment Template's embedded file name; fixed by openjd-rs#640 (merged, not released)")
 # An embedded file name is an <Identifier> (spec 6.1, 7.1): 65 characters is too long.
 specificationVersion: environment-2023-09
 environment:

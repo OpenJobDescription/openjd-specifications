@@ -5,10 +5,12 @@ on:
     branches: [ mainline ]
     paths:
       - conformance-tests/**
+      - .github/workflows/conformance_tests_rust.yml
   pull_request:
     branches: [ mainline ]
     paths:
       - conformance-tests/**
+      - .github/workflows/conformance_tests_rust.yml
   workflow_dispatch:
 
 jobs:
@@ -29,7 +31,9 @@ jobs:
 
     - name: Install openjd CLI
       shell: bash
-      run: cargo install openjd-cli
+      # Pinned: the xfail(openjd-rs) markers in conformance-tests/ describe this release. Move the
+      # pin and the markers in the same change.
+      run: cargo install openjd-cli --version 0.8.0 --locked
 
     - name: Install uv
       uses: astral-sh/setup-uv@v6

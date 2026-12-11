@@ -1,4 +1,4 @@
-# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 rejects numeric-string items and item constraints in a LIST[INT] parameter (pure-Python openjd-model); openjd-rs accepts them since #538")
+# conformance: xfail(openjd-py, reason="openjd-cli rejects numeric-string items and item constraints in a LIST[INT] parameter (pure-Python openjd-model); openjd-rs accepts them since #538")
 # Template Schemas §2.13 and §7.5: an item of a LIST[INT] default, and an item constraint, may be an <intstring>, as a
 # scalar INT default may. White space around the number is ignored.
 template:

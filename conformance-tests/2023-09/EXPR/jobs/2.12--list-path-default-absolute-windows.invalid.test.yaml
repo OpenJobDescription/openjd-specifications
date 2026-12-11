@@ -1,4 +1,4 @@
-# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 accepts an absolute LIST[PATH] default item; pure-Python openjd-model applies PATH default rules to scalar PATH only")
+# conformance: xfail(openjd-py, reason="openjd-cli accepts an absolute LIST[PATH] default item; pure-Python openjd-model 0.14 applies PATH default rules to scalar PATH only (measured through the -posix sibling, not on a Windows host)")
 runOn: [windows]
 
 # 2.12: each element of a LIST[PATH] default follows the PATH default rules

@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-rs, reason="openjd-rs CLI 0.8.0 does not type-check a comprehension body over list[nulltype]?, so it accepts the unknown function strr; fixed by openjd-rs#662 (open)")
 # The iterable is null or the empty list, a list[nulltype]?, so no run binds x
 # and the comprehension has type list[nulltype]. The element expression is
 # still type-checked with x of type any, and strr is not a function: whether a
