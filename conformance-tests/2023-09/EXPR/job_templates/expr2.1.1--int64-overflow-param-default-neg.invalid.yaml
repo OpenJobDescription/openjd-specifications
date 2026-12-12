@@ -1,5 +1,5 @@
-# conformance: xfail(py, reason="openjd-cli 0.8.0 accepts an INT default of -2^63-1 at check and refuses it only at job creation")
-# conformance: xfail(rs, reason="openjd-rs 0.8.0 accepts an INT default of -2^63-1 at check, saturating it to -2^63; fix in open openjd-rs#627", strict=false)
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 accepts an INT default of -2^63-1 at check and refuses it only at job creation")
+# conformance: xfail(openjd-rs, reason="openjd-rs 0.8.0 accepts an INT default of -2^63-1 at check, saturating it to -2^63; fix in open openjd-rs#627", strict=false)
 # The int type is a 64-bit signed integer (Expression Language §1.2.1; RFC
 # 0005 design choice 3), and an INT job parameter is an int (Expression
 # Language "Job Parameter Types"; Template Schemas §2.3).
