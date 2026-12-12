@@ -42,3 +42,17 @@ expected:
   forbidden:
   - TASK:A=0,B=y,C=10,D=b
   - TASK:A=2,B=0,C=10,D=b
+  - TASK:A=1,B=x,C=10,D=b
+  - TASK:A=1,B=x,C=20,D=a
+  - TASK:A=2,B=y,C=10,D=a
+  # With the lines below, every combination outside the expected set is
+  # forbidden, so no wrong pairing of the parameters can pass.
+  - TASK:A=1,B=x,C=20,D=b
+  - TASK:A=1,B=y,C=10,D=a
+  - TASK:A=1,B=y,C=20,D=a
+  - TASK:A=1,B=y,C=20,D=b
+  - TASK:A=2,B=x,C=10,D=a
+  - TASK:A=2,B=x,C=10,D=b
+  - TASK:A=2,B=x,C=20,D=b
+  - TASK:A=2,B=y,C=10,D=b
+  - TASK:A=2,B=y,C=20,D=a

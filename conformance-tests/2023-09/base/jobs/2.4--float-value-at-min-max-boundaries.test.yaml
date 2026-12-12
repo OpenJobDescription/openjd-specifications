@@ -1,0 +1,31 @@
+# Template Schemas §2.4: "It is an error to provide a value for the parameter that is less than
+# this" (minValue) and "greater than this" (maxValue). So the bounds are inclusive, and values
+# equal to minValue and maxValue are accepted. Values given as numbers are written as Python's
+# repr(float) writes them (§2.4), so 0.5 and 99.5.
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: TestJob
+  parameterDefinitions:
+  - name: AtMin
+    type: FLOAT
+    minValue: 0.5
+    maxValue: 99.5
+  - name: AtMax
+    type: FLOAT
+    minValue: 0.5
+    maxValue: 99.5
+  steps:
+  - name: Step1
+    script:
+      actions:
+        onRun:
+          command: python
+          args:
+          - -c
+          - print(r'BOUNDS:min={{Param.AtMin}},max={{Param.AtMax}}')
+parameters:
+  AtMin: 0.5
+  AtMax: 99.5
+expected:
+  output:
+  - BOUNDS:min=0.5,max=99.5
