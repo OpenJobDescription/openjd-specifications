@@ -9,8 +9,8 @@
 # value because the runner substring-matches, so a bare 'W:2.5' is satisfied by 'W:2.50'.
 #
 # A normalizing implementation misses W[2.50] and W[2.50E+2]; one forwarding text misses F[2].
-# conformance: xfail(py, reason="openjd-cli 0.8.0 keeps a leading '+' on a floatstring range element, printing W[+4.25]")
-# conformance: xfail(rs, reason="openjd-rs 0.8.0 keeps a leading '+' on a floatstring range element, printing W[+4.25]; fix in open openjd-rs#628", strict=false)
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 keeps a leading '+' on a floatstring range element, printing W[+4.25]")
+# conformance: xfail(openjd-rs, reason="openjd-rs 0.8.0 keeps a leading '+' on a floatstring range element, printing W[+4.25]; fix in open openjd-rs#628", strict=false)
 template:
   specificationVersion: jobtemplate-2023-09
   name: TestJob
