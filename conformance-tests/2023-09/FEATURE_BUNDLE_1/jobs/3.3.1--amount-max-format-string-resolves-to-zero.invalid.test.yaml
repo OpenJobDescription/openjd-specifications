@@ -1,0 +1,36 @@
+# Template Schemas §3.3.1: amounts[].max is a <positivefloat>, or under FEATURE_BUNDLE_1
+# a <positivefloatstring> format string, so 0 is not a valid max. (min is a
+# <nonnegativefloat>, where 0 is valid.) A format string that is not annotated
+# @fmtstring[host] is resolved at job creation (§7.4), so positivity is checked then.
+#
+# GpuMax resolves to 0, so job creation must fail. That is the only defect: min is set
+# to 0 explicitly, which amount.worker.gpu allows (minimum value 0 in the §3.3.1.1
+# table), so min <= max holds whatever default min an implementation assumes, and the
+# same template with default '1' runs.
+#
+# A literal max of 0 is rejected at template validation by
+# base/job_templates/3.3.1--amount-max-zero.invalid.yaml; this fixture covers the
+# resolved value.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions:
+  - FEATURE_BUNDLE_1
+  name: TestJob
+  parameterDefinitions:
+  - name: GpuMax
+    type: INT
+    default: '0'
+  steps:
+  - name: Step1
+    hostRequirements:
+      amounts:
+      - name: amount.worker.gpu
+        min: 0
+        max: "{{Param.GpuMax}}"
+    script:
+      actions:
+        onRun:
+          command: python
+          args:
+          - -c
+          - print(r'RAN')
