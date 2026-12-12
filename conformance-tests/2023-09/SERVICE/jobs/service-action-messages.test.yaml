@@ -1,0 +1,84 @@
+# Template Schemas §9.7 (RFC 0009) and How Jobs Are Run Service lifecycle
+# constraint 1: which `openjd_*` messages each Service action may emit.
+#
+# - onEnter reads its own Service's endpoint (constraint 1: the ports are
+#   allocated before any action runs) and exports it with openjd_env; onRun
+#   checks that the value is its own port.
+# - onEnter unsets STORE_GONE, which the Service's `variables` set, with
+#   openjd_unset_env, so the later actions do not see it.
+# - openjd_env from onRun and from onHealthCheck is ignored: onExit sees
+#   neither variable.
+# - onExit emits openjd_fail and exits 0. The message marks onExit failed,
+#   which is reported but does not change the outcome of the scope, so the
+#   Job succeeds; that onExit was marked failed has no output a runner must
+#   show, so only the Job's success is checked.
+# openjd_status and openjd_progress have no effect a runner's output must show,
+# so they are not checked here.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  name: ServiceActionMessages
+  services:
+  - name: Store
+    ports:
+    - name: main
+    healthCheck:
+      type: COMMAND
+      readinessIntervalSeconds: 1
+      healthIntervalSeconds: 600
+    variables:
+      STORE_GONE: present
+    script:
+      actions:
+        onEnter:
+          command: python
+          args: ["-c", "print('openjd_unset_env: STORE_GONE'); print('openjd_env: ENTER_PORT={{ Service.Store.main.port }}')"]
+        onRun:
+          command: python
+          args: ["{{ Service.File.Serve }}", "{{ Service.Store.main.bindAddress }}", "{{ Service.Store.main.port }}"]
+          cancelation:
+            mode: TERMINATE
+        onHealthCheck:
+          command: python
+          args: ["-c", "import socket, sys; print('openjd_env: FROM_CHECK=1', flush=True); socket.create_connection((sys.argv[1], int(sys.argv[2])), timeout=5).close()", "{{ Service.Store.main.connectAddress }}", "{{ Service.Store.main.port }}"]
+        onExit:
+          command: python
+          args: ["-c", "import os; print('EXIT_FROM_RUN=' + os.environ.get('FROM_RUN', 'unset')); print('EXIT_FROM_CHECK=' + os.environ.get('FROM_CHECK', 'unset')); print('openjd_fail: cleanup reported a problem', flush=True)"]
+      embeddedFiles:
+      - name: Serve
+        type: TEXT
+        data: |
+          import os, socket, sys
+          host, port = sys.argv[1], int(sys.argv[2])
+          print("RUN_ENTER_PORT_IS_OWN", os.environ.get("ENTER_PORT") == str(port), flush=True)
+          print("RUN_GONE=" + os.environ.get("STORE_GONE", "unset"), flush=True)
+          print("openjd_env: FROM_RUN=1", flush=True)
+          s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+          s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+          s.bind((host, port))
+          s.listen(16)
+          while True:
+              c, _ = s.accept()
+              c.close()
+  steps:
+  - name: Use
+    dependencies:
+    - service: Store
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('TASK_RAN', {{ Service.Store.main.port }} > 0)"]
+
+expected:
+  output:
+  - RUN_ENTER_PORT_IS_OWN True
+  - RUN_GONE=unset
+  - TASK_RAN True
+  - EXIT_FROM_RUN=unset
+  - EXIT_FROM_CHECK=unset
+  forbidden:
+  - RUN_ENTER_PORT_IS_OWN False
+  - RUN_GONE=present
+  - EXIT_FROM_RUN=1
+  - EXIT_FROM_CHECK=1

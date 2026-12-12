@@ -1,0 +1,55 @@
+# Section 9.1 rule 4 and Section 1.2.2 (RFC 0009): a Service listed only by
+# Services that are themselves unused is unused, and an attached Service with
+# an empty scope is never started. The attached Environment Template defines
+# Back and Front; Front lists Back, and nothing in the Job lists Front. Both
+# scopes are empty, so the Job runs its Task and neither Service starts. An
+# implementation that counted Front's listing as putting a Step in Back's
+# scope would have to start Back.
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: ExternalListedOnlyByUnusedServiceNeverStarted
+  steps:
+  - name: Use
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('TASK_RAN')"]
+
+environments:
+- specificationVersion: environment-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  services:
+  - name: Back
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "import time; print('BACK_STARTED', flush=True); print('openjd_service_ready: up', flush=True); time.sleep(600)"]
+          cancelation:
+            mode: TERMINATE
+  - name: Front
+    dependencies:
+    - service: Back
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "import time; print('FRONT_STARTED', {{ Service.Back.main.port }}, flush=True); print('openjd_service_ready: up', flush=True); time.sleep(600)"]
+          cancelation:
+            mode: TERMINATE
+
+expected:
+  output:
+  - TASK_RAN
+  forbidden:
+  - BACK_STARTED
+  - FRONT_STARTED
