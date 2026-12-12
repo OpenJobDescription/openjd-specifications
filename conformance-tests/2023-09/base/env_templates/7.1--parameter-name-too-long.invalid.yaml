@@ -1,4 +1,3 @@
-# conformance: xfail(openjd-rs, reason="openjd-rs CLI 0.8.0 does not check the length of an Environment Template's parameter name; fixed by openjd-rs#640 (merged, not released)")
 # A parameter name is an <Identifier> (spec 2, 7.1): 65 characters is too long.
 specificationVersion: environment-2023-09
 parameterDefinitions:

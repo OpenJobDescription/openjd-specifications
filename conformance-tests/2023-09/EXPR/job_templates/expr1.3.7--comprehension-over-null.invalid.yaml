@@ -1,5 +1,4 @@
 # conformance: xfail(openjd-py, reason="openjd-model 0.14 (Python, openjd-expr 0.12) does not fold None if C else None to the known value null, so it accepts iterating it; openjd-expr 0.18.1 also lacks the fold (#245)")
-# conformance: xfail(openjd-rs, reason="openjd-rs CLI 0.8.0 does not fold None if C else None to the known value null, so it accepts iterating it; openjd-rs main passes (#245)")
 # Template validation does not know which branch a run takes, but both are
 # null, so the iterable's value is known to be null (Static Type Checking via
 # Unresolved Values, Conditional Expressions with Unknown Conditions). An
