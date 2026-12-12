@@ -224,16 +224,12 @@ The runner applies the markers for the implementation given by
 `--version` line), and when it cannot tell it says so and applies none. `--implementation none`
 applies none. A malformed marker fails its test in every mode.
 
-The markers describe the CLI versions the two Conformance Tests workflows pin, and the workflow
-files (`.github/workflows/conformance_tests.yml` and `conformance_tests_rust.yml`) are the source
-of truth for those pins. Today the `xfail(openjd-py)` markers describe openjd-cli at mainline
-commit `031d4f8` with openjd-model 0.14.0 and openjd-sessions 0.14.0, and the Rust workflow builds
-openjd-cli from openjd-rs `main` commit `5a905dd8`, the commit that merged openjd-rs#662, because
-no release has #640 and #662 yet. That build passes every test, so the suite has no
-`xfail(openjd-rs)` marker. A run with another version can differ: openjd-rs 0.8.0 from crates.io
-fails seven tests that `5a905dd8` passes (five Environment Template name-length tests and two
-comprehensions over null), and a newer CLI can fix a marked defect, which turns that marker's test
-into an `XPASS` that fails the run. Move the pins and the markers in the same change.
+The `xfail(openjd-py)` markers describe the openjd-cli release the Conformance Tests workflow
+installs from PyPI (0.8.0 today). The Rust workflow builds openjd-cli from openjd-rs `main`, which
+passes every test, so the suite has no `xfail(openjd-rs)` marker; openjd-rs 0.8.0 from crates.io
+fails seven tests that `main` passes (five Environment Template name-length tests and two
+comprehensions over null). Neither workflow pins a version, so a release that fixes a marked
+defect turns that marker's test into an `XPASS` that fails the run: remove the marker then.
 
 ## Writing Your Own Test Runner
 

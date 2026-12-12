@@ -32,11 +32,7 @@ jobs:
     - name: Install dependencies
       run: |
         pip install --upgrade pip
-        # Pinned: the xfail(openjd-py) markers in conformance-tests/ describe these versions. A newer
-        # one can fix a marked defect and turn its marker into an XPASS that fails the run. Move the
-        # pins and the markers in the same change. openjd-cli is pinned to a mainline commit because
-        # no release accepts openjd-model 0.14.
-        pip install "openjd-cli @ git+https://github.com/OpenJobDescription/openjd-cli.git@031d4f8fd0619c1fa2e2273cc7793bd83d9cff26" openjd-model==0.14.0 openjd-sessions==0.14.0 pyyaml
+        pip install openjd-cli pyyaml
 
     - name: Run full conformance test suite
       # The openjd CLI is not in the scope of this repo, so PRs here should not depend too specifically on

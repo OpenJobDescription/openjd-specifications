@@ -31,10 +31,9 @@ jobs:
 
     - name: Install openjd CLI
       shell: bash
-      # Pinned: any xfail(openjd-rs) markers in conformance-tests/ describe this build. It is the
-      # openjd-rs main commit that merged openjd-rs#662, because no release yet has #640 and #662,
-      # which tests on mainline need. Move to a release, and move any markers, in the same change.
-      run: cargo install openjd-cli --git https://github.com/OpenJobDescription/openjd-rs --rev 5a905dd83004feadb4420365c081fe026c22c792 --locked
+      # From openjd-rs main rather than crates.io: tests on mainline need openjd-rs#640 and #662, which
+      # no release has yet. Switch back to `cargo install openjd-cli` once one does.
+      run: cargo install openjd-cli --git https://github.com/OpenJobDescription/openjd-rs --locked
 
     - name: Install uv
       uses: astral-sh/setup-uv@v6
