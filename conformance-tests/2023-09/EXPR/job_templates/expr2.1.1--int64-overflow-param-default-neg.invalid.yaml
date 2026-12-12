@@ -1,0 +1,30 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 accepts an INT default of -2^63-1 at check and refuses it only at job creation")
+# conformance: xfail(openjd-rs, reason="openjd-rs 0.8.0 accepts an INT default of -2^63-1 at check, saturating it to -2^63; fix in open openjd-rs#627", strict=false)
+# The int type is a 64-bit signed integer (Expression Language §1.2.1; RFC
+# 0005 design choice 3), and an INT job parameter is an int (Expression
+# Language "Job Parameter Types"; Template Schemas §2.3).
+# A job parameter default of -2^63-1 = -9223372036854775809 is out of
+# range. A literal default is known at template validation (Template
+# Schemas §7.4). Like 2.10--range-expr-endpoint-int64-overflow.invalid.yaml,
+# this fixture expects the out-of-range literal to be refused there. It
+# tests one below the minimum, where a YAML reader may round the value onto
+# -2^63 as a float.
+# The accept-side pair is
+# EXPR/jobs/expr2.1.1--int64-edge-param-fields.test.yaml.
+specificationVersion: jobtemplate-2023-09
+extensions:
+- EXPR
+name: TestJob
+parameterDefinitions:
+- name: TooSmall
+  type: INT
+  default: -9223372036854775809
+steps:
+- name: Step1
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - "-c"
+        - "print(r'{{ Param.TooSmall }}')"
