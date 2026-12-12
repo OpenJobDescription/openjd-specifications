@@ -1,0 +1,44 @@
+# Expression Language §1.3.2: "For an optional field of type `T`, the target
+# type is `T?`. If the expression evaluates to `None`/`null`, the field is
+# omitted as if it were not specified." Template Schemas §5, item 3 states it
+# for an Action's timeout, which FEATURE_BUNDLE_1 makes a format string: "a
+# `null` result is treated as if the field were not provided (the defaults
+# below apply)", and the §5 defaults table gives onRun "no timeout".
+#
+# Here the conditional takes the null arm over a 2-second command, so the
+# command must run to completion. An implementation that rejects null fails
+# validation, and one that takes the other arm's 1-second timeout kills the
+# command.
+#
+# This fixture alone passes for an implementation that never enforces action
+# timeouts. Its control takes the non-null arm of a conditional of the same
+# shape and expects the command to be killed:
+#   EXPR/jobs/5--timeout-expr-value-honored.test.yaml
+# The marker is joined at run time because openjd-cli logs the resolved
+# command line on Windows and would otherwise match it.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions:
+  - FEATURE_BUNDLE_1
+  - EXPR
+  name: TestJob
+  parameterDefinitions:
+  - name: UseTimeout
+    type: BOOL
+    default: false
+  steps:
+  - name: Step1
+    script:
+      actions:
+        onRun:
+          timeout: "{{ 1 if Param.UseTimeout else null }}"
+          command: python
+          args:
+          - -c
+          - |
+            import time
+            time.sleep(2)
+            print('DONE_NO' + '_TIMEOUT')
+expected:
+  output:
+  - DONE_NO_TIMEOUT
