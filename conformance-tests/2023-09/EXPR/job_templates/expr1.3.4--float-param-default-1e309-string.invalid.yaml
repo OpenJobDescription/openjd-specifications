@@ -1,4 +1,4 @@
-# conformance: xfail(py, reason="openjd-cli 0.8.0 checks a FLOAT string default as a decimal, which is finite, so '1.0e+309' passes check and fails only at job creation, converting it to float")
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 checks a FLOAT string default as a decimal, which is finite, so '1.0e+309' passes check and fails only at job creation, converting it to float")
 # A FLOAT default given as the string "1.0e+309" (a <floatstring>, TS §2.4) is above the
 # largest finite 64-bit IEEE value (about 1.8e+308), so as a 64-bit value it is infinity.
 # Unlike the YAML number in expr1.3.4--float-param-default-1e309.invalid, which the YAML
