@@ -1,0 +1,35 @@
+# Direct property access on a path-typed symbol as a whole-field format string:
+# the last two args are exactly "{{ Task.File.config.name }}" or
+# "{{ Task.File.config.stem }}" with no surrounding text (Template Schemas
+# §7.3.1; Expression Language §1.3.2, §2.3.1 path properties). The properties
+# are read from the symbol directly, not through a let binding as in
+# 7.3--task-file-expr-properties.test.yaml. The filename's stem, taskconf,
+# differs from the file's key, config, so returning the key fails.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions:
+  - EXPR
+  name: TestJob
+  steps:
+  - name: Step1
+    script:
+      embeddedFiles:
+      - name: config
+        type: TEXT
+        filename: taskconf.txt
+        data: "hello"
+      actions:
+        onRun:
+          command: python
+          args:
+          - -c
+          - |
+            import sys
+            print('NAME:' + sys.argv[1] + ':END')
+            print('STEM:' + sys.argv[2] + ':END')
+          - "{{ Task.File.config.name }}"
+          - "{{ Task.File.config.stem }}"
+expected:
+  output:
+  - "NAME:taskconf.txt:END"
+  - "STEM:taskconf:END"
