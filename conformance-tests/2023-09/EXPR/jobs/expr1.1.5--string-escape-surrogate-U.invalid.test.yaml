@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli accepts a surrogate escape in a string literal; fixed in openjd-rs#570 (openjd-expr 0.18), not in openjd-model 0.14 (openjd-expr 0.12)")
 # Expression Language §1.1.5: a \U escape with a surrogate code point (U+D800 to U+DFFF) is a
 # syntax error, because a string can't hold one.
 template:

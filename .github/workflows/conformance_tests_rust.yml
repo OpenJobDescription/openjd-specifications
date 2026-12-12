@@ -5,10 +5,12 @@ on:
     branches: [ mainline ]
     paths:
       - conformance-tests/**
+      - .github/workflows/conformance_tests_rust.yml
   pull_request:
     branches: [ mainline ]
     paths:
       - conformance-tests/**
+      - .github/workflows/conformance_tests_rust.yml
   workflow_dispatch:
 
 jobs:
@@ -29,7 +31,9 @@ jobs:
 
     - name: Install openjd CLI
       shell: bash
-      run: cargo install openjd-cli
+      # From openjd-rs main rather than crates.io: tests on mainline need openjd-rs#640 and #662, which
+      # no release has yet. Switch back to `cargo install openjd-cli` once one does.
+      run: cargo install openjd-cli --git https://github.com/OpenJobDescription/openjd-rs --locked
 
     - name: Install uv
       uses: astral-sh/setup-uv@v6

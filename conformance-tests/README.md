@@ -224,6 +224,13 @@ The runner applies the markers for the implementation given by
 `--version` line), and when it cannot tell it says so and applies none. `--implementation none`
 applies none. A malformed marker fails its test in every mode.
 
+The `xfail(openjd-py)` markers describe the openjd-cli release the Conformance Tests workflow
+installs from PyPI (0.8.0 today). The Rust workflow builds openjd-cli from openjd-rs `main`, which
+passes every test, so the suite has no `xfail(openjd-rs)` marker; openjd-rs 0.8.0 from crates.io
+fails seven tests that `main` passes (five Environment Template name-length tests and two
+comprehensions over null). Neither workflow pins a version, so a release that fixes a marked
+defect turns that marker's test into an `XPASS` that fails the run: remove the marker then.
+
 ## Writing Your Own Test Runner
 
 To validate your OpenJD library against these tests:
