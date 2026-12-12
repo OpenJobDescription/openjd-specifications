@@ -1,0 +1,35 @@
+# Template Schemas §2.3: <JobIntParameterDefinition>.minValue and .maxValue are
+# `<integer> | <intstring>` in base 2023-09, and it is an error to provide a value less than
+# minValue. An <intstring> is the base-10 string representation of an integer (§7.5, Numeric
+# strings), so a string bound is parsed and compared numerically.
+#
+# The bounds are the strings '010' and '999' and the submitted value is the number 9, below
+# the minimum of 10.
+#
+# Job creation must fail. Lexically '9' sorts above '010' and below '999', so a lexical
+# comparison admits the job, as does an implementation that ignores a string bound.
+#
+# The positive case is 2.3--int-intstring-bounds-satisfied.test.yaml, added by #228. The
+# FLOAT counterpart is 1.1--float-floatstring-bounds-violation.invalid.test.yaml.
+#
+# .invalid.test.yaml, not .invalid.yaml: the template is valid on its own and the error only
+# fires once the submitted value is bound.
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: TestJob
+  parameterDefinitions:
+  - name: Count
+    type: INT
+    minValue: '010'
+    maxValue: '999'
+  steps:
+  - name: Step1
+    script:
+      actions:
+        onRun:
+          command: python
+          args:
+          - -c
+          - print(r'COUNT[{{Param.Count}}]')
+parameters:
+  Count: 9
