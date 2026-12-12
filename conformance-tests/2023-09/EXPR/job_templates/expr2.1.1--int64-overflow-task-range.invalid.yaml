@@ -1,4 +1,4 @@
-# conformance: xfail(py, reason="openjd-cli 0.8.0 accepts an INT task range element of 2^63 at template validation and job creation, and fails only when the task runs")
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 accepts an INT task range element of 2^63 at template validation and job creation, and fails only when the task runs")
 # The int type is a 64-bit signed integer (Expression Language §1.2.1; RFC
 # 0005 design choice 3), and an INT task parameter is an int (Expression
 # Language "Task Parameter Types"). A task parameter range element of 2^63 =
