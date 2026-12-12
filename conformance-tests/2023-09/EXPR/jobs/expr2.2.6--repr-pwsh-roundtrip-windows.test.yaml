@@ -1,4 +1,4 @@
-# conformance: xfail(py, reason="openjd-cli 0.8.0 prints each log line with print(), and on Windows its piped stdout is cp1252, so logging this command line, which holds CJK text, raises UnicodeEncodeError and the action does not start; #238 (PYTHONUTF8=1 for job tests) avoids it; predicted from the source, not measured on a Windows host", strict=false)
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 prints each log line with print(), and on Windows its piped stdout is cp1252, so logging this command line, which holds CJK text, raises UnicodeEncodeError and the action does not start; #238 (PYTHONUTF8=1 for job tests) avoids it; predicted from the source, not measured on a Windows host", strict=false)
 # Expression Language §2.2.6: repr_pwsh round-trip through a real PowerShell.
 # Each repr_pwsh() result is a PowerShell literal; the PowerShell parser
 # assigns it to a variable and the script compares it, case-sensitively,
