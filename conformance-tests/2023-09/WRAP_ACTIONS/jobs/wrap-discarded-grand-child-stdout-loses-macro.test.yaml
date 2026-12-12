@@ -1,0 +1,68 @@
+# RFC 0008 "Stdout forwarding and macro propagation" (negative control):
+# runtimes "MUST scan the wrap script's stdout for OpenJD stdout macros ...
+# and MUST NOT scan the grand-child's stdout directly". Here the wrap script
+# discards the grand-child's stdout (subprocess.DEVNULL), so the macro the
+# grand-child emits never reaches the wrap script's stdout. The runtime
+# must not see it, and the variable must not appear in
+# WrappedAction.Environment. Catches a runtime that finds and scans the
+# grand-child's output directly, the design the RFC rejected because it
+# "would require locating the grand-child across heterogeneous runtimes".
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: WrapDiscardedGrandChildStdoutLosesMacro
+  jobEnvironments:
+  - name: InnerEnv
+    script:
+      actions:
+        onEnter:
+          command: python
+          # GRAND_CHILD_RAN goes to stderr, which the wrap script does not
+          # discard. It shows that the grand-child ran and emitted the macro.
+          args: ["-c", "import sys; print('openjd_env: LOST_VAR=should-not-surface'); print('GRAND_CHILD_'+'RAN', file=sys.stderr)"]
+  steps:
+  - name: Step1
+    script:
+      actions:
+        onRun:
+          command: echo
+          args: ["placeholder"]
+environments:
+- specificationVersion: environment-2023-09
+  extensions:
+  - WRAP_ACTIONS
+  - EXPR
+  environment:
+    name: WrapEnv
+    script:
+      actions:
+        # Run the wrapped onEnter but discard its stdout: its macro line
+        # must be lost.
+        onWrapEnvEnter:
+          command: python
+          args:
+          - "-c"
+          - "import subprocess,sys; sys.exit(subprocess.run([{{repr_py(WrappedAction.Command)}}]+{{repr_py(WrappedAction.Args)}}, stdout=subprocess.DEVNULL).returncode)"
+        onWrapTaskRun:
+          command: python
+          args:
+          - "-c"
+          - "for e in {{repr_py(WrappedAction.Environment)}}:\n print('WAENV='+e)\nprint('WAENV_'+'DUMP_DONE')"
+        onWrapEnvExit:
+          command: python
+          args:
+          - "-c"
+          - "import subprocess,sys; sys.exit(subprocess.run([{{repr_py(WrappedAction.Command)}}]+{{repr_py(WrappedAction.Args)}}).returncode)"
+# Each expected and forbidden marker is assembled at run time by the
+# program that prints it, so it never appears whole in a resolved command
+# line, including the wrapped action's args that a hook receives. A runtime
+# that logs those commands neither passes nor fails by logging them.
+expected:
+  output:
+  - GRAND_CHILD_RAN
+  - WAENV_DUMP_DONE
+  # Only the WAENV= form is forbidden: the raw macro string
+  # "LOST_VAR=should-not-surface" also occurs inside the resolved wrap-hook
+  # command line (via repr_py(WrappedAction.Args)), so forbidding it would
+  # false-fail any runner that echoes resolved commands into the log.
+  forbidden:
+  - WAENV=LOST_VAR
