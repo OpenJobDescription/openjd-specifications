@@ -30,6 +30,7 @@ import ast
 import fnmatch
 import io
 import json
+import os
 import re
 import subprocess
 import sys
@@ -349,7 +350,19 @@ def run_job(test_path: Path, include_unreleased: bool) -> tuple[bool, str] | str
                 json.dump({"version": "pathmapping-1.0", "path_mapping_rules": test["pathMapping"]}, f)
             cmd.extend(["--path-mapping-rules", f"file://{pm_path}"])
 
-        result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="backslashreplace")
+        # Many fixture tasks are python programs, and some print non-ASCII
+        # text. On Windows a python writing to a pipe encodes with the locale
+        # code page (cp1252 on an English system): it writes é as one cp1252
+        # byte, and a character outside cp1252 makes the task fail. Run the job
+        # in Python UTF-8 mode unless the caller chose a mode.
+        # Tasks inherit the variable from the CLI, so it also reaches the CLI
+        # under test: openjd-cli then writes its log as UTF-8 too. The suite
+        # tests the specification, not a CLI's console encoding. `openjd check`
+        # runs in the caller's mode, so template reading is still tested in it.
+        run_env = dict(os.environ)
+        run_env.setdefault("PYTHONUTF8", "1")
+        result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="backslashreplace",
+                                env=run_env)
         output = result.stdout + result.stderr
 
         # For invalid tests, any failure (non-zero exit code) is acceptable

@@ -254,3 +254,5 @@ uv run run_openjd_cli_tests.py '*/*/jobs/*param*'       # Pattern match test nam
 uv run run_openjd_cli_tests.py --include-unreleased     # Also run unreleased extensions
 uv run run_openjd_cli_tests.py --implementation openjd-rs  # Apply the xfail markers for openjd-rs
 ```
+
+Some job tests run small python programs that print non-ASCII text. On Windows, python writes to a pipe in the locale code page (cp1252 on an English system), not UTF-8. The runner starts `openjd run` with `PYTHONUTF8=1` unless you set `PYTHONUTF8` yourself. The tasks inherit it from the CLI, so a CLI written in Python also runs in UTF-8 mode during job tests, and the suite does not test that CLI's console encoding. `openjd check` runs without it, so a CLI that reads a template in the locale encoding still fails the template tests. A runner of your own needs the same setting for the job tests to pass on Windows.
