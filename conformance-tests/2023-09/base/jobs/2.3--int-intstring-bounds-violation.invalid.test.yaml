@@ -9,9 +9,6 @@
 # Job creation must fail. Lexically '9' sorts above '010' and below '999', so a lexical
 # comparison admits the job, as does an implementation that ignores a string bound.
 #
-# The positive case is 2.3--int-intstring-bounds-satisfied.test.yaml, added by #228. The
-# FLOAT counterpart is 1.1--float-floatstring-bounds-violation.invalid.test.yaml.
-#
 # .invalid.test.yaml, not .invalid.yaml: the template is valid on its own and the error only
 # fires once the submitted value is bound.
 template:
