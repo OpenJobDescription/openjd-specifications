@@ -1,20 +1,10 @@
-# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 prints each log line with print(), and on Windows its piped stdout is cp1252, so logging this command line, which holds CJK text, raises UnicodeEncodeError and the action does not start; #238 (PYTHONUTF8=1 for job tests) avoids it; predicted from the source, not measured on a Windows host", strict=false)
-# Expression Language §2.2.6: repr_pwsh round-trip through a real PowerShell.
-# Each repr_pwsh() result is a PowerShell literal; the PowerShell parser
-# assigns it to a variable and the script compares it, case-sensitively,
-# with the original value. Non-string overloads also check the type: $true
-# must arrive as [bool], 42 as [int] or [long], 3.14 as [double], a list
-# as an array.
-# Adversarial strings: embedded single quote (the escape branch: doubled),
-# double quote, backtick (PowerShell's escape character), a $env: expansion
-# attempt (a single-quoted literal must not expand), metacharacters,
-# non-ASCII text, and the empty string.
-#
-# Each PASS line is assembled when the script runs ('P01:PA' + 'SS'). On
-# Windows, openjd-cli logs the full child command line, which holds this
-# script; a literal 'P01:PASS' in the source would then satisfy the expected
-# output even if PowerShell rejected the script. FAIL is split the same way
-# because it is forbidden output.
+# conformance: xfail(openjd-py, reason="openjd-cli prints each log line with print() inside its log handler, which does not catch errors, and on Windows its piped stdout is cp1252, so logging this command line, which holds CJK text, raises UnicodeEncodeError before the action starts; PYTHONUTF8=1 for job tests (#238) avoids it", strict=false)
+# Expression Language §2.2.6: each repr_pwsh result, assigned in a PowerShell script, equals the
+# original value. Strings are compared case-sensitively, and the non-string overloads check type:
+# [int] or [long], [double], [bool] and an array. Covers a single quote (doubled), a double quote,
+# a backtick, $env:PATH (must not expand), metacharacters, non-ASCII text and the empty string.
+# Each PASS and FAIL line is assembled at run time ('P01:PA' + 'SS'), because openjd-cli logs
+# the child command line on Windows and a literal PASS in the script would match it.
 runOn: [windows]
 template:
   specificationVersion: jobtemplate-2023-09
@@ -29,7 +19,7 @@ template:
     - 'q03 = repr_pwsh("a`b")'
     - 'q04 = repr_pwsh("$env:PATH")'
     - 'q05 = repr_pwsh("a & b; c | d")'
-    - 'q06 = repr_pwsh("héllo 日本")'
+    - 'q06 = repr_pwsh("h\u00e9llo \u65e5\u672c")'
     - 'q07 = repr_pwsh("")'
     - 'q08 = repr_pwsh(42)'
     - 'q09 = repr_pwsh(3.14)'

@@ -1,27 +1,9 @@
-# Expression Language §2.2.6: repr_cmd round-trip through a real cmd.exe.
-# EL §2.2.6 defines repr_cmd for ".bat files" and for default cmd.exe parsing
-# rules, so the quoted values are written into an embedded .bat file that
-# cmd.exe runs. The .bat passes them as arguments to an embedded Python
-# script, which reports whether each argv entry equals the original value.
-#
-# Covered: & | ( ) < > and whitespace (quoted, literal inside quotes), a
-# relative path with backslashes, a leading dash, % (doubled to %% so the .bat
-# percent expansion gives it back, and %PATH% does not expand), embedded CR
-# and LF (stripped, so the .bat line does not split), and the list overload
-# (one argument per item).
-#
-# Not covered: values whose escaping does not round-trip in a .bat run with
-# default settings. EL §2.2.6 says the transformations "do not preserve every
-# input string in all cmd.exe modes". These are ^ (the spec's example gives
-# "a ^^ b", and cmd.exe keeps ^ inside quotes, so Python reads a ^^ b), !
-# (escaped as ^^! for delayed expansion, which is off by default), and an
-# embedded double quote (^" does not stop cmd.exe from toggling its quote
-# state). Non-ASCII text is left out because cmd.exe reads a .bat file in the
-# console code page.
-#
-# PASS and FAIL are split in the checker's source (":PA" "SS"), so no
-# expected or forbidden line appears in the template text that an
-# implementation may log.
+# Expression Language §2.2.6: repr_cmd values written into a .bat file reach a program as the
+# original strings. The .bat passes each value to an embedded Python checker, which compares argv.
+# Covers & | ( ) < >, whitespace, backslashes, a leading dash, % and %PATH%, a tab, CR and LF
+# (stripped), and the list overload. Leaves out ^, ! and ", which do not round-trip in a
+# default-mode .bat (spec issue #249), and non-ASCII text, which cmd.exe reads in the console
+# code page. PASS and FAIL are split in the checker's source so the logged template cannot match.
 runOn: [windows]
 template:
   specificationVersion: jobtemplate-2023-09
