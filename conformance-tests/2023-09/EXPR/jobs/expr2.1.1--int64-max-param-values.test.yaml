@@ -1,0 +1,43 @@
+# Expression Language §1.2.1 gives `int` the range "−2⁶³ to 2⁶³−1", and an
+# INT job parameter is an `int` (Expression Language "Job Parameter Types").
+# So 2^63-1 = 9223372036854775807 must be accepted as a job parameter
+# default and as a supplied job parameter value. YAML parsers yield
+# arbitrary-precision integers silently, so parameter values are a likely
+# place for an implementation to get the boundary wrong.
+# The reject pairs, at 2^63, are
+# expr2.1.1--int64-overflow-param-supplied.invalid.test.yaml (supplied
+# value, this directory) and
+# EXPR/job_templates/expr2.1.1--int64-overflow-param-default.invalid.yaml
+# (default, added by #236). The task parameter range element case is
+# expr2.1.1--int64-max-task-range.test.yaml.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions:
+  - EXPR
+  name: TestJob
+  parameterDefinitions:
+  - name: DefMax
+    type: INT
+    default: 9223372036854775807
+  - name: SuppliedMax
+    type: INT
+    default: 0
+  steps:
+  - name: Step1
+    script:
+      actions:
+        onRun:
+          command: python
+          args:
+          - -c
+          - |
+            print(r'DEF:[{{ Param.DefMax }}]')
+            print(r'SUPPLIED:[{{ Param.SuppliedMax }}]')
+            print(r'DEF_IS_MAX:[{{ Param.DefMax == 9223372036854775807 }}]')
+parameters:
+  SuppliedMax: 9223372036854775807
+expected:
+  output:
+  - "DEF:[9223372036854775807]"
+  - "SUPPLIED:[9223372036854775807]"
+  - "DEF_IS_MAX:[true]"
