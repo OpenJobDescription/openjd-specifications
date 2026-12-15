@@ -1,0 +1,35 @@
+# Template Schemas 4 <Environment>, format string scopes: "Templates must
+# not reference `WrappedAction.*` outside the three wrap hooks,
+# `WrappedEnv.*` outside `onWrapEnvEnter` and `onWrapEnvExit`, or
+# `WrappedStep.*` outside `onWrapTaskRun`. Schedulers must reject templates
+# that violate this scope rule."
+#
+# Here the out-of-scope reference is a script-level `let` binding. Template
+# Schemas 3.6.2 "Let Binding Scope Summary" lists what `<EnvironmentScript>.let`
+# can reference: "`Param.*`, `RawParam.*`, `Session.*`, `Env.File.*`,
+# `Job.Name`, earlier bindings in same `let`", plus ENV_PARAMS names, and
+# not `WrappedAction.*`. Catches a validator that scope-checks format strings
+# in action fields but not `let` expressions. Single defect: the template is
+# valid except for the binding and its uses.
+specificationVersion: environment-2023-09
+extensions:
+- WRAP_ACTIONS
+- EXPR
+environment:
+  name: WrapActionInLet
+  script:
+    let:
+    - wrapped_cmd = WrappedAction.Command
+    actions:
+      onEnter:
+        command: python
+        args: ["-c", "print({{repr_py(wrapped_cmd)}})"]
+      onWrapEnvEnter:
+        command: python
+        args: ["-c", "print({{repr_py(wrapped_cmd)}})"]
+      onWrapTaskRun:
+        command: python
+        args: ["-c", "print({{repr_py(wrapped_cmd)}})"]
+      onWrapEnvExit:
+        command: python
+        args: ["-c", "print({{repr_py(wrapped_cmd)}})"]

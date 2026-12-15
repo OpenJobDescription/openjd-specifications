@@ -1,0 +1,30 @@
+# Template Schemas 4.3, WRAP_ACTIONS constraint 1 (all-or-nothing rule):
+# "An environment that defines any of `onWrapEnvEnter`, `onWrapTaskRun`, or
+# `onWrapEnvExit` must define all three. Schedulers must reject templates
+# that define only a subset of the wrap hooks before the session begins."
+#
+# Here onWrapTaskRun and onWrapEnvExit are defined without onWrapEnvEnter.
+# Catches a validator that demands only the hooks for the phases it has
+# seen so far.
+#
+# The environment also defines onEnter. Section 4.3 requires "at least one
+# of *onEnter* or *onExit*", and only "a complete set of wrap hooks" can
+# stand in for them, so without onEnter a validator could reject this
+# template for that rule instead. The partial hook set is the only defect.
+specificationVersion: environment-2023-09
+extensions:
+- WRAP_ACTIONS
+- EXPR
+environment:
+  name: RunExitNoEnter
+  script:
+    actions:
+      onEnter:
+        command: echo
+        args: ["enter"]
+      onWrapTaskRun:
+        command: echo
+        args: ["{{WrappedAction.Command}}"]
+      onWrapEnvExit:
+        command: echo
+        args: ["{{WrappedEnv.Name}}"]

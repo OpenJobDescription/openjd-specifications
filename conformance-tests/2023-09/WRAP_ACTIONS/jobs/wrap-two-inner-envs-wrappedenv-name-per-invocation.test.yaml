@@ -1,0 +1,76 @@
+# RFC 0008 "Modifications to How Jobs Are Run": "An inner Environment's
+# onEnter is replaced by the wrapping Environment's onWrapEnvEnter", and
+# likewise for onExit, for every inner environment. No other fixture puts
+# two inner environments under one wrap environment. Both inner
+# environments' onEnter and onExit must each be replaced by the hook, with
+# WrappedEnv.Name naming the right environment on each call. Catches a
+# runtime that wraps only the first or last inner environment, or that
+# caches WrappedEnv.Name across calls. The runner checks membership, not
+# order, so this fixture does not check that the exits run in reverse
+# order of the enters.
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: WrapTwoInnerEnvsWrappedEnvNamePerInvocation
+  jobEnvironments:
+  - name: EnvAlpha
+    script:
+      actions:
+        onEnter:
+          command: python
+          args: ["-c", "print('ALPHA_'+'ENTER_BODY')"]
+        onExit:
+          command: python
+          args: ["-c", "print('ALPHA_'+'EXIT_BODY')"]
+  - name: EnvBeta
+    script:
+      actions:
+        onEnter:
+          command: python
+          args: ["-c", "print('BETA_'+'ENTER_BODY')"]
+        onExit:
+          command: python
+          args: ["-c", "print('BETA_'+'EXIT_BODY')"]
+  steps:
+  - name: Step1
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('TASK_'+'BODY_RAN')"]
+environments:
+- specificationVersion: environment-2023-09
+  extensions:
+  - WRAP_ACTIONS
+  - EXPR
+  environment:
+    name: WrapEnv
+    script:
+      actions:
+        # Print-only hooks: the wrapped bodies are replaced and NOT
+        # executed, so the *_BODY sentinels must not appear.
+        onWrapEnvEnter:
+          command: python
+          args: ["-c", "print('WENTER='+{{repr_py(WrappedEnv.Name)}})"]
+        onWrapTaskRun:
+          command: python
+          args: ["-c", "print('WTASK_'+'RAN')"]
+        onWrapEnvExit:
+          command: python
+          args: ["-c", "print('WEXIT='+{{repr_py(WrappedEnv.Name)}})"]
+# Each expected and forbidden marker is assembled at run time by the
+# program that prints it, so it never appears whole in a resolved command
+# line, including the wrapped action's args that a hook receives. A runtime
+# that logs those commands neither passes nor fails by logging them.
+expected:
+  output:
+  - WENTER=EnvAlpha
+  - WENTER=EnvBeta
+  - WEXIT=EnvAlpha
+  - WEXIT=EnvBeta
+  - WTASK_RAN
+  forbidden:
+  - ALPHA_ENTER_BODY
+  - BETA_ENTER_BODY
+  - ALPHA_EXIT_BODY
+  - BETA_EXIT_BODY
+  - TASK_BODY_RAN

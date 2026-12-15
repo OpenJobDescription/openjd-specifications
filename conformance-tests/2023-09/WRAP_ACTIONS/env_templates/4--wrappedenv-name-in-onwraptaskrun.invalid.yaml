@@ -1,0 +1,27 @@
+# Template Schemas 4 <Environment>, format string scopes: "Templates must
+# not reference `WrappedAction.*` outside the three wrap hooks,
+# `WrappedEnv.*` outside `onWrapEnvEnter` and `onWrapEnvExit`, or
+# `WrappedStep.*` outside `onWrapTaskRun`. Schedulers must reject templates
+# that violate this scope rule."
+#
+# Here WrappedEnv.Name is referenced in onWrapTaskRun: a wrap hook, but not
+# one of the two where WrappedEnv.* is in scope. Catches a validator that
+# treats all three hooks as one scope. Single defect: the template is valid
+# except for the reference in onWrapTaskRun.
+specificationVersion: environment-2023-09
+extensions:
+- WRAP_ACTIONS
+- EXPR
+environment:
+  name: WrapEnvNameInTaskRun
+  script:
+    actions:
+      onWrapEnvEnter:
+        command: python
+        args: ["-c", "print(r'{{WrappedEnv.Name}}')"]
+      onWrapTaskRun:
+        command: python
+        args: ["-c", "print(r'{{WrappedEnv.Name}}')"]
+      onWrapEnvExit:
+        command: python
+        args: ["-c", "print(r'{{WrappedEnv.Name}}')"]

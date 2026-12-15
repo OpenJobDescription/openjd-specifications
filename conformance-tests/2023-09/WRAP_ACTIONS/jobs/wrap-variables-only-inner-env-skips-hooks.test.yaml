@@ -1,0 +1,53 @@
+# RFC 0008 "Nothing-to-replace rule": when an inner environment "defines no
+# `script` at all (a `variables:`-only environment) ... the runtime MUST NOT
+# run the corresponding wrap hook for that environment". So neither
+# onWrapEnvEnter nor onWrapEnvExit runs for it: "A hook is a *replacement*,
+# not a lifecycle notification". Catches a runtime that fires the hooks
+# for every environment it enters or exits instead of for each action it
+# replaces. The positive assertions check that the variables map still
+# applies: it appears in WrappedAction.Environment for the task.
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: WrapVariablesOnlyInnerEnvSkipsHooks
+  jobEnvironments:
+  - name: VarsOnlyEnv
+    variables:
+      STATIC_FROM_VARS: vars-value
+  steps:
+  - name: Step1
+    script:
+      actions:
+        onRun:
+          command: echo
+          args: ["placeholder"]
+environments:
+- specificationVersion: environment-2023-09
+  extensions:
+  - WRAP_ACTIONS
+  - EXPR
+  environment:
+    name: WrapEnv
+    script:
+      actions:
+        onWrapEnvEnter:
+          command: python
+          args: ["-c", "print('WENTER='+{{repr_py(WrappedEnv.Name)}})"]
+        onWrapTaskRun:
+          command: python
+          args:
+          - "-c"
+          - "for e in {{repr_py(WrappedAction.Environment)}}:\n print('WAENV='+e)\nprint('WTASK_'+'RAN')"
+        onWrapEnvExit:
+          command: python
+          args: ["-c", "print('WEXIT='+{{repr_py(WrappedEnv.Name)}})"]
+# Each expected and forbidden marker is assembled at run time by the
+# program that prints it, so it never appears whole in a resolved command
+# line, including the wrapped action's args that a hook receives. A runtime
+# that logs those commands neither passes nor fails by logging them.
+expected:
+  output:
+  - WTASK_RAN
+  - WAENV=STATIC_FROM_VARS=vars-value
+  forbidden:
+  - WENTER=VarsOnlyEnv
+  - WEXIT=VarsOnlyEnv
