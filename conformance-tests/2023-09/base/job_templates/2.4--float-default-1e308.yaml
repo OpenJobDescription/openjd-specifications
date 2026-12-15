@@ -1,0 +1,21 @@
+# A FLOAT parameter default of 1e308 is accepted. TS 2.4 types the field as
+# <float> | <floatstring> and states no range. The value is near the largest finite
+# IEEE 754 double, the type TS 2.4 implies when it says a <float> is written
+# "as Python's repr(float) writes it". The fixture fails an implementation that
+# rejects values outside single precision. One that narrows the value to infinity
+# without an error passes it.
+specificationVersion: jobtemplate-2023-09
+name: TestJob
+parameterDefinitions:
+- name: MyParam
+  type: FLOAT
+  default: 1.0e+308
+steps:
+- name: Step1
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - "-c"
+        - "print('{{Param.MyParam}}')"
