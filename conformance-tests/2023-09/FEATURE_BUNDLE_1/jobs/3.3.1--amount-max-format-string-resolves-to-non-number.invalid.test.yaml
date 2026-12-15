@@ -1,0 +1,32 @@
+# Template Schemas §3.3.1: under FEATURE_BUNDLE_1, amounts[].max is
+# `<positivefloat> | <positivefloatstring> # @optional @fmtstring`. A format string that
+# is not annotated @fmtstring[host] is resolved at job creation (§7.4), so the numeric
+# type is checked then, on the resolved value.
+#
+# CpuMax resolves to "abc", which is not a <positivefloatstring>, so job creation must
+# fail. That is the only defect: the same template with default "4" runs.
+#
+# The min counterpart is 3.3.1--amount-min-format-string-resolves-to-non-number. Each field
+# must be checked on its own, so each has its own fixture.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions:
+  - FEATURE_BUNDLE_1
+  name: TestJob
+  parameterDefinitions:
+  - name: CpuMax
+    type: STRING
+    default: "abc"
+  steps:
+  - name: Step1
+    hostRequirements:
+      amounts:
+      - name: amount.worker.vcpu
+        max: "{{Param.CpuMax}}"
+    script:
+      actions:
+        onRun:
+          command: python
+          args:
+          - -c
+          - print(r'RAN')
