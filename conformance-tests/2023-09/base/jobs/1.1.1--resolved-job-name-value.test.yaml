@@ -1,0 +1,42 @@
+# Template Schemas §1.1 annotates the job template `name` as @fmtstring, and §7.4 resolves a
+# format string without [host] at job creation. Existing base fixtures, such as
+# 1.1.1--substitution-verification, assert a parallel substitution of the same parameters into
+# a task argument. That proves the parameters resolved but says nothing about the name field.
+# EXPR/jobs/7.3.1--job-name-step-name.test.yaml asserts the resolved name, but needs the EXPR
+# extension to read {{ Job.Name }}.
+#
+# This asserts the name field itself at base level, through the implementation's own report of
+# the job it ran. Both reference CLIs emit the resolved name twice, once as `Running job
+# '<name>'` and once as `Job: <name>` in the results block, so the assertion is written with
+# anyOf and either satisfies it. The spec does not define this log wording, so a third
+# implementation must emit one of these two strings to pass.
+#
+# The parameters block overrides both defaults. The default-derived name is forbidden, so an
+# implementation that resolved the name against the defaults instead of the submitted values
+# fails.
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: Job-{{Param.Project}}-{{Param.Version}}
+  parameterDefinitions:
+  - name: Project
+    type: STRING
+    default: TemplateDefault
+  - name: Version
+    type: STRING
+    default: '9.9'
+  steps:
+  - name: Step1
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('ran')"]
+parameters:
+  Project: StudioX
+  Version: '1.0'
+expected:
+  output:
+  - anyOf: ["Job: Job-StudioX-1.0", "Running job 'Job-StudioX-1.0'"]
+  forbidden:
+  - "Job-TemplateDefault-9.9"
+  - "{{Param."

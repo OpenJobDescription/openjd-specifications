@@ -33,3 +33,11 @@ expected:
   forbidden:
   - TASK:A=0,B=z
   - TASK:A=2,B=0
+  - TASK:A=1,B=y
+  - TASK:A=2,B=x
+  - TASK:A=3,B=x
+  # With the lines below, every combination outside the expected set is
+  # forbidden, so no wrong pairing of the parameters can pass.
+  - TASK:A=1,B=z
+  - TASK:A=2,B=z
+  - TASK:A=3,B=y
