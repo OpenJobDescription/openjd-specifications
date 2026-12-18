@@ -31,8 +31,9 @@ environments:
     script:
       actions:
         onEnter:
-          command: echo
-          args: [ENTER, Mnt, "{{Env.RawParam.Dirs}}"]
+          # python prints its arguments unchanged. macOS /bin/echo stops at a backslash-c, which \\server\share\c has.
+          command: python
+          args: ["-c", "import sys; print(' '.join(sys.argv[1:]))", ENTER, Mnt, "{{Env.RawParam.Dirs}}"]
 runOn: [posix, windows]
 expected:
   output:
