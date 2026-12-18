@@ -2537,6 +2537,13 @@ positive integer value in base-10, with optional white space around it
 The host uses the return code of the **command** run to determine success or failure of the Action. A zero exit code
 indicates success, and any non-zero exit code indicates failure. A timeout also indicates failure.
 
+The Action completes when the command exits. A descendant process started by the command does not extend the Action's
+lifetime, including when it inherits the command's STDOUT or STDERR stream. An implementation may drain output that is
+already in flight for at most 10 seconds after the command exits, but must then complete the Action without waiting for
+descendants to close inherited streams. The Action's timeout continues to apply during this drain. Whether a descendant
+remains running is governed by the host's process-management policy; a template that relies on one must arrange its
+lifecycle and cleanup explicitly.
+
 ### 5.1. `<CommandString>`
 
 A [Format String](#73-format-strings) subject to the following constraints:
