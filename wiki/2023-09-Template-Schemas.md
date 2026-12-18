@@ -8,6 +8,8 @@ of it. Jobs are created from Job Templates by providing a value for each of the 
 and instantiating the template with those values.
 2. The Environment Template describes an Environment that is defined outside a Job. This can be used in render management
 systems to allow users to define Environments that are automatically applied to Job Templates that are submitted for rendering.
+With the `SERVICE` extension, an Environment Template may also, or instead, describe Services that are applied in the
+same way.
 
 Reading the broad overviews in [How Jobs Are Constructed](How-Jobs-Are-Constructed) and [How Jobs Are Run](How-Jobs-Are-Run)
 might provide an easier introduction and broader context prior to reading the schema in entirety.
@@ -44,6 +46,8 @@ name: <JobName> # @fmtstring
 description: <Description> # @optional
 parameterDefinitions:  [ <JobParameterDefinition>, ... ] # @optional
 jobEnvironments: [ <Environment>, ... ] # @optional
+services: [ <Service>, ... ] # @optional @extension SERVICE
+externalServices: [ <ServiceRequirement>, ... ] # @optional @extension SERVICE
 steps: [<StepTemplate>, ...]
 ```
 
@@ -57,7 +61,8 @@ Where:
          [FEATURE_BUNDLE_1](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0004-enhanced-limits-and-capabilities.md),
          [EXPR](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0005-expression-language.md),
          [WRAP_ACTIONS](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0008-environment-wrap-actions.md),
-         [ENV_PARAMS](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md)
+         [ENV_PARAMS](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md),
+         [SERVICE](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0009-service.md)
       * A document that lists `ENV_PARAMS` without `EXPR` must be rejected.
 4. *name* — The name to give to a Job that is created from the template. See: [&lt;JobName&gt;](#111-jobname).
 5. *description* — A description to apply to all Jobs that are created from the template. It has no functional purpose,
@@ -70,17 +75,41 @@ Where:
       * Maximum number of elements: The list must not contain more than 50
       elements or 200 elements with the `FEATURE_BUNDLE_1` extension.
 7. *jobEnvironments* — An ordered list of the environments that are required to run Tasks in the Jobs created by this
-   Job Template. These are entered in the order provided at the start of every Session for Tasks in the Job, and exited
-   in the reverse order at the end of those Sessions. The Environments that a render management system attaches to the
-   Job from Environment Templates come before these, in the order they are attached. A Session enters them in that
-   order, before the Environments of this list, and exits them after. Together they are the Job's Environment order.
-   With the `ENV_PARAMS` extension, an Environment's *activation*, *enableIf*, and *exclusiveGroup*, and a Step's
-   *environment* entries, decide which of these Sessions enter it.
+   Job Template. These are entered in the order provided at the start of every Session for Tasks in the Job, and, with
+   the `SERVICE` extension, of every Service Session that enters them, and exited in the reverse order at the end of
+   those Sessions. The Environments that a render management system attaches to the Job from Environment Templates
+   come before these, in the order they are attached. A Session enters them in that order, before the Environments of
+   this list, and exits them after. Together they are the Job's Environment order. With the `ENV_PARAMS` extension, an
+   Environment's *activation*, *enableIf*, and *exclusiveGroup*, and a Step's or, with the `SERVICE` extension, a
+   Service's *environment* entries, decide which of these Sessions enter it.
    See: [&lt;Environment&gt;](#4-environment). Constraints:
       1. No two Environments in this list may have the same value for the `name` property.
       2. The Environments defined in this list must not have the same `name` as an Environment
          defined in any Step within the same Job Template.
-8. *steps* — A list of the Steps in the Job. See: [&lt;StepTemplate&gt;](#3-steptemplate).
+8. *services* — The Services that the Jobs created from this Job Template run, each started before any Task in its scope
+   is scheduled and stopped once its scope has no Task left to run (see
+   [How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle)). A Service's scope follows from the template's `dependencies`
+   lists (see [Service scope](#91-service-scope)); the order of this list carries no meaning. Available only when using
+   the `SERVICE` extension. See: [&lt;Service&gt;](#9-service-extension-service). Constraints:
+      1. Minimum number of elements: If provided, then this list must contain at least one element.
+      2. Maximum number of elements: The list must not contain more than 10 elements.
+      3. No two Services in this list may have the same value for the `name` property.
+      4. The `dependencies` of the Job Template's Steps, Services, and Job Environments form one graph, which must be
+         acyclic (see [&lt;StepDependency&gt;](#32-stepdependency) constraint 12).
+      5. See *externalServices* constraint 4.
+      6. Every Service in this list has a non-empty scope (see [Service scope](#91-service-scope)).
+9. *externalServices* — The external Services (see
+   [Services from Environment Templates](#122-services-from-environment-templates)) whose endpoints this Job Template
+   reads directly, each with the ports it uses; the scheduler matches each at submission to exactly one Service of that
+   name among the attached Environment Templates' `services`. Available only when using the `SERVICE` extension. See:
+   [&lt;ServiceRequirement&gt;](#98-servicerequirement). Constraints:
+      1. Minimum number of elements: If provided, then this list must contain at least one element.
+      2. Maximum number of elements: The list must not contain more than 10 elements.
+      3. No two requirements in this list may have the same value for the `name` property.
+      4. No requirement in this list may have the same `name` as a Service in *services*: a Service is either declared
+         or required.
+      5. Permitted only in a Job Template.
+10. *steps* — A list of the Steps in the Job. See: [&lt;StepTemplate&gt;](#3-steptemplate).
 
 #### 1.1.1. `<JobName>`
 
@@ -103,7 +132,8 @@ specificationVersion: environment-2023-09
 $schema: <string> # @optional
 extensions: [ <ExtensionName>, ... ] # @optional
 parameterDefinitions: [ <JobParameterDefinition>, ... ] # @optional
-environment: <Environment>
+environment: <Environment> # @optional
+services: [ <Service>, ... ] # @optional @extension SERVICE
 ```
 
 1. *specificationVersion* — A literal that identifies the document as adhering to this schema.
@@ -123,7 +153,33 @@ environment: <Environment>
       * Minimum number of elements: If provided, then this list must contain at least one element.
       * Maximum number of elements: The list must not contain more than 50 elements.
 5. *environment* — The definition of the Environment that the Environment Template defines.
-   See [&lt;Environment&gt;](#4-environment).
+   See [&lt;Environment&gt;](#4-environment). When *services* is also provided, the Environment may list those Services
+   in its `dependencies`, which makes their endpoints visible to it.
+6. *services* — The Services that the Environment Template defines. Available only when using the `SERVICE`
+   extension. See [&lt;Service&gt;](#9-service-extension-service) and
+   [Services from Environment Templates](#122-services-from-environment-templates). Constraints:
+      1. Minimum number of elements: If provided, then this list must contain at least one element.
+      2. Maximum number of elements: The list must not contain more than 10 elements.
+      3. No two Services in this list may have the same value for the `name` property.
+      4. The `dependencies` of the Services in this list form one graph, which must be acyclic. The graph also has an
+         edge from each of these Services whose Sessions enter the document's *environment* to each Service that
+         Environment lists (see [&lt;StepDependency&gt;](#32-stepdependency) constraint 12).
+      5. Every entry of a Service's `dependencies` in this list uses the `service` key and names a Service in this list,
+         or is an *environment* entry. It names no Step, since the document is written without knowing the Steps of the
+         Job Templates it is applied to. An *environment* entry follows the rules for a Step's entry, as the paragraph
+         before [&lt;StepDependency&gt;](#32-stepdependency) constraint 10 says, with this document in place of the Job
+         Template, its *environment* in place of a *jobEnvironments* entry, and the Environment Templates attached
+         before it in place of the attached ones ([§3.2.1](#321-resolving-external-environments)). This holds wherever
+         those rules name a Job Template or a *jobEnvironments* entry, including how a name resolves, constraint 8, when
+         an entry is checked, and the definition of an Environment without `ENV_PARAMS` active
+         ([&lt;Environment&gt;](#4-environment) *activation*), in which this document, which lists `ENV_PARAMS`, stands
+         in for the Job Template. A later attachment's Environments and the Job Template's are not among those the entry
+         can name, so one that names only one of those resolves to no Environment. In addition, an enabled entry that
+         does not name the document's own *environment* must give `required: false`. This is checked at template
+         validation where the entry's *enableIf* is known there ([§7.6](#76-expression-fields) rule 5), and otherwise
+         when the Job is created.
+
+Subject to the constraint that at least one of *environment* or *services* must be provided.
 
 #### 1.2.1. Merging Environment Template Parameter Definitions
 
@@ -154,6 +210,83 @@ namespace of their own, even when two Environments, or an Environment and a Job 
 Environment parameter's `default` that references `Param.<name>` or `RawParam.<name>` reads the merged Job Parameter's
 value. So a Job Template that redefines a Job Parameter's `default` changes the default of every Environment parameter
 that refers to it.
+
+#### 1.2.2. Services from Environment Templates
+
+Available when using the `SERVICE` extension.
+
+An Environment Template that defines *services* defines Services that the scheduler applies to every Job Template
+submitted through it, just as its *environment* defines an Environment applied to every submission. From the Job
+Template's point of view these are **external Services**. Each Job that uses an external Service gets its own instance
+of it. An external Service's scope is computed over the combined Job by the same rules as an inline Service's (see
+[Service scope](#91-service-scope)): typically the Environment defined alongside it lists it, which puts in its scope
+every Step whose Sessions enter that Environment, and the Service declines that Environment for its own Sessions; or a
+Step, Service, or Job Environment of the Job Template lists it in its `dependencies`, through an `externalServices`
+requirement. Either way it runs only when some Step falls in its scope. An attached Service that nothing in the combined
+Job lists has an empty scope and is never started; this is not an error. An attached Service with an empty scope takes
+no part in steps 5 to 8 of [§7.4.1](#741-job-creation-with-env_params): no effective values are computed for it, no
+Environment's *enableIf* is evaluated for it, no *hostRequirements* are resolved for it, neither its own nor an
+Environment's, no combined host requirements are formed for it, and no check over its set of Environments is made. So
+the checks of the parameters its `environment:` entries supply and of the parameters it must supply, wherever they are
+made only then, are not made, whichever document's Environment an entry names ([§3.2](#32-stepdependency) constraints 5,
+6 and 7, [§3.2.1](#321-resolving-external-environments) item 1, and resolving a value given as a format string), and an
+Environment's *enableIf* or *hostRequirements* that only such a Service would have read is evaluated or resolved once
+for the Job, as for one that is evaluated or resolved for no Step (§7.4.1 steps 6 and 8). The errors that §7.4.1 steps 2
+to 4 find in its entries, and other checks made when the Job is created, such as that a *maxRestarts* given as a format
+string resolves to 0 or greater ([§9.5.1](#951-numeric-fmtstring-fields)), are made whatever its scope, unless the rule
+itself is limited to Services with a non-empty scope, as item 4 below is. So an ambiguous name in an enabled entry
+(§3.2.1 item 3), or an enabled entry that does not name the document's own *environment* and does not give `required:
+false` ([§1.2](#12-environment-template) item 6 constraint 5), is reported whatever its scope. An error that template
+validation of its document finds, such as a literal value in an entry for that document's *environment* that the
+parameter's type does not accept, is reported whatever its scope.
+
+A `Service.*` reference resolves within its own document: in an Environment Template to the document's *services*, in a
+Job Template to its *services* or *externalServices* (see [Value References](#731-value-references)). No reference
+crosses a document boundary except through a requirement, so every `Service.*` reference in every template can be
+validated without knowledge of the scheduler's configuration. A Job Template that reads an external Service's endpoint
+declares a requirement for it in `externalServices` (see [&lt;ServiceRequirement&gt;](#98-servicerequirement)).
+
+When a submission combines a Job Template with one or more Environment Templates:
+
+1. Every attached Service is part of the combined Job, and the attached Environments come first in the Job's Environment
+   order, before the Job Template's own (see [Job Template](#11-job-template) *jobEnvironments*). Wherever the `SERVICE`
+   rules speak of a Job Environment, as [Service scope](#91-service-scope) and
+   [&lt;StepDependency&gt;](#32-stepdependency) constraint 12 do, an attached Environment of the combined Job counts as
+   one. The limit of 10 Services applies to each document's *services* list; the scheduler bounds the total through how
+   many Environment Templates it attaches.
+2. Each entry of `externalServices` must match exactly one Service with the same `name` among the attached Environment
+   Templates' *services*, and that Service must declare every port the requirement lists, with the same `protocol`. If
+   no attached Service has the name, if two or more do, if the matched Service lacks a listed port, or if a port's
+   protocol differs, the submission must be rejected, naming the requirement and the cause. Matching uses the
+   requirement alone; the scheduler reads nothing else from the Job Template.
+3. Service names are per document. A Job Template's `Service.*` references resolve to its own `services` and
+   `externalServices`, and an attached Service that happens to share a name with an inline Service is neither visible to
+   the Job Template nor a conflict; it runs when some Step falls in its scope (see [Service scope](#91-service-scope)),
+   for example through the Environment defined alongside it, and reaches the Job's Tasks through that Environment. Two
+   attached Services with the same `name` are an error only when a requirement names it. A scheduler must keep
+   same-named Services from different documents distinct (for example, by qualifying each with its document).
+4. A wrapping Environment (one defining the `WRAP_ACTIONS` hooks) wraps every action that runs inside it (see
+   [&lt;EnvironmentActions&gt;](#43-environmentactions) `WRAP_ACTIONS` constraint 6), so one that a Service Session
+   enters must define the `onWrapService*` hooks. Whether a Service Session enters an attached Environment is known only
+   for the combined Job, so if the Sessions of any Service with a non-empty scope enter a wrapping Environment of the
+   combined Job, other than a Step Environment, that does not define all four `onWrapService*` hooks, the submission
+   must be rejected, identifying the Environment, the document that defines it, and the Service. A document that does
+   not declare `SERVICE` cannot define those hooks, so a wrapping Environment from such a document is rejected in any
+   Job that has a Service whose Sessions enter it. The remedies are for that document to declare `SERVICE` and define
+   the hooks, or to declare `ENV_PARAMS` and `EXPR` and make the wrapper `ON_REQUEST` or `BY_DEFAULT`. Whether a
+   Service's Sessions then enter it follows from its *activation* ([&lt;Environment&gt;](#4-environment) *activation*)
+   and the Service's *environment* entries ([&lt;StepDependency&gt;](#32-stepdependency) *enableIf*, with
+   [§1.2](#12-environment-template) item 6 constraint 5 for an Environment Template's Service). A wrapping Environment
+   in a Step's `stepEnvironments` is never entered by a Service Session and is not subject to this check.
+
+Items 2 and 4, the `ENV_PARAMS` checks that need the attached Environments (made at the steps of
+[§7.4.1](#741-job-creation-with-env_params) and applied to Services as to Steps), the cycles of
+[&lt;StepDependency&gt;](#32-stepdependency) constraint 12 whose edges depend on the attached Environments,
+[&lt;EnvironmentActions&gt;](#43-environmentactions) `WRAP_ACTIONS` constraint 6 for an attached wrapping Environment, a
+Service's scope where it depends on the attached Environments, and resolving and checking an Environment Template
+Service's *environment* entries against the Environment Templates attached before its own
+([§1.2](#12-environment-template) item 6 constraint 5) are the only checks that require the combined Job; everything
+else is checked when each document is validated on its own.
 
 ## 2. `<JobParameterDefinition>`
 
@@ -965,14 +1098,14 @@ Where:
    *stepEnvironments*, *hostRequirements*, *parameterSpace*, and *script* fields, and with the `ENV_PARAMS` extension in
    the *parameters* values and *enableIf* of *dependencies* entries. See: [&lt;LetBindings&gt;](#36-letbindings).
 4. *dependencies* — A list of the dependencies of this Step. These dependencies must be resolved before the Tasks of the
-   Step run. A dependency on a Step is resolved before the Tasks are scheduled. With the `ENV_PARAMS` extension, an
-   entry may instead name an Environment for the Step's Sessions to enter, with the Step's parameter values for it,
-   before they run the Step's Tasks. Such an entry is resolved in each Session, so it does not delay scheduling.
-   See: [&lt;StepDependency&gt;](#32-stepdependency)
+   Step run. A dependency on a Step is resolved before the Tasks are scheduled, and so, with the `SERVICE` extension, is
+   one on a Service, which must be READY. With the `ENV_PARAMS` extension, an entry may instead name an Environment for
+   the Step's Sessions to enter, with the Step's parameter values for it, before they run the Step's Tasks. Such an
+   entry is resolved in each Session, so it does not delay scheduling. See: [&lt;StepDependency&gt;](#32-stepdependency)
     * Minimum number of elements: If provided, then this list must contain at least one element.
     * Maximum number of elements: There is no maximum defined, though implementations may choose to constrain the number of
     dependencies. With the `ENV_PARAMS` extension, an implementation that constrains it must accept a Step with at
-    least 50 *environment* entries, besides its entries that name Steps.
+    least 50 *environment* entries, besides its entries that name Steps or, with the `SERVICE` extension, Services.
 5. *stepEnvironments* — An ordered list of the environments that are required to run Tasks in this Step.
   These are entered in the order provided at the start of every Session for Tasks in the Step, and exited in the reverse
   order at the end of those Sessions. With the `ENV_PARAMS` extension, one whose *enableIf* is `false` for the Step is
@@ -982,6 +1115,7 @@ Where:
         1. No two Environments in this list may have the same value for the `name` property.
         2. The Environments defined in this list must not have the same `name` as a Job Environment defined in the same
            Job Template.
+        3. With the `SERVICE` extension, see [&lt;Environment&gt;](#4-environment) item 8 constraint 4.
     * Note: The scope of a Step Environment's `name` is the Step that defines it. Different Steps may each define a
       Step Environment with the same `name`; a Session only ever contains the Step Environments of a single Step, so
       these names never collide.
@@ -991,6 +1125,10 @@ Where:
    take on, and how those parameters' values are combined to produce the Tasks of the Step. Absent this property the Step
    is run a single time.
 8. *script* — The action that is taken by this Step's Tasks when they are run on a Worker host.
+
+With the `SERVICE` extension, a Step's *dependencies* may also name Services (see
+[&lt;StepDependency&gt;](#32-stepdependency)). A Step need not repeat a Step dependency that a Service it lists already
+carries.
 
 ### 3.1. `<StepName>`
 
@@ -1004,12 +1142,18 @@ A string subject to the following constraints:
 ### 3.2. `<StepDependency>`
 
 This entity is used by the template author to specify a Step in the same Job that a Step depends upon. With the
-`ENV_PARAMS` extension, it may instead specify an Environment that the Step requests, with values that the Step
-supplies for the Environment's parameters.
+`ENV_PARAMS` extension, it may instead specify an Environment that the Step requests, with values that the Step supplies
+for the Environment's parameters. With the `SERVICE` extension, it may also specify a Step that a Service depends upon,
+or a Service that a Step, a Service, a Job Environment, or an Environment Template's *environment* depends upon, or an
+Environment that a Service requests, as a Step does. It appears in the *dependencies* of a
+[&lt;StepTemplate&gt;](#3-steptemplate) and, with the `SERVICE` extension, of a
+[&lt;Service&gt;](#9-service-extension-service) and of an [&lt;Environment&gt;](#4-environment) other than a Step
+Environment.
 
 A `<StepDependency>` is one of the objects:
 
 ```yaml
+# <StepDependency> is one of:
 dependsOn: "<StepName>"
 ```
 
@@ -1026,10 +1170,16 @@ enableIf: <Expression> # @optional @expr bool
 parameters: <EnvironmentParameterValues> # @optional
 ```
 
+```yaml
+# @extension SERVICE
+service: "<ServiceName>"
+```
+
 Where:
 
 1. *dependsOn* — Provides the name of another step in the same job upon which this step depends. The Task(s) of this
-   Step may be scheduled only when the depended-upon Step has fully completed successfully.
+   Step may be scheduled only when the depended-upon Step has fully completed successfully. With the `SERVICE`
+   extension, a Service may also list a Step; the dependency is satisfied when that Step has completed successfully.
 2. *step* — A synonym of *dependsOn*. An entry `step: X` means exactly what `dependsOn: X` means, and every rule for a
    *dependsOn* entry applies to it. A *step* entry and a *dependsOn* entry that name the same Step are two entries that
    name one Step. Available with the `ENV_PARAMS` extension.
@@ -1076,6 +1226,13 @@ Where:
        parameter that the entry omits takes its `default`. If *parameters* is not provided, the entry supplies no
        values, and it still requests the Environment.
 
+4. *service* — The name of a Service of the same document's `services` or, in a Job Template, of its `externalServices`.
+   The dependency is satisfied when the Service is READY (see [How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle)).
+   Listing a Service puts the listing Step in the Service's scope. A Service or an Environment that lists it instead
+   contributes Steps to the scope, as [Service scope](#91-service-scope) gives: the Steps in that Service's own scope,
+   or those whose Sessions enter that Environment. Listing a Service also makes its values visible to the listing entity
+   (see [Value References](#731-value-references)).
+
 `<EnvironmentParameterValues>` is a map from [&lt;Identifier&gt;](#71-identifier) to `<EnvironmentParameterValue>`:
 
 ```yaml
@@ -1098,8 +1255,8 @@ An `<EnvironmentParameterValue>` is one of:
 
 Constraints:
 
-1. Exactly one of *dependsOn*, *step*, or *environment* must be present. *required*, *enableIf*, and *parameters* are
-   permitted only with *environment*.
+1. Exactly one of *dependsOn*, *step*, *environment*, or, with the `SERVICE` extension, *service* must be present.
+   *required*, *enableIf*, and *parameters* are permitted only with *environment*.
 2. *environment* must not name a *stepEnvironments* entry of the same Step.
 3. No two *environment* entries of one *dependencies* list may name the same Environment.
 4. *parameters*, if provided, must contain at least one entry and at most 50 entries.
@@ -1122,10 +1279,11 @@ Constraints:
 8. *required* must not be `false` on an entry that names a *jobEnvironments* entry.
 9. *enableIf* is an expression field of type `bool` (see [§7.6](#76-expression-fields)).
 
-Constraints 1–4, 8, and 9 are checked at template validation. Constraint 3 applies to entries as written, enabled or
-not, so two entries for one Environment with complementary *enableIf* conditions are an error. Constraints 5 and 6 apply
-only to an enabled entry, and constraint 6 only where the Environment is not disabled for the Step
-([§3.2.2](#322-effective-environment-parameter-values) items 1 and 3). They are checked:
+Constraints 1–4, 8, and 9, and with the `SERVICE` extension constraints 10 and 11, are checked at template validation.
+Constraint 3 applies to entries as written, enabled or not, so two entries for one Environment with complementary
+*enableIf* conditions are an error. Constraints 5 and 6 apply only to an enabled entry, and constraint 6 only where the
+Environment is not disabled for the Step ([§3.2.2](#322-effective-environment-parameter-values) items 1 and 3). They are
+checked:
 
 1. At template validation, for an entry that names a *jobEnvironments* entry and whose *enableIf* is absent or known
    there to be `true` ([§7.6](#76-expression-fields) rule 5), and, for constraint 6, where
@@ -1148,13 +1306,59 @@ otherwise an error is reported only as §7.6 rule 6 says. Any other check that d
 an Environment is disabled is made at template validation where §7.4 says, and otherwise when the Job is created; §7.6
 rule 6 says when its error should be reported earlier.
 
-For an entry that names no *jobEnvironments* entry, template validation can check only constraints 1–4, 8, and 9, and
-that each value has one of the forms of an `<EnvironmentParameterValue>`. A validator that is given the Environment
-Templates a scheduler will attach can resolve the entry as [§3.2.1](#321-resolving-external-environments) describes. It
-can then check constraints 5–7 before the Job is created.
+For an *environment* entry that names no *jobEnvironments* entry, template validation can check only constraints 1–4, 8,
+and 9, and that each value has one of the forms of an `<EnvironmentParameterValue>`. A validator that is given the
+Environment Templates a scheduler will attach can resolve the entry as [§3.2.1](#321-resolving-external-environments)
+describes. It can then check constraints 5–7 before the Job is created.
 
 > **NOTE:** Instead of two entries for one Environment with complementary *enableIf* conditions, write one entry whose
 > values are conditional.
+
+`SERVICE` requires `ENV_PARAMS`, so every document that lists `SERVICE` may use the *step* and *environment* forms. An
+*environment* entry, with its *required*, *enableIf*, and *parameters*, is permitted in the *dependencies* of a Step
+and of a Service, and not in those of an Environment, which does not request another Environment. A Service's
+*environment* entries work exactly as a Step's do, with "Step" read as "Service": they request, decline, and supply
+values to Environments, and the Service is held to the same rules. Which Environments a Service's entries can name is
+given in [&lt;Environment&gt;](#4-environment) item 8, the values they may read in
+[&lt;Service&gt;](#9-service-extension-service) item 4, and how the entries of a Service of an Environment Template
+resolve, and the `required: false` rule for them, in [Environment Template](#12-environment-template) item 6
+constraint 5. Wherever the `ENV_PARAMS` rules speak of a Step's entries, effective values, set of Environments, or
+Sessions, as [§3](#3-steptemplate) item 4 on how many *environment* entries an implementation must accept,
+[§3.2.1](#321-resolving-external-environments), [§3.2.2](#322-effective-environment-parameter-values),
+[§3.3](#33-hostrequirements), [&lt;Environment&gt;](#4-environment) items 3–7 and the bullets after its item list on
+what is known before the Job is created, [§4.5](#45-environmentparameterdefinition-extension-env_params),
+[§7.4](#74-template-processing-stages), [§7.4.1](#741-job-creation-with-env_params), and [§7.6](#76-expression-fields)
+rule 6 do, they apply in the same way to a Service and its Sessions, over the Environments that
+[&lt;Environment&gt;](#4-environment) item 8 makes available to it (for an attached Service with an empty scope, see
+[§1.2.2](#122-services-from-environment-templates)). Wherever the `ENV_PARAMS` rules say what happens to an *enableIf*
+that is evaluated for no Step, or *hostRequirements* that are resolved for no Step, as
+[&lt;Environment&gt;](#4-environment) items 5 and 6 and [§7.4.1](#741-job-creation-with-env_params) steps 6 and 8 do,
+an evaluation or resolution for a Service counts as one for a Step. No Environment's *enableIf* is evaluated, and no
+*hostRequirements* are resolved, for an attached Service with an empty scope; its entries' own *enableIf* still are
+([§7.4.1](#741-job-creation-with-env_params) step 2, [§1.2.2](#122-services-from-environment-templates)). With the
+`SERVICE` extension, these constraints also apply:
+
+10. *dependsOn* must name a Step of the same Job Template, and *service* a Service of the same document's `services` or,
+    in a Job Template, of its `externalServices`; neither may name the entity listing it.
+11. No two entries of one *dependencies* list may name the same Step or the same Service. This rule and constraint 3,
+    that no two *environment* entries name the same Environment, are separate rules about separate keys: a Step, a
+    Service, and an Environment may share a name, and an entry's key says which it means.
+12. The *dependencies* lists of a Job Template's Steps, Services, and Job Environments and, in the combined Job, those
+    of the attached documents ([§1.2.2](#122-services-from-environment-templates) item 1) form one graph whose nodes are
+    the Steps and Services. Its edges run from each entity to each *dependsOn*, *step*, and *service* entry in its list
+    (Step to Step, Step to Service, Service to Step, and Service to Service), and from each Step and each Service whose
+    Sessions enter a Job Environment to each Service that Environment lists (see [&lt;Environment&gt;](#4-environment)
+    item 8 and [Service scope](#91-service-scope) rule 3). An *environment* entry is not an edge of its own and orders
+    nothing, but it decides which Sessions enter an Environment, and so which edges of the second kind exist. That graph
+    must be acyclic, with no exception: a Service `X` whose Sessions enter an Environment that lists `X`, whether by the
+    Environment's *activation* or through `X`'s own *environment* entry, is the cycle `X` → `X`, and so are two Services
+    whose Sessions each enter a client Environment of the other. Keeping the graph acyclic is the template author's
+    responsibility. A cycle is rejected naming it, and naming the Environment for an edge that comes from entering one:
+    at template validation when every edge in it is known then, by the bullets of [&lt;Environment&gt;](#4-environment)
+    on what is known before the Job is created, under which a Job Environment with an `exclusiveGroup` is not known to
+    be entered without the Environment Templates, and otherwise when the Job is created. A Service enters only the
+    Environments of its own document and of earlier ones, so no edge points from a document to a later one and a cycle
+    never spans documents.
 
 #### 3.2.1. Resolving External Environments
 
@@ -1166,9 +1370,10 @@ are resolved too (see *enableIf* in [&lt;StepDependency&gt;](#32-stepdependency)
    enabled entry, constraints 5 and 6 are checked against that Environment's *envParameterDefinitions*, constraint 6
    only where the Environment is not disabled for the Step ([§3.2.2](#322-effective-environment-parameter-values) item
    3), whatever *required* says. So an enabled entry that supplies a key the Environment does not declare rejects the
-   submission, naming the entry, the Environment, and the key, even with `required: false`. That includes every key
-   for an Environment that declares no *envParameterDefinitions*, such as an Environment without `ENV_PARAMS` active
-   ([&lt;Environment&gt;](#4-environment) *activation*), as constraint 5 says.
+   submission, naming the entry, the Environment, and the key, even with `required: false`. That includes every key for
+   an Environment that declares no *envParameterDefinitions*, such as an Environment without `ENV_PARAMS` active
+   ([&lt;Environment&gt;](#4-environment) *activation*), as constraint 5 says. These checks are not made for an attached
+   Service's entries when the Service's scope is empty ([§1.2.2](#122-services-from-environment-templates)).
 2. If none does, then for an enabled entry with `required: true`, the submission must be rejected, naming the entry and
    the missing Environment. Any other entry is ignored.
 3. If two or more do, then for an enabled entry, the submission must be rejected, naming the entry and the ambiguous
@@ -1303,13 +1508,14 @@ Environment again with that Step's values; or the render management system runs 
 ### 3.3. `<HostRequirements>`
 
 This entity is used by the template author to describe the requirements on Worker host and/or render manager's available
-capabilities that must be satisfied for the Task(s) of the Step to be scheduled to the host.
+capabilities that must be satisfied for the Task(s) of the Step, or the Service (with the `SERVICE` extension), to be
+scheduled to the host.
 
-Each requirement corresponds to an attribute of a host or render manager that must be satisfied to allow the Step to
-be scheduled to the host. Some examples of concrete attributes include processor architecture (x86_64, arm64, etc), the
-number of CPU cores, the amount of system memory, or available floating licenses for an application. We also allow for
-user-defined whose meaning is defined by the customer; a "SoftwareConfig" requirement whose values could be "Option1" or "Option2",
-for example.
+Each requirement corresponds to an attribute of a host or render manager that must be satisfied to allow the Step or
+Service to be scheduled to the host. Some examples of concrete attributes include processor architecture (x86_64, arm64,
+etc), the number of CPU cores, the amount of system memory, or available floating licenses for an application. We also
+allow for user-defined whose meaning is defined by the customer; a "SoftwareConfig" requirement whose values could be
+"Option1" or "Option2", for example.
 
 There are two types of requirements: attribute and amount.
 
@@ -1323,16 +1529,18 @@ attributes: [ <AttributeRequirement>, ... ] # @optional
 Where:
 
 1. *amounts* — Defines a set of quantifiable requirements on the host that must be met and reserved for a Session running
-   Tasks from this Step to be scheduled to the host. See: [&lt;AmountRequirement&gt;](#331-amountrequirement).
-2. *attributes* — Defines a set of attributes that a host must have for a Session running Tasks from this Step to be
-   scheduled to the host. See: [&lt;AttributeRequirement&gt;](#332-attributerequirement).
+   Tasks from this Step, or the Service Session of this Service, to be scheduled to the host.
+   See: [&lt;AmountRequirement&gt;](#331-amountrequirement).
+2. *attributes* — Defines a set of attributes that a host must have for a Session running Tasks from this Step, or the
+   Service Session of this Service, to be scheduled to the host.
+   See: [&lt;AttributeRequirement&gt;](#332-attributerequirement).
 
 With the constraints:
 
 1. If this object is provided in a Job Template, then at least one of the *amounts* or *attributes* properties must be
-   defined. In a document that lists the `ENV_PARAMS` extension, this constraint does not apply: on a Step or an
-   Environment, an empty object, or one whose *amounts* and *attributes* are empty lists, is valid and means no
-   requirements.
+   defined. In a document that lists the `ENV_PARAMS` extension, this constraint does not apply: on a Step, an
+   Environment, or, with the `SERVICE` extension, a Service, an empty object, or one whose *amounts* and *attributes*
+   are empty lists, is valid and means no requirements.
 2. The sum of the lengths of the *amounts* and *attributes* arrays must not exceed 50 elements.
 3. No two elements in the *amounts* array may have the same value for the *name* property, after the *name* format
    strings have been resolved.
@@ -1348,9 +1556,9 @@ source apply to them, the one for the Job reports an error only where it holds w
 their results are then discarded.
 
 With the `ENV_PARAMS` extension, a requirement that resolves to nothing when the Job is created is discarded. This
-applies to the *hostRequirements* of a Step and of an Environment alike, in a document that lists `ENV_PARAMS`. A
-Step's own requirements in a Job Template that does not list it keep the base rules, even when an Environment its
-Sessions enter comes from a document that does:
+applies to the *hostRequirements* of a Step, of an Environment, and, with the `SERVICE` extension, of a Service alike,
+in a document that lists `ENV_PARAMS`. A Step's own requirements in a Job Template that does not list it keep the base
+rules, even when an Environment its Sessions enter comes from a document that does:
 
 1. An [&lt;AmountRequirement&gt;](#331-amountrequirement) whose *min* and *max* both resolve to `null` is discarded.
    Both are then omitted ([Expression Language
@@ -1362,7 +1570,7 @@ Sessions enter comes from a document that does:
 3. An *anyOf* or *allOf* that has no values after resolution is an error when the Job is created, as an empty list is
    under §3.3.2. This holds for one written as one expression whose result is an empty list. It also holds for one
    written as a list whose items all resolve to `null`, once each `null` item is skipped and each list result is
-   flattened (Expression Language §1.3.2). The error names the Step or Environment and the attribute.
+   flattened (Expression Language §1.3.2). The error names the Step, Environment, or Service and the attribute.
 4. A *hostRequirements* left with no requirements once its requirements are discarded means no requirements.
 
 Constraints 3 and 4 apply to the requirements left after discarding. A discarded requirement takes no part in the
@@ -1501,14 +1709,16 @@ allow users to define their own custom capabilities.
 |---|---|---|
 |attr.worker.os.family|linux, windows, macos|The family of operating system on the host.|
 |attr.worker.cpu.arch |x86_64, arm64|The architecture of the CPUs on the host.|
+|attr.worker.preemptible|true, false|Whether the host's capacity may be reclaimed by the infrastructure provider while work is running on it (for example, EC2 Spot Instances). A host has at most one value of it. A host that does not advertise it has none, so a requirement of `anyOf: ["false"]` does not match such a host. Not gated by any extension: any *hostRequirements* may require it, and Workers should advertise it. Introduced in [RFC 0009](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0009-service.md).|
 
-A host has exactly one value of each of these two capabilities, so an *allOf* for either of them must have at most one
-element. An *allOf* written as a list of more than one element, none of which contains `{{ }}`, is an error at template
-validation. Otherwise the number of elements is checked after resolution, when the Job is created, and more than one is
-an error. This covers a list in which some element contains `{{ }}`, whose values are not known before then and whose
-elements may resolve to `null` and be skipped ([Expression Language
-§1.3.2](2026-02-Expression-Language#132-evaluation-within-template-schemas)), and, with the `ENV_PARAMS` extension, an
-*allOf* written as a `<ListExpressionString>`. A custom attribute capability may have several values.
+A host has exactly one value of each of `attr.worker.os.family` and `attr.worker.cpu.arch`, and at most one of
+`attr.worker.preemptible`, so an *allOf* for any of them must have at most one element. An *allOf* written as a list of
+more than one element, none of which contains `{{ }}`, is an error at template validation. Otherwise the number of
+elements is checked after resolution, when the Job is created, and more than one is an error. This covers a list in
+which some element contains `{{ }}`, whose values are not known before then and whose elements may resolve to `null` and
+be skipped ([Expression Language §1.3.2](2026-02-Expression-Language#132-evaluation-within-template-schemas)), and, with
+the `ENV_PARAMS` extension, an *allOf* written as a `<ListExpressionString>`. A custom attribute capability may have
+several values.
 
 ##### 3.3.2.2. `<AttributeCapabilityValue>`
 
@@ -1547,11 +1757,12 @@ sources, not on the order in which they are combined:
    their number. A host has a set of values of an attribute (§3.3.2), and values compare ignoring case. An *anyOf*
    with one value is the same requirement as an *allOf* with that value. Let *B* be the union of every *allOf* list
    and the value of every *anyOf* with one value. *B* is the set of values a host must have.
-    1. For `attr.worker.os.family` and `attr.worker.cpu.arch`, of which a host has exactly one value, the requirements
-       are equivalent to one *anyOf* whose values are those in every *anyOf* and every *allOf* list. If no value is in
-       all of them, no host can satisfy the requirements. The submission must then be rejected, naming the Step, the
-       sources that name the attribute, and the attribute. No smaller set of sources need be at fault: *anyOf*
-       `[a, b]`, `[b, c]`, and `[a, c]` share no value, though every two of them do.
+    1. For `attr.worker.os.family` and `attr.worker.cpu.arch`, of which a host has exactly one value, and for
+       `attr.worker.preemptible`, of which it has at most one, the requirements are equivalent to one *anyOf* whose
+       values are those in every *anyOf* and every *allOf* list. If no value is in all of them, no host can satisfy the
+       requirements. The submission must then be rejected, naming the Step, the sources that name the attribute, and the
+       attribute. No smaller set of sources need be at fault: *anyOf* `[a, b]`, `[b, c]`, and `[a, c]` share no value,
+       though every two of them do.
     2. For any other attribute, the requirements are equivalent to one *allOf* of the values of *B*, if *B* is not
        empty, together with each *anyOf* of two or more values that contains no value of *B*. An *anyOf* that does
        contain one is implied by the *allOf*. A host may have any set of values, so these requirements can always be
@@ -2043,9 +2254,11 @@ and where the bound names are available:
 | Location | Can Reference | Bound Names Available In |
 |----------|---------------|--------------------------|
 | `<StepTemplate>.let` | `Param.*`, `RawParam.*`, `Job.Name`, `Step.Name`, earlier bindings in same `let`, and with `ENV_PARAMS` `Job.EnvNames` | *stepEnvironments*, *hostRequirements*, *parameterSpace*, *script* (including nested `<StepScript>.let` or `<SimpleAction>.let`), and with `ENV_PARAMS` the *parameters* values and *enableIf* of *dependencies* entries |
-| `<StepScript>.let` | `Param.*`, `RawParam.*`, `Task.Param.*`, `Task.RawParam.*`, `Session.*`, `Task.File.*`, `Job.Name`, `Step.Name`, step-level bindings, earlier bindings in same `let` | *actions*, *embeddedFiles* |
-| `<SimpleAction>.let` | `Param.*`, `RawParam.*`, `Task.Param.*`, `Task.RawParam.*`, `Session.*`, `Job.Name`, `Step.Name`, step-level bindings, earlier bindings in same `let` | *script*, *args* |
-| `<EnvironmentScript>.let` | `Param.*`, `RawParam.*`, `Session.*`, `Env.File.*`, `Job.Name`, earlier bindings in same `let`, and with `ENV_PARAMS` `Job.EnvNames` and the enclosing Environment's `Env.Param.*` and `Env.RawParam.*` | *actions*, *embeddedFiles* |
+| `<StepScript>.let` | `Param.*`, `RawParam.*`, `Task.Param.*`, `Task.RawParam.*`, `Session.*`, `Task.File.*`, `Job.Name`, `Step.Name`, step-level bindings, earlier bindings in same `let`, in-scope `Service.<name>.<port>.*` (`SERVICE` extension) | *actions*, *embeddedFiles* |
+| `<SimpleAction>.let` | `Param.*`, `RawParam.*`, `Task.Param.*`, `Task.RawParam.*`, `Session.*`, `Job.Name`, `Step.Name`, step-level bindings, earlier bindings in same `let`, in-scope `Service.<name>.<port>.*` (`SERVICE` extension) | *script*, *args* |
+| `<EnvironmentScript>.let` | `Param.*`, `RawParam.*`, `Session.*`, `Env.File.*`, `Job.Name`, earlier bindings in same `let`, with `ENV_PARAMS` `Job.EnvNames` and the enclosing Environment's `Env.Param.*` and `Env.RawParam.*`, and in-scope `Service.<name>.<port>.*` for the Services the Environment lists or, for a Step Environment, that its Step lists (`SERVICE` extension) | *actions*, *embeddedFiles* |
+| `<Service>.let` (`SERVICE` extension) | `Param.*`, `RawParam.*`, `Job.Name`, `Job.EnvNames`, earlier bindings in same `let` | *hostRequirements*, *variables*, *script* (including nested `<ServiceScript>.let`), the numeric `@fmtstring` fields of *ports*, *healthCheck*, and *restartPolicy*, the *parameters* values and *enableIf* of *dependencies* entries |
+| `<ServiceScript>.let` (`SERVICE` extension) | `Param.*`, `RawParam.*`, `Session.*`, `Service.File.*`, in-scope `Service.<name>.<port>.*`, `Job.Name`, `Job.EnvNames`, service-level bindings, earlier bindings in same `let` | *actions*, *embeddedFiles* |
 
 Note: `Task.Param.*` and `Task.RawParam.*` are only available in `<StepScript>` and `<SimpleAction>` contexts because task parameter
 values are not known until task execution time.
@@ -2076,6 +2289,7 @@ activation: <EnvironmentActivation> # @optional @extension ENV_PARAMS
 hostRequirements: <HostRequirements> # @optional @extension ENV_PARAMS
 enableIf: <Expression> # @optional @expr bool @extension ENV_PARAMS
 exclusiveGroup: <Identifier> # @optional @extension ENV_PARAMS
+dependencies: [ <StepDependency>, ... ] # @optional @extension SERVICE
 script: <EnvironmentScript> # @optional
 variables: <EnvironmentVariables> # @optional
 ```
@@ -2201,12 +2415,35 @@ Where:
    Job Template's *jobEnvironments*. The order in which Environments are attached decides which of them a Step uses, and
    a Step for which the first is disabled uses the next. Available with the `ENV_PARAMS` extension. Constraints:
     1. An Environment whose *activation* is `ALWAYS` must not have an *exclusiveGroup*.
-8. *script* — The action that is taken by this Environment when it is run on a Worker host.
-9. *variables* — A set of environment variable name/value pairs, with the values being
+8. *dependencies* — The Services this Environment depends on, each a [&lt;StepDependency&gt;](#32-stepdependency) with
+   the `service` key. Available only when using the `SERVICE` extension. An Environment lists the Services whose clients
+   it configures, and listing one makes its endpoint visible to the Environment. Every entity whose Sessions enter the
+   Environment depends on each Service it lists: a Step is in the Service's scope ([Service scope](#91-service-scope)
+   rule 3), and a Service gains an edge to each listed Service in the dependency graph
+   ([&lt;StepDependency&gt;](#32-stepdependency) constraint 12), so it starts only once the listed Service is READY. A
+   Service's Sessions choose the Environments they enter exactly as a Step's do, by the rules of this section and the
+   Service's own *environment* entries, among the Environments of the Service's own document and of the Environment
+   Templates attached before it (see [How Jobs Are Run](How-Jobs-Are-Run#services)). For a Service of an Environment
+   Template, the Environments of a later document are not among them: the rules that say every Session of the Job enters
+   an Environment, such as *activation* `ALWAYS`, and the rules that decide which Environments apply to a Step, such as
+   [&lt;StepDependency&gt;](#32-stepdependency) constraint 7 and [§7.4.1](#741-job-creation-with-env_params) step 4,
+   cover only these Environments for the Service, and its Sessions not entering a later document's Environment is not an
+   error. There is no exception for an Environment that lists the Service: a Service whose Sessions would enter such an
+   Environment is a cycle and is rejected. The template author keeps the Service out, for example with an
+   `activation: ON_REQUEST` client Environment that the Steps request, or with a disabled *environment* entry on the
+   Service that declines a `BY_DEFAULT` one. Constraints:
+      1. Minimum number of elements: If provided, then this list must contain at least one element.
+      2. Every entry must use the `service` key and name a Service of the same document's `services` or, in a Job
+         Template, of its `externalServices`. An Environment is entered by the Sessions of many Steps and Services, so a
+         Step entry would order all of them after that Step; each orders itself with its own `dependencies` instead.
+      3. No two entries may name the same Service.
+      4. Not permitted on a `stepEnvironments` entry, which follows its Step's *dependencies*.
+9. *script* — The action that is taken by this Environment when it is run on a Worker host.
+10. *variables* — A set of environment variable name/value pairs, with the values being
    [Format Strings](#73-format-strings) that are resolved when entering the environment. The specified variables must be
    set prior to running either `onEnter` or `onExit` for the environment, and for all actions that are run with the
    environment active.
-10. At least one of "script" or "variables" must be provided.
+11. At least one of "script" or "variables" must be provided.
 
 *envParameterDefinitions*, *activation*, *hostRequirements*, and *exclusiveGroup* are permitted on a Job Template's
 *jobEnvironments* entries and on an Environment Template's *environment*. They are not permitted on a
@@ -2248,17 +2485,28 @@ The format string scopes available to format strings within an Environment are:
    and *cancelation*, which are resolved when the Job is created. A Step's own script cannot reference `Env.Param.*`,
    and no Environment can reference another Environment's parameters.
 4. Names bound by `let` in the enclosing `<EnvironmentScript>`. Available with the `EXPR` extension.
-5. `WrappedAction.*` — Available within `onWrapEnvEnter`, `onWrapTaskRun`, and `onWrapEnvExit` only. Carries
-   the wrapped `<Action>`'s fields. Available with the `WRAP_ACTIONS` extension.
-   See [Wrap hook template variables](#431-wrap-hook-template-variables) for the available fields.
-6. `WrappedEnv.Name` — Available within `onWrapEnvEnter` and `onWrapEnvExit` only. The name of the inner
+5. `Service.<name>.<port>.port` and `Service.<name>.<port>.connectAddress` — Available for a Service that the
+   Environment lists in its *dependencies* (a Job Environment or an Environment Template's Environment) or, for a Step
+   Environment, that its Step lists in *dependencies*; see [Section 9](#9-service-extension-service) and
+   [Service scope](#91-service-scope). Available with the `SERVICE` extension.
+6. `WrappedAction.*` — Available within the wrap hooks only (`onWrapEnvEnter`, `onWrapTaskRun`, `onWrapEnvExit`, and,
+   with the `SERVICE` extension, `onWrapServiceEnter`, `onWrapServiceRun`, `onWrapServiceHealthCheck`, and
+   `onWrapServiceExit`). Carries the wrapped `<Action>`'s fields. Available with the `WRAP_ACTIONS` extension.
+   See [Wrap hook template variables](#431-wrap-hook-template-variables) for the available fields. "Within a hook"
+   means throughout the hook's `<Action>`: its *command* and *args*, and its *timeout* and *cancelation* fields, which
+   resolve at run time with these variables in scope. The same holds for `WrappedEnv.*`, `WrappedStep.*`, and
+   `WrappedService.*` below.
+7. `WrappedEnv.Name` — Available within `onWrapEnvEnter` and `onWrapEnvExit` only. The name of the inner
    environment whose action is being wrapped. Available with the `WRAP_ACTIONS` extension.
-7. `WrappedStep.Name` — Available within `onWrapTaskRun` only. The name of the step whose task is being
+8. `WrappedStep.Name` — Available within `onWrapTaskRun` only. The name of the step whose task is being
    wrapped. Available with the `WRAP_ACTIONS` extension.
+9. `WrappedService.*` — Available within the four `onWrapService*` hooks only. The name of the Service whose action is
+   being wrapped and its port names, port numbers, bind addresses, and protocols. Available with the `WRAP_ACTIONS` and
+   `SERVICE` extensions. See [Wrap hook template variables](#431-wrap-hook-template-variables).
 
-Templates must not reference `WrappedAction.*` outside the three wrap hooks, `WrappedEnv.*` outside
-`onWrapEnvEnter` and `onWrapEnvExit`, or `WrappedStep.*` outside `onWrapTaskRun`. Schedulers must reject
-templates that violate this scope rule.
+Templates must not reference `WrappedAction.*` outside the wrap hooks, `WrappedEnv.*` outside `onWrapEnvEnter` and
+`onWrapEnvExit`, `WrappedStep.*` outside `onWrapTaskRun`, or `WrappedService.*` outside the `onWrapService*` hooks.
+Schedulers must reject templates that violate this scope rule.
 
 Implementations of this specfication must watch STDOUT when running the `onEnter` action for any line matching:
 
@@ -2310,6 +2558,10 @@ onEnter: <Action> # @optional
 onWrapEnvEnter: <Action>    # @optional @extension WRAP_ACTIONS
 onWrapTaskRun: <Action>     # @optional @extension WRAP_ACTIONS
 onWrapEnvExit: <Action>     # @optional @extension WRAP_ACTIONS
+onWrapServiceEnter: <Action>       # @optional @extension WRAP_ACTIONS SERVICE
+onWrapServiceRun: <Action>         # @optional @extension WRAP_ACTIONS SERVICE
+onWrapServiceHealthCheck: <Action> # @optional @extension WRAP_ACTIONS SERVICE
+onWrapServiceExit: <Action>        # @optional @extension WRAP_ACTIONS SERVICE
 onExit: <Action> # @optional
 ```
 
@@ -2321,15 +2573,22 @@ onExit: <Action> # @optional
    while this environment is active. Available only when using the `WRAP_ACTIONS` extension.
 4. *onWrapEnvExit* — When provided, runs instead of the `onExit` action of every *inner* environment that
    exits while this environment is active. Available only when using the `WRAP_ACTIONS` extension.
-5. *onExit* — The action run when the environment is being exited on a host.
+5. *onWrapServiceEnter*, *onWrapServiceRun*, *onWrapServiceHealthCheck*, *onWrapServiceExit* — When this
+   environment is the wrapping environment of a Service Session, these run instead of the Service's `onEnter`,
+   `onRun`, `onHealthCheck`, and `onExit` respectively, exactly as `onWrapTaskRun` runs instead of a task's `onRun`.
+   Available only when using both the `WRAP_ACTIONS` and `SERVICE` extensions. See
+   [Wrap hook template variables](#431-wrap-hook-template-variables) and
+   [&lt;ServiceActions&gt;](#97-serviceactions).
+6. *onExit* — The action run when the environment is being exited on a host.
 
    > **NOTE:** When *onExit* action does not define a *timeout* the action will default to 300
    seconds, or five minutes. Job schedulers may provide the ability to cancel jobs/steps/tasks. A
    reasonable default expectation should be that OpenJobDescription sessions are able to end and
    cleanup within a bound amount of time.
 
-Subject to the constraint that at least one of *onEnter* or *onExit* must be provided. (With the
-`WRAP_ACTIONS` extension, a complete set of wrap hooks also satisfies this requirement.)
+Subject to the constraint that at least one of *onEnter* or *onExit* must be provided. (With the `WRAP_ACTIONS`
+extension, an environment that defines at least one wrap hook, and every hook that the `WRAP_ACTIONS` constraints below
+require of it, also satisfies this requirement.)
 
 > **`WRAP_ACTIONS` extension constraints.**
 >
@@ -2348,20 +2607,55 @@ Subject to the constraint that at least one of *onEnter* or *onExit* must be pro
 >    `variables:`-only environment) — there is nothing to replace, and the corresponding wrap
 >    hook must not run for that environment. Every `<StepScript>` defines `onRun`, so
 >    `onWrapTaskRun` runs for every task.
+> 6. *Every action that runs inside a wrapping environment is wrapped by it* (`SERVICE` extension). When
+>    `SERVICE` is declared, this rule replaces rule 1. An action runs inside a wrapping environment (one that
+>    defines any wrap hook) when it runs in a session that has entered the environment and not yet exited it.
+>    Each kind of action has one wrap hook:
+>
+>    | Action | Wrap hook |
+>    |--------|-----------|
+>    | An inner environment's `onEnter` | `onWrapEnvEnter` |
+>    | A task's `onRun` | `onWrapTaskRun` |
+>    | An inner environment's `onExit` | `onWrapEnvExit` |
+>    | A Service's `onEnter` | `onWrapServiceEnter` |
+>    | A Service's `onRun` | `onWrapServiceRun` |
+>    | A Service's `onHealthCheck` | `onWrapServiceHealthCheck` |
+>    | A Service's `onExit` | `onWrapServiceExit` |
+>
+>    A wrapping environment must define the hook for every kind of action that a kind of session entering it
+>    may run inside it: `onWrapEnvEnter`, `onWrapTaskRun`, and `onWrapEnvExit` if any task session enters it,
+>    and `onWrapEnvEnter`, `onWrapEnvExit`, and the four `onWrapService*` hooks if any Service Session enters
+>    it. The check is over the actions a kind of session may run, not the actions a particular template
+>    defines. A hook for a kind of action that never runs inside the wrapper is permitted and wraps nothing,
+>    so a wrapper that defines all seven hooks may be attached to any queue. A future extension that adds a kind of
+>    action adds its hook to the table. A wrapping environment in a
+>    Step's `stepEnvironments` is entered only by task sessions, and so needs the three hooks of rule 1. Which
+>    Service Sessions enter a Job Environment is stated in [&lt;Environment&gt;](#4-environment) item 8. The
+>    check uses what is known at each stage: it is reported at template validation when the wrapper is in a Job
+>    Template and an entity of the offending kind is known then to enter it, and is otherwise made when the Job
+>    is created, naming the environment and the kind of session. A wrapped Service `onEnter`'s `openjd_env` messages
+>    and a wrapped `onRun`'s `openjd_service_ready` line are recognized on the wrap script's stdout, as for every
+>    `openjd_*` message under `WRAP_ACTIONS`. A failed `onWrapService*` hook has the effect the wrapped action's
+>    failure would have, an `onWrapServiceHealthCheck` invocation's exit status being one probe result (see
+>    [&lt;ServiceHealthCheck&gt;](#94-servicehealthcheck)). For a wrapping environment attached from an Environment
+>    Template, this check is made when the Job is created, from the combined Job, and
+>    [Services from Environment Templates](#122-services-from-environment-templates) item 4 adds the check of the
+>    `onWrapService*` hooks, including for a wrapper from a document that does not declare `SERVICE`.
 
 #### 4.3.1. Wrap hook template variables
 
 Each wrap hook receives the wrapped `<Action>`'s fields as read-only template variables supplied by the
-runtime. The variables have identical names and semantics across all three hooks, so helper scripts can
+runtime. The variables have identical names and semantics across all hooks, so helper scripts can
 be reused unchanged.
 
-**Available in `onWrapEnvEnter`, `onWrapTaskRun`, and `onWrapEnvExit`:**
+**Available in every wrap hook (`onWrapEnvEnter`, `onWrapTaskRun`, `onWrapEnvExit`, and, with the `SERVICE` extension,
+the four `onWrapService*` hooks):**
 
 | Variable                          | Type           | Description |
 |-----------------------------------|----------------|-------------|
 | `WrappedAction.Command`           | `string`       | The `command` from the wrapped action. |
 | `WrappedAction.Args`              | `list[string]` | The `args` from the wrapped action. |
-| `WrappedAction.Environment`       | `list[string]` | Environment variables defined earlier in the session — `openjd_env` exports and environments' declarative `variables:` maps — as `["KEY=value", ...]`. |
+| `WrappedAction.Environment`       | `list[string]` | Environment variables defined earlier in the session — `openjd_env` exports and environments' declarative `variables:` maps, and in the `onWrapService*` hooks the Service's own *variables* too — as `["KEY=value", ...]`. |
 | `WrappedAction.Timeout`           | `int?`         | The timeout in seconds specified on the wrapped action. `null` when the wrapped action specifies no timeout. See the *timeout* defaults table in [&lt;Action&gt;](#5-action). |
 | `WrappedAction.Cancelation.Mode`  | `string?`      | The cancelation method of the wrapped action (`TERMINATE` or `NOTIFY_THEN_TERMINATE`). `null` when the wrapped action defines no [&lt;CancelationMethod&gt;](#53-cancelationmethod). |
 | `WrappedAction.Cancelation.NotifyPeriodInSeconds` | `int?` | The effective `notifyPeriodInSeconds` of the wrapped action when its cancelation mode is `NOTIFY_THEN_TERMINATE`, with the [&lt;CancelationMethodNotifyThenTerminate&gt;](#532-cancelationmethodnotifythenterminate) defaults applied when the wrapped action omits the field. `null` when the mode is `TERMINATE` or the wrapped action defines no `<Cancelation>`. |
@@ -2378,12 +2672,46 @@ be reused unchanged.
 |--------------------|----------|-------------|
 | `WrappedStep.Name` | `string` | The `name` of the step whose task is being wrapped. |
 
-`WrappedAction.Environment` carries only session-defined variables: variables exported with `openjd_env` —
-including by earlier actions that themselves ran via a wrap hook — and entries of entered environments'
-declarative `variables:` maps. Host-inherited variables (`HOME`,
-`PATH`, `OPENJD_*`, etc.) and host filesystem paths referenced in `WrappedAction.Command` or
-`WrappedAction.Args` (for example, `{{Env.File.X}}` resolves to a host path) are not surfaced; the wrapping
-environment is responsible for forwarding or path-mapping them into the wrapped execution context.
+**Additionally available in the four `onWrapService*` hooks** (`SERVICE` extension):
+
+| Variable                       | Type           | Description |
+|--------------------------------|----------------|-------------|
+| `WrappedService.Name`          | `string`       | The `name` of the Service whose action is being wrapped. |
+| `WrappedService.PortNames`     | `list[string]` | The `name` of each of the Service's ports, in declaration order. |
+| `WrappedService.Ports`         | `list[int]`    | The allocated port number of each port, in the same order. |
+| `WrappedService.BindAddresses` | `list[string]` | The `bindAddress` of each port, in the same order. |
+| `WrappedService.Protocols`     | `list[string]` | The `protocol` of each port (`TCP` or `UDP`), in the same order. |
+
+The four lists are parallel: index *i* of each describes the Service's *i*-th declared port. `bindAddress` and
+`connectAddress` are determined for the service host's network namespace. A wrap script that runs the service process in
+that namespace (a launcher, `ssh`, or a container with host networking) needs no port handling. One that gives the
+process its own network namespace must forward each port in `WrappedService.Ports` with the protocol in
+`WrappedService.Protocols`, so that a connection to `connectAddress`:`port` from any host that must reach the Service
+(see [How Jobs Are Run](How-Jobs-Are-Run#services)) reaches the process, and must ensure the process can bind
+`bindAddress` inside that namespace. A wildcard `bindAddress` (`0.0.0.0`, `::`) works in either case; a loopback
+`bindAddress` reaches a forwarded port only with host networking. For example, a Docker wrapper without host networking
+passes
+`{{ flatten([['-p', string(WrappedService.Ports[i]) + ':' + string(WrappedService.Ports[i]) + '/' + lower(WrappedService.Protocols[i])] for i in range(len(WrappedService.Ports))]) }}`,
+which publishes each port on every interface of the host. A wrapper that restricts the host-side binding to the
+allocated interface writes `join_host_port(WrappedService.BindAddresses[i], WrappedService.Ports[i])` in place
+of the first `string(WrappedService.Ports[i])`.
+`WrappedService.Ports` is `list[int]`; with the `SERVICE` extension `repr_sh` accepts `int` and `list[int]` (see the
+[Expression Language](2026-02-Expression-Language#226-script-embedding-and-serialization)), so a wrapper may also pass
+the whole list as `repr_sh(WrappedService.Ports)`.
+
+Every `Wrapped*` group is in scope throughout the hook's `<Action>` — its *command* and *args*, and its *timeout* and
+*cancelation* fields, which resolve at run time — so an `onWrapService*` hook forwards the wrapped action's timeout
+with `timeout: "{{WrappedAction.Timeout}}"` exactly as RFC 0008's hooks do.
+
+`WrappedAction.Environment` carries only session-defined variables: variables exported with `openjd_env` — including by
+earlier actions that themselves ran via a wrap hook — and entries of entered environments' declarative `variables:`
+maps. In the four `onWrapService*` hooks (`SERVICE` extension) it is the session-defined environment that the wrapped
+Service action would run with, in the order of [&lt;ServiceActions&gt;](#97-serviceactions): the entered Environments'
+*variables* and `openjd_env` exports, then the Service's own *variables*, then the variables its *onEnter* set with
+`openjd_env`. Host-inherited variables (`HOME`, `PATH`, `OPENJD_*`, etc.) and host filesystem paths referenced in
+`WrappedAction.Command` or `WrappedAction.Args` (for example, `{{Env.File.X}}` resolves to a host path) are not
+surfaced; the wrapping environment is responsible for forwarding or path-mapping them into the wrapped execution
+context.
 
 The `WrappedAction.*` namespace is the single, standardized surface for every field of the wrapped
 `<Action>`. When a future specification adds a field to `<Action>`, it must surface under the same
@@ -2518,6 +2846,14 @@ positive integer value in base-10, with optional white space around it
    | `<EnvironmentActions>` | `onWrapTaskRun` <sup>2</sup> | *no timeout* |
    | `<EnvironmentActions>` | `onWrapEnvExit` <sup>2</sup> | 300 seconds (five minutes) <sup>1</sup> |
    | `<EnvironmentActions>` | `onExit` | 300 seconds (five minutes) <sup>1</sup> |
+   | `<ServiceActions>` | `onEnter` <sup>3</sup> | *no timeout* |
+   | `<ServiceActions>` | `onRun` <sup>3</sup> | *no timeout* |
+   | `<ServiceActions>` | `onHealthCheck` <sup>3</sup> | 30 seconds |
+   | `<ServiceActions>` | `onExit` <sup>3</sup> | 300 seconds (five minutes) <sup>1</sup> |
+   | `<EnvironmentActions>` | `onWrapServiceEnter` <sup>2, 3</sup> | *no timeout* |
+   | `<EnvironmentActions>` | `onWrapServiceRun` <sup>2, 3</sup> | *no timeout* |
+   | `<EnvironmentActions>` | `onWrapServiceHealthCheck` <sup>2, 3</sup> | 30 seconds |
+   | `<EnvironmentActions>` | `onWrapServiceExit` <sup>2, 3</sup> | 300 seconds (five minutes) <sup>1</sup> |
 
    <sup>1</sup> Environment exit actions are treated specially. Job schedulers may provide the
    ability to cancel jobs, steps, and tasks. A reasonable default expectation should be that
@@ -2530,6 +2866,11 @@ positive integer value in base-10, with optional white space around it
    timeout to the underlying execution runtime where the runtime exposes a timeout mechanism, and
    should enforce it in-script when the runtime exposes none. Wrap scripts must treat `null` as
    "no timeout" and omit the underlying runtime's timeout flag in that case.
+
+   <sup>3</sup> Available with the `SERVICE` extension. A `timeout` on a Service's `onRun` action is measured from
+   launch; its expiry is an instance failure of the Service while the scope has work and no end of its current Service
+   Session has been decided (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)). Each
+   `onWrapService*` hook has the default of the Service action it wraps.
 
 4. *cancelation* — If defined, provides details regarding how this action should be canceled. If not provided, then it is
    treated as though provided with `<CancelationMethodTerminate>`.
@@ -2711,8 +3052,9 @@ host operating system. Default is `AUTO`. Requires the `FEATURE_BUNDLE_1` extens
 
 The fully-qualified path of the file written by the host can be referenced in format strings using the following names:
 
-1. `Task.File.<name>` - If the embedded file is part of a `<StepScript>` object; or
-2. `Env.File.<name>`- If the embedded file is part of an `<Environment>` object.
+1. `Task.File.<name>` - If the embedded file is part of a `<StepScript>` object;
+2. `Env.File.<name>`- If the embedded file is part of an `<Environment>` object; or
+3. `Service.File.<name>` - If the embedded file is part of a `<Service>` object (`SERVICE` extension).
 
 #### 6.1.1. `<Filename>`
 
@@ -2789,21 +3131,25 @@ specification for the extended grammar, type system, and evaluation semantics.
 
 |**Value**|**Description**|**Scope**|
 |---|---|---|
-|`Param.<ParamName>`|Values of the Job parameters are available within the `Param` object. This is the same as `RawParam.<ParamName>` for all parameter types except PATH. For PATH type the value is the input value with applicable path mapping rules applied to it. |All types except PATH are available in every Format String in the Job Template. For PATH type parameters, this is only available within format strings that are within an Environment or StepScript context.|
+|`Param.<ParamName>`|Values of the Job parameters are available within the `Param` object. This is the same as `RawParam.<ParamName>` for all parameter types except PATH. For PATH type the value is the input value with applicable path mapping rules applied to it. |All types except PATH are available in every Format String in the Job Template. For PATH type parameters, this is only available within format strings that are within an Environment, StepScript, or (with the `SERVICE` extension) Service *variables* or ServiceScript context.|
 |`RawParam.<ParamName>`|Values of the Job parameters are available within the `RawParam` object. This is always the exact input value of the job parameter.|Available in every Format String in the Job Template.|
 |`Task.Param.<ParamName>`|Values of task parameters are available within the `Task.Param` object. This is the same as `Task.RawParam.<ParamName>` for all parameter types except PATH. For PATH type the value is the input value with applicable path mapping rules applied to it.|Available within the Step Script Actions and Embedded Files.|
 |`Task.RawParam.<ParamName>`|Values of task parameters are available within the `Task.Param` object.|Available within the Step Script Actions and Embedded Files.|
 |`Task.File.<name>`|The filesystem location to which the Task Embedded File with key `<name>` has been written.| Available within the Step Script Actions and Embedded Files.|
 |`Env.File.<name>`|The filesystem location to which the Environment Attachment with key `<name>` has been written.|Available within the Environment Script Actions and Embedded Files.|
-|`Env.Param.<ParamName>`|The value of the Environment parameter `<ParamName>` with which the Session entered the Environment, which is the effective value for every Step whose Tasks the Session runs (see [§3.2.2](#322-effective-environment-parameter-values)). Read as `Param.<ParamName>` reads a Job Parameter of its type, with the same types and path mapping. Requires the `ENV_PARAMS` extension.|Available within the Environment that declares the parameter: its `variables`, its `hostRequirements` and `enableIf` (types other than PATH and LIST[PATH]), and its Script's `let`, the `command` and `args` of its Actions, and its Embedded Files. Not available in an Action's `timeout` or `cancelation`, which with `FEATURE_BUNDLE_1` are resolved when the Job is created, in any other Environment, or in a Step.|
+|`Env.Param.<ParamName>`|The value of the Environment parameter `<ParamName>` with which the Session entered the Environment, which is the effective value for every Step whose Tasks the Session runs or, in a Service Session (`SERVICE` extension), the Service's effective value (see [§3.2.2](#322-effective-environment-parameter-values)). Read as `Param.<ParamName>` reads a Job Parameter of its type, with the same types and path mapping. Requires the `ENV_PARAMS` extension.|Available within the Environment that declares the parameter: its `variables`, its `hostRequirements` and `enableIf` (types other than PATH and LIST[PATH]), and its Script's `let`, the `command` and `args` of its Actions, and its Embedded Files. Not available in an Action's `timeout` or `cancelation`, which with `FEATURE_BUNDLE_1` are resolved when the Job is created, in any other Environment, in a Step, or in a Service.|
 |`Env.RawParam.<ParamName>`|The same value, read as `RawParam.<ParamName>` reads a Job Parameter of its type. Requires the `ENV_PARAMS` extension.|As for `Env.Param.<ParamName>`.|
-|`Session.WorkingDirectory`|The agent is expected to create a local temporary scratch directory for the duration of a Session. This builtin provides the location of that temporary directory. This is the working directory that the Worker Agent uses when running the task.|This is available within all Environment Script Actions & Embedded Files, and all Step Script Actions and Embedded Files.|
+|`Service.File.<name>`|The filesystem location to which the Service Embedded File with key `<name>` has been written. Requires the `SERVICE` extension.|Available within the Service Script Actions and Embedded Files of the declaring Service.|
+|`Service.<name>.<port>.port`|The port number allocated (or requested) for port `<port>` of Service `<name>`, in the space of that port's `protocol`. The same number is used for binding and for connecting. This is an `int` type. Requires the `SERVICE` extension.|Available within the declaring Service, and within every Service, Step (its Script and its Step Environments), and Job Environment whose `dependencies` list `service: <name>`, and within an Environment Template's `environment` that lists it. A Service a Job Template requires follows the same rule, minus the declaring Service. See [&lt;Service&gt;](#9-service-extension-service) for the scoping rules.|
+|`Service.<name>.<port>.bindAddress`|The interface address that the service process must bind to so that every host that must reach the Service (see [How Jobs Are Run](How-Jobs-Are-Run#services)) can reach it: a hostname, an IPv4 literal, or an unbracketed IPv6 literal. This is a `string` type. Requires the `SERVICE` extension.|Available within the declaring Service only; never for a required external Service.|
+|`Service.<name>.<port>.connectAddress`|The hostname or IP address that the entities that depend on the Service use to reach port `<port>` of Service `<name>`: a hostname, an IPv4 literal, or an unbracketed IPv6 literal. Join it with a port using `join_host_port` (see [Expression Language](2026-02-Expression-Language#224-string-functions)), which adds the brackets an IPv6 literal needs in a URL. This is a `string` type. Requires the `SERVICE` extension.|As `Service.<name>.<port>.port`.|
+|`Session.WorkingDirectory`|The agent is expected to create a local temporary scratch directory for the duration of a Session. This builtin provides the location of that temporary directory. This is the working directory that the Worker Agent uses when running the task.|This is available within all Environment Script Actions & Embedded Files, all Step Script Actions and Embedded Files, and, with the `SERVICE` extension, all Service Script Actions and Embedded Files.|
 |`Job.Name`|The resolved name of the Job. This is a `string` type. Requires the `EXPR` extension.|Available in every Format String in the Job Template, except the `name` field of the Job Template itself.|
 |`Job.EnvNames`|The `name` of each Environment of the Job, in the order a Session that entered all of them would enter them. This is a `list[string]` type. Requires the `ENV_PARAMS` extension.|See below the table.|
 |`Step.Name`|The name of the current Step. This is a `string` type. Requires the `EXPR` extension.|Available within the Step Template scope: `stepEnvironments`, `hostRequirements`, `parameterSpace`, and `script`, and with the `ENV_PARAMS` extension the *parameters* values and *enableIf* of `dependencies` entries.|
-|`Session.HasPathMappingRules`|This value can be used to determine whether path mapping rules are available to the Session. Without the `EXPR` extension, it is string valued, with values "true" or "false". With the `EXPR` extension enabled, it is a `bool` type. "true"/`True` means that the path mapping JSON contains path mapping rules. "false"/`False` means that the contents of the path mapping JSON are the empty object.|This is available within all Environment Script Actions & Embedded Files, and all Step Script Actions and Embedded Files.|
-|`Session.PathMappingRulesFile`|This is a string whose value is the location of a JSON file on the worker node's local disk that contains the path mapping rule substitutions for the Session.|This is available within all Environment Script Actions & Embedded Files, and all Step Script Actions and Embedded Files.|
-|`<name>` (let binding)|Names bound by `let` in `<StepTemplate>`, `<StepScript>`, `<SimpleAction>`, or `<EnvironmentScript>`. Names must start with a lowercase letter or underscore (see `<UserIdentifier>`). The type is determined by the expression. Available with the `EXPR` extension.|See [Let Binding Scope Summary](#362-let-binding-scope-summary) for detailed scoping rules.|
+|`Session.HasPathMappingRules`|This value can be used to determine whether path mapping rules are available to the Session. Without the `EXPR` extension, it is string valued, with values "true" or "false". With the `EXPR` extension enabled, it is a `bool` type. "true"/`True` means that the path mapping JSON contains path mapping rules. "false"/`False` means that the contents of the path mapping JSON are the empty object.|This is available within all Environment Script Actions & Embedded Files, all Step Script Actions and Embedded Files, and, with the `SERVICE` extension, all Service Script Actions and Embedded Files.|
+|`Session.PathMappingRulesFile`|This is a string whose value is the location of a JSON file on the worker node's local disk that contains the path mapping rule substitutions for the Session.|This is available within all Environment Script Actions & Embedded Files, all Step Script Actions and Embedded Files, and, with the `SERVICE` extension, all Service Script Actions and Embedded Files.|
+|`<name>` (let binding)|Names bound by `let` in `<StepTemplate>`, `<StepScript>`, `<SimpleAction>`, `<EnvironmentScript>`, or, with the `SERVICE` extension, `<Service>` or `<ServiceScript>`. Names must start with a lowercase letter or underscore (see `<UserIdentifier>`). The type is determined by the expression. Available with the `EXPR` extension.|See [Let Binding Scope Summary](#362-let-binding-scope-summary) for detailed scoping rules.|
 
 `Job.EnvNames` lists the Environments attached from Environment Templates, in the order they are attached, followed by
 the Job Template's `jobEnvironments`, in the order the Job Template lists them (see [§1.1](#11-job-template)
@@ -2826,7 +3172,8 @@ contains the field, with their merged values (see [§1.2.1](#121-merging-environ
 
 | Location | Can Reference |
 |----------|---------------|
-| `<StepDependency>` *environment* entry: the *parameters* values and *enableIf* | `RawParam.*` of any type, `Param.*` other than PATH and LIST[PATH], `Job.Name`, `Job.EnvNames`, `Step.Name`, and the names bound by the Step's `let` |
+| `<StepDependency>` *environment* entry of a `<StepTemplate>`: the *parameters* values and *enableIf* | `RawParam.*` of any type, `Param.*` other than PATH and LIST[PATH], `Job.Name`, `Job.EnvNames`, `Step.Name`, and the names bound by the Step's `let` |
+| `<StepDependency>` *environment* entry of a `<Service>` (`SERVICE` extension): the *parameters* values and *enableIf* | `RawParam.*` of any type, `Param.*` other than PATH and LIST[PATH], `Job.Name`, `Job.EnvNames`, and the names bound by the Service's `let` |
 | `<Environment>` *hostRequirements*, and the *enableIf* of a *jobEnvironments* entry or of an Environment Template's *environment* | `RawParam.*` of any type, `Param.*` other than PATH and LIST[PATH], `Job.Name`, `Job.EnvNames`, and this Environment's own `Env.RawParam.*` of any type and `Env.Param.*` other than PATH and LIST[PATH] |
 | `<Environment>` *enableIf* of a *stepEnvironments* entry | `RawParam.*` of any type, `Param.*` other than PATH and LIST[PATH], `Job.Name`, `Job.EnvNames`, `Step.Name`, and the names bound by the Step's `let` |
 | `<EnvironmentParameterDefinition>` *default* | `RawParam.*` of any type, `Param.*` other than PATH and LIST[PATH], and `Job.Name` |
@@ -2842,9 +3189,9 @@ different sets of values are known, which determines which format strings can be
 
 | Stage | When | Known Values | Unknown Values | What Happens |
 |-------|------|-------------|----------------|--------------|
-| **Template validation** | `openjd check` or equivalent | Literal values, parameter type declarations, and the documents the validator is given | Every Job Parameter (`Param.*`, `RawParam.*`), `Job.Name`, `Job.EnvNames`, `Step.Name`, `Task.*`, `Session.*`, and every `Env.*` value; the value of every format string that contains a `{{ }}` expression; the documents of the submission that the validator is not given, such as the Environment Templates to be attached when it validates a Job Template; the Worker Host and its path mapping rules | Syntax validation, structural checks. With the `EXPR` extension: type checking of expressions using declared parameter types. `Job.Name` and `Step.Name` are available as `unresolved[string]`. With the `ENV_PARAMS` extension: `Env.Param.*` is type-checked against the Environment's *envParameterDefinitions* and `Job.EnvNames` is `unresolved[list[string]]`; literal Environment parameter `default`s, and literal `environment:` values for Job Environments in entries whose *enableIf* is absent or known to be `true`, for an Environment known not to be disabled for the Step ([§7.6](#76-expression-fields) rule 5, and for an Environment with an *exclusiveGroup* the bullets of [&lt;Environment&gt;](#4-environment) on what is known before the Job is created), are checked against their definitions, and PATH and LIST[PATH] Job Parameter defaults are checked as [§2.2](#22-jobpathparameterdefinition) says. |
-| **Job creation** | Job submission with parameter values | Every document of the submission, `RawParam.*`, `Param.*` other than PATH and LIST[PATH], `Job.Name`, `Step.Name`, and the value of each format string not annotated `@fmtstring[host]` once it is resolved; with `ENV_PARAMS`, `Job.EnvNames` once [§7.4.1](#741-job-creation-with-env_params) step 1 determines the attached Environments, and, once [§7.4.1](#741-job-creation-with-env_params) step 5 resolves them, each Step's Environment parameter effective values (`Env.RawParam.*`, and `Env.Param.*` other than PATH and LIST[PATH]) | `Task.*`, `Session.*`, `Env.File.*`; `Param.*` and `Env.Param.*` of PATH and LIST[PATH] type; with `ENV_PARAMS`, an Environment's `Env.Param.*` and `Env.RawParam.*`, and for a Step Environment its Step's `let` bindings, where its *enableIf* or *hostRequirements* are evaluated once for the Job, and a superseded Environment's values that fail to resolve or do not convert ([§7.4.1](#741-job-creation-with-env_params) steps 6 and 8); the value of each format string annotated `@fmtstring[host]` that contains a `{{ }}` expression; the Worker Host and its path mapping rules | Parameter values are bound. Format strings not annotated `@fmtstring[host]` are resolved (e.g., `name`, `parameterSpace` ranges). PATH and `LIST[PATH]` Job Parameter defaults must be relative and are joined with the job template directory (see [§2.2](#22-jobpathparameterdefinition)); relative PATH and `LIST[PATH]` parameter values are joined with the current working directory. With the `EXPR` extension: `let` bindings in `<StepTemplate>` are evaluated; expressions in TEMPLATE scope are fully evaluated; `Job.Name` and `Step.Name` are concrete. With the `ENV_PARAMS` extension, the steps of [§7.4.1](#741-job-creation-with-env_params) are taken. |
-| **Task execution** | On the worker host | All values, including `Task.*`, `Session.*`, `Env.File.*`, `Env.Param.*`, `Env.RawParam.*`, and path mapping rules | *(none)* | Format strings annotated `@fmtstring[host]` are resolved. Path mapping rules are applied to PATH-type parameters, including PATH and LIST[PATH] Environment parameters (`ENV_PARAMS`). Embedded files are written. With the `EXPR` extension: `let` bindings in `<StepScript>` and `<EnvironmentScript>` are evaluated; all remaining expressions are fully evaluated. |
+| **Template validation** | `openjd check` or equivalent | Literal values, parameter type declarations, and the documents the validator is given | Every Job Parameter (`Param.*`, `RawParam.*`), `Job.Name`, `Job.EnvNames`, `Step.Name`, `Task.*`, `Session.*`, every `Env.*` value, and `Service.*`; the value of every format string that contains a `{{ }}` expression; the documents of the submission that the validator is not given, such as the Environment Templates to be attached when it validates a Job Template; the Worker Host and its path mapping rules | Syntax validation, structural checks. With the `EXPR` extension: type checking of expressions using declared parameter types. `Job.Name` and `Step.Name` are available as `unresolved[string]`. With the `ENV_PARAMS` extension: `Env.Param.*` is type-checked against the Environment's *envParameterDefinitions* and `Job.EnvNames` is `unresolved[list[string]]`; literal Environment parameter `default`s, and literal `environment:` values for Job Environments in entries whose *enableIf* is absent or known to be `true`, for an Environment known not to be disabled for the Step ([§7.6](#76-expression-fields) rule 5, and for an Environment with an *exclusiveGroup* the bullets of [&lt;Environment&gt;](#4-environment) on what is known before the Job is created), are checked against their definitions, and PATH and LIST[PATH] Job Parameter defaults are checked as [§2.2](#22-jobpathparameterdefinition) says. |
+| **Job creation** | Job submission with parameter values | Every document of the submission, `RawParam.*`, `Param.*` other than PATH and LIST[PATH], `Job.Name`, `Step.Name`, and the value of each format string not annotated `@fmtstring[host]` once it is resolved; with `ENV_PARAMS`, `Job.EnvNames` once [§7.4.1](#741-job-creation-with-env_params) step 1 determines the attached Environments, and, once [§7.4.1](#741-job-creation-with-env_params) step 5 resolves them, each Step's and, with the `SERVICE` extension, each Service's Environment parameter effective values (`Env.RawParam.*`, and `Env.Param.*` other than PATH and LIST[PATH]) | `Task.*`, `Session.*`, `Env.File.*`, `Service.*`; `Param.*` and `Env.Param.*` of PATH and LIST[PATH] type; with `ENV_PARAMS`, an Environment's `Env.Param.*` and `Env.RawParam.*`, and for a Step Environment its Step's `let` bindings, where its *enableIf* or *hostRequirements* are evaluated once for the Job, and a superseded Environment's values that fail to resolve or do not convert ([§7.4.1](#741-job-creation-with-env_params) steps 6 and 8); the value of each format string annotated `@fmtstring[host]` that contains a `{{ }}` expression; the Worker Host and its path mapping rules | Parameter values are bound. Format strings not annotated `@fmtstring[host]` are resolved (e.g., `name`, `parameterSpace` ranges). PATH and `LIST[PATH]` Job Parameter defaults must be relative and are joined with the job template directory (see [§2.2](#22-jobpathparameterdefinition)); relative PATH and `LIST[PATH]` parameter values are joined with the current working directory. With the `EXPR` extension: `let` bindings in `<StepTemplate>` and `<Service>` are evaluated; expressions in TEMPLATE scope are fully evaluated; `Job.Name` and `Step.Name` are concrete. With the `ENV_PARAMS` extension, the steps of [§7.4.1](#741-job-creation-with-env_params) are taken. |
+| **Task execution** | On the worker host | All values, including `Task.*`, `Session.*`, `Env.File.*`, `Env.Param.*`, `Env.RawParam.*`, `Service.*`, and path mapping rules | *(none)* | Format strings annotated `@fmtstring[host]` are resolved. Path mapping rules are applied to PATH-type parameters, including PATH and LIST[PATH] Environment parameters (`ENV_PARAMS`). Embedded files are written. With the `EXPR` extension: `let` bindings in `<StepScript>` and `<EnvironmentScript>` are evaluated; all remaining expressions are fully evaluated. |
 
 A check that depends on an [expression field](#76-expression-fields) is made, and an error it finds is reported, at the
 first stage at which everything it depends on is known. So such a check is made at template validation when everything
@@ -2858,11 +3205,17 @@ an Environment's *enableIf* and *hostRequirements* are also evaluated at Job cre
 never known, where [§7.4.1](#741-job-creation-with-env_params) steps 6 and 8 say, and those evaluations report only the
 errors that hold whatever those values are.
 
-The `@fmtstring` and `@fmtstring[host]` annotations in this specification indicate which stage
-a format string is resolved in. An expression field, marked `@expr <type>` (see [§7.6](#76-expression-fields)),
-states its stage in its own definition. A format string annotated `@fmtstring` (without `[host]`) is
-resolved at job creation time. A format string annotated `@fmtstring[host]` is resolved at task
-execution time on the worker host.
+With the `SERVICE` extension, a Service's own actions are resolved at an analogous **Service execution** stage on the
+service host: all `Param.*`, `Session.*`, `Service.File.*`, and in-scope `Service.<name>.<port>.*` values are known, and
+`<ServiceScript>` `let` bindings are evaluated. `Service.<name>.<port>.*` values are annotated `@fmtstring[host]`: they
+are resolved when the scheduler places the Service, and may change whenever the Service begins a new Service Session.
+See [&lt;Service&gt;](#9-service-extension-service).
+
+The `@fmtstring` and `@fmtstring[host]` annotations in this specification indicate which stage a format string is
+resolved in. An expression field, marked `@expr <type>` (see [§7.6](#76-expression-fields)), states its stage in its own
+definition. A format string annotated `@fmtstring` (without `[host]`) is resolved at job creation time. A format string
+annotated `@fmtstring[host]` is resolved at task execution time on the worker host or, for a Service's own fields with
+the `SERVICE` extension, at service execution on the service host.
 
 With the `EXPR` extension enabled, expressions that reference values not yet known at a given
 stage are type-checked using the declared types of those values, catching type errors as early
@@ -3243,25 +3596,574 @@ The host uses the return code of the interpreter run to determine success or
 failure of the SimpleAction. A zero exit code indicates success, and any
 non-zero exit code indicates failure. A timeout also indicates failure.
 
-## 9. Additional Information
+## 9. `<Service>` `@extension SERVICE`
+
+This object is only available in the extension `SERVICE`, introduced in
+[RFC 0009](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0009-service.md). A template
+that lists `SERVICE` in `extensions:` must also list `EXPR` and `ENV_PARAMS`
+([RFC 0010](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md));
+schedulers must reject templates that list `SERVICE` without both.
+
+A Service is a long-lived process that a scheduler starts before scheduling the Tasks in its scope, keeps READY for the
+lifetime of its scope apart from suspension (see [Service scope](#91-service-scope) and [How Jobs Are
+Run](How-Jobs-Are-Run#service-lifecycle)), and stops once the scope no longer needs it. A Service publishes one or more
+named ports that the scheduler allocates on the Service's host, and every entity that lists the Service in its
+`dependencies` can discover the resulting endpoint via the `Service.*` format-string scope. Unlike an Environment, a
+Service may be placed on a different Worker Host than the Tasks that use it, in a Session of its own (see [How Jobs Are
+Run](How-Jobs-Are-Run#services) for the lifecycle, readiness and health, and failure semantics).
+
+A `<Service>` is the object:
+
+```yaml
+name: <ServiceName>
+description: <Description> # @optional
+let: <LetBindings> # @optional @extension EXPR
+dependencies: [ <StepDependency>, ... ] # @optional
+hostRequirements: <HostRequirements> # @optional
+ports: [ <ServicePort>, ... ]
+healthCheck: <ServiceHealthCheck> # @optional
+restartPolicy: <ServiceRestartPolicy> # @optional
+variables: <EnvironmentVariables> # @optional
+script: <ServiceScript>
+```
+
+Where:
+
+1. *name* — The Service's identifier, the first component of `Service.*` references to it. See:
+   [&lt;ServiceName&gt;](#92-servicename).
+2. *description* — A description to apply to the Service. It has no functional purpose, but may appear in UI elements.
+   See: [&lt;Description&gt;](#72-description).
+3. *let* — An ordered list of expression bindings evaluated once, at job creation, like a `<StepTemplate>`'s *let*.
+   Bindings may reference `Param.*`, `RawParam.*`, `Job.Name`, and `Job.EnvNames` (`ENV_PARAMS`), but not `Session.*` or
+   `Service.*`, which are not known until the Service is placed. Bound names are available in *hostRequirements*,
+   *variables*, and *script*, as a Step's bindings are in its *stepEnvironments*, in the [numeric `@fmtstring`
+   fields](#951-numeric-fmtstring-fields) of its *ports*, *healthCheck*, and *restartPolicy*, and in the *parameters*
+   values and *enableIf* of the Service's *dependencies* entries. See: [&lt;LetBindings&gt;](#36-letbindings).
+4. *dependencies* — The Steps and Services this Service depends on and the Environments it requests, declines, or
+   supplies values to, each a [&lt;StepDependency&gt;](#32-stepdependency). The Service is started only once every
+   *dependsOn*, *step*, and *service* entry is satisfied and every Service listed by an Environment its Sessions enter
+   is READY ([&lt;Environment&gt;](#4-environment) item 8), and is stopped before any Service it depends on, except one
+   whose current instance has failed (see [How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle)). A Step dependency
+   orders the Service after the Step and nothing more; the Step's output reaches the service host as it reaches any
+   later Step, through a `PATH` Job Parameter or other shared storage the scheduler provides. An *environment* entry
+   requests, declines, or supplies values to an Environment for the Service's Sessions as a Step's entry does for the
+   Step's ([&lt;StepDependency&gt;](#32-stepdependency) *environment*). The values that the *parameters* values and
+   *enableIf* of an *environment* entry may reference are given in the [`ENV_PARAMS` Scope
+   Summary](#732-env_params-scope-summary). `Step.Name`, which a Step's entries may reference, is not among them, since
+   a Service belongs to no Step. Constraints:
+    1. Minimum number of elements: If provided, then this list must contain at least one element.
+    2. Each entry satisfies [&lt;StepDependency&gt;](#32-stepdependency) constraints 1, 10, and 11, and each
+       *environment* entry follows the rules for a Step's entries, as the paragraph before constraint 10 says.
+    3. In the graph of [&lt;StepDependency&gt;](#32-stepdependency) constraint 12, a Service that lists, directly or
+       through other Services, a Step that is in the Service's own scope is a cycle; a Service that a Job Environment
+       lists, directly or through other Services, has in its scope every Step whose Sessions enter that Environment, and
+       so can list none of them.
+    4. On a Service in an Environment Template, an *environment* entry also follows
+       [Environment Template](#12-environment-template) item 6 constraint 5.
+5. *hostRequirements* — Describes the requirements on the Worker Host's capabilities that must be satisfied for the
+   Service to be placed on the host. [&lt;HostRequirements&gt;](#33-hostrequirements) gives the rules for a Service's
+   own *hostRequirements*, including an empty one and requirements that resolve to nothing. The Service's *combined host
+   requirements* are these together with the *hostRequirements* of every Environment its Sessions enter, each resolved
+   with the Service's effective values and combined as a Step's are (see
+   [Combined Host Requirements](#333-combined-host-requirements)). A conflict between them rejects the submission as
+   §3.3.3 says, naming the Service in place of the Step. None are formed for an attached Service with an empty scope
+   ([§1.2.2](#122-services-from-environment-templates)). A Service Session is placed only on a host that satisfies the
+   combined requirements, and their amount capabilities are allocated to the Service Session for its lifetime. They are
+   independent of the *hostRequirements* of any Step whose Tasks use the Service. See:
+   [&lt;HostRequirements&gt;](#33-hostrequirements).
+6. *ports* — The named ports that the Service exposes. See: [&lt;ServicePort&gt;](#93-serviceport).
+    1. Minimum number of elements: 1.
+    2. Maximum number of elements: 10.
+    3. No two elements may have the same value for the *name* property.
+    4. No two elements with the same value for the *protocol* property may have the same value for the *port*
+       property; a service that speaks TCP and UDP on one number gives it explicitly on both ports, and ports whose
+       *port* is not provided are allocated independently in each protocol's space.
+7. *healthCheck* — The probe by which the scheduler determines that an instance of the Service is ready to accept
+   traffic and, once it is, that it remains healthy. If not provided, defaults to `{ type: TCP_CONNECT }` applied to
+   every declared TCP port. A Service none of whose ports is TCP must provide a *healthCheck* of type `STDOUT` or
+   `COMMAND`; a `TCP_CONNECT` check, given or defaulted, would have no port to probe. A Service with a TCP port that
+   does not accept connections as soon as the Service can serve, such as a metrics port opened late, should provide a
+   *healthCheck* that names its ports or uses another type, since the default probes every TCP port. See:
+   [&lt;ServiceHealthCheck&gt;](#94-servicehealthcheck).
+8. *restartPolicy* — What the scheduler does when the Service fails while its scope has work. If not provided,
+   defaults to `{ maxRestarts: 0 }`: the Service is not relaunched after a failure, and its failure fails the scope.
+   See:
+   [&lt;ServiceRestartPolicy&gt;](#95-servicerestartpolicy).
+9. *variables* — A set of environment variable name/value pairs, with the values being [Format
+   Strings](#73-format-strings) that are resolved when the Service is started, that are set in the process environment
+   of every action of the Service's *script*. See: [&lt;EnvironmentVariables&gt;](#44-environmentvariables). Neither these variables nor those the Service's *onEnter*
+   sets with `openjd_env` (see [&lt;ServiceActions&gt;](#97-serviceactions)) are propagated to the entities in the
+   Service's scope.
+10. *script* — The actions that the Service runs on its host. See: [&lt;ServiceScript&gt;](#96-servicescript).
+
+The format string scopes available to format strings within a `<Service>` are:
+
+1. `Param.*` and `RawParam.*` — Values of Job Parameters. `PATH`-typed `Param.*` values are available in the Service's
+   *variables* and *script*, with the service host's path mapping applied, and not in `<Service>.let` or
+   *hostRequirements*, which are resolved at job creation.
+2. `Session.*` — Values such as the Service's working directory. `Session.WorkingDirectory` refers to the Service's own
+   Session's working directory on the service host, not to the working directory of any Session running Tasks. A Service
+   Session receives path mapping rules like any Session; `Session.HasPathMappingRules` and
+   `Session.PathMappingRulesFile` describe the rules for the service host, and the rules file is written to the Service
+   Session's working directory.
+3. `Service.File.*` — The filesystem location of embedded files defined within this Service's *script*.
+4. `Service.<name>.<port>.*` — The endpoint of this Service's own ports and, under the visibility rule below, of the
+   Services this Service lists in its *dependencies*.
+5. `Job.Name` and `Job.EnvNames`.
+6. Names bound by `let` in the `<Service>` and in the `<ServiceScript>`.
+
+A Step, Service, or Job Environment may reference `Service.<name>.<port>.port` and
+`Service.<name>.<port>.connectAddress` if and only if it lists `service: <name>` in its `dependencies`; a Step's Step
+Environments share the Step's list, and the Service `<name>` itself sees all three values. For a required Service,
+`<port>` must be one the requirement lists. In detail, the `Service.<name>.<port>.*` values of a Service `<name>` declared in the document's `services` or, in a Job Template,
+declared by an entry of `externalServices`, are in scope in:
+
+1. The Service `<name>` itself (all three values), when it is declared in `services`.
+2. Any Service of the document's `services` that lists `service: <name>` in its `dependencies` (`port` and
+   `connectAddress` only): its actions, *variables*, embedded files, and `<ServiceScript>.let`.
+3. In a Job Template, any Step that lists `service: <name>` in its `dependencies`: its `script` (actions, embedded
+   files, `let`) and each of its `stepEnvironments` entries (*variables*, actions, embedded files, `let`).
+4. In a Job Template, any `jobEnvironments` entry that lists `service: <name>` in its `dependencies` (*variables*,
+   actions, embedded files, `let`), whether `<name>` is inline or required.
+5. In an Environment Template: the document's `environment` when it lists `service: <name>` in its `dependencies`.
+
+A reference from a Step, Service, or Job Environment that does not list the dependency is a validation error, whether
+the Service is inline or required, and the message should name the fix: for example, *Step 'Render' references
+`Service.Cache.main.port` but does not list `service: Cache` in `dependencies`*. `bindAddress` is in scope only within
+the declaring Service, never for a required Service (see [&lt;ServiceRequirement&gt;](#98-servicerequirement)).
+
+`Service.*` is never in scope in a field resolved at job creation, before any Service is placed: a `hostRequirements`
+object, neither a Step's nor a Service's; a `<Service>`'s or a `<StepTemplate>`'s `let`; an `<Action>`'s `timeout`; a
+cancelation method's `notifyPeriodInSeconds`; and the [numeric `@fmtstring` fields](#951-numeric-fmtstring-fields) of
+`<ServicePort>`, `<ServiceHealthCheck>`, and `<ServiceRestartPolicy>`.
+
+A template that references a `Service.*` value outside these scopes, or that references a Service or port name that it
+neither declares nor requires, is invalid and must be rejected before the Job is created.
+
+### 9.1. Service scope
+
+The scope of a Service is the set of Steps whose Tasks depend on it. For a Service declared in a Job Template it is
+determined at template validation from the template's `dependencies` lists, except where it depends on which
+Environments a Step's or a Service's Sessions enter and that is not known before the Job is created (see the bullets of
+[&lt;Environment&gt;](#4-environment) on what is known before the Job is created), when it is determined then. The order
+of the `services` list carries no meaning:
+
+1. A Step that lists Service `X` in its `dependencies` is in the scope of `X`.
+2. When Service `Y` depends on Service `X`, every Step in `Y`'s scope is in `X`'s scope. `Y` depends on `X` when it lists
+   `X`, and when `Y`'s Sessions enter a Job Environment that lists `X` (see [&lt;Environment&gt;](#4-environment) item
+   8). This applies transitively: a Step is in `X`'s scope when it depends on `X` through any chain of Services.
+3. When a Job Environment, including an attached Environment ([§1.2.2](#122-services-from-environment-templates) item
+   1), lists Service `X` in its `dependencies`, every Step whose Sessions enter that Environment, as
+   [&lt;Environment&gt;](#4-environment) and the Steps' *environment* entries decide for each Step, is in `X`'s scope. A
+   Step Environment has no `dependencies` of its own; it follows its Step's.
+4. A Service in whose scope no Step falls is unused, and the template must be rejected, naming the Service: at template
+   validation, or when the Job is created if the scope is determined only then. A Service listed only by Services that
+   are themselves unused is unused.
+
+These rules apply to every Service of the combined Job, inline or external, with one difference: rule 4 rejects an
+inline Service with an empty scope, at template validation or, when the scope is determined only then, when the Job is
+created, while an external Service with an empty scope is simply never started (see [Services from Environment
+Templates](#122-services-from-environment-templates)). An `externalServices` entry is subject to its own form of rule 4:
+one that no Step, Service, or Job Environment of the Job Template lists is rejected at template validation, naming the
+entry. A Job Environment that lists a Service and that no Step's Sessions enter, such as an `ON_REQUEST` one that no
+Step requests, puts no Step in the Service's scope; for an inline Service that nothing else lists, rule 4 then rejects
+it. A Service is started before any Task of a Step in its scope and stopped once no such Task remains to be run (see
+[How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle)): one whose scope is one Step lives as long as that Step, and one
+whose scope is every Step as long as the Job.
+
+### 9.2. `<ServiceName>`
+
+An [&lt;Identifier&gt;](#71-identifier) subject to the additional constraint that it must not be `File`, which is
+reserved for `Service.File.*` embedded file references.
+
+### 9.3. `<ServicePort>`
+
+A `<ServicePort>` is the object:
+
+```yaml
+name: <Identifier>
+port: <posinteger> | <posintstring> # @optional @fmtstring
+protocol: enum("TCP", "UDP") # @optional
+```
+
+Where:
+
+1. *name* — The name of the port. It is the second component of `Service.<service>.<port>.*` references. Must not be
+   `File`, which keeps `Service.<service>.File.*` free for a later scope, such as values or files that a Service
+   publishes to the entities that depend on it.
+2. *port* — If provided, the Service requires this specific port number on its host, in the space of the port's
+   *protocol*; if the scheduler cannot provide it on the chosen host, that is a start failure (see [How Jobs Are
+   Run](How-Jobs-Are-Run#service-failure-and-restart)), and relocation to another host may succeed. If not provided, the
+   scheduler allocates an available port of the port's *protocol*. Range: 1–65535. Authors should omit this and let the
+   scheduler allocate, so that multiple Services and Sessions can share a host. A scheduler should not place two
+   Services of one Job that request the same *port* with the same *protocol* on one host, since one of them could not
+   start there, and may reject the Job when it is created if it cannot avoid doing so.
+3. *protocol* — The transport protocol the service process binds the port with, and which the scheduler uses for any
+   publishing or forwarding it performs to make the port reachable (a container port mapping, a firewall rule, a NAT
+   entry). One of `TCP` or `UDP`. Default: `TCP`.
+
+Every port, TCP or UDP, is bound and published on the same service host.
+
+`bindAddress` and `connectAddress` are each a hostname, an IPv4 literal, or an IPv6 literal, in bare form: an IPv6
+literal is never bracketed. Schedulers should provide a hostname for `connectAddress` when one resolves from every host
+that must reach the Service (see [How Jobs Are Run](How-Jobs-Are-Run#services)). Wherever an address and a port are
+joined into one string (a URL authority, a `--listen host:port` flag) an IPv6 literal must be bracketed, so templates
+must compose such strings with `join_host_port` (see [Expression
+Language](2026-02-Expression-Language#224-string-functions)) rather than `{{ addr }}:{{ port }}`.
+
+### 9.4. `<ServiceHealthCheck>`
+
+A `<ServiceHealthCheck>` is one of the following objects, discriminated by the *type* property:
+
+```yaml
+type: "TCP_CONNECT"
+ports: [ <Identifier>, ... ] # @optional
+readinessIntervalSeconds: <posinteger> | <posintstring> # @optional @fmtstring
+readinessTimeoutSeconds: <posinteger> | <posintstring> # @optional @fmtstring
+healthIntervalSeconds: <posinteger> | <posintstring> # @optional @fmtstring
+failureThreshold: <posinteger> | <posintstring> # @optional @fmtstring
+```
+
+```yaml
+type: "COMMAND"
+readinessIntervalSeconds: <posinteger> | <posintstring> # @optional @fmtstring
+readinessTimeoutSeconds: <posinteger> | <posintstring> # @optional @fmtstring
+healthIntervalSeconds: <posinteger> | <posintstring> # @optional @fmtstring
+failureThreshold: <posinteger> | <posintstring> # @optional @fmtstring
+```
+
+```yaml
+type: "STDOUT"
+readinessTimeoutSeconds: <posinteger> | <posintstring> # @optional @fmtstring
+healthIntervalSeconds: <posinteger> | <posintstring> # @optional @fmtstring
+failureThreshold: <posinteger> | <posintstring> # @optional @fmtstring
+```
+
+A health check is one probe mechanism applied in two phases. Before the instance is READY the probe decides readiness:
+the first probe runs as soon as `onRun` is launched, a probe runs every *readinessIntervalSeconds* after it, and the
+first success makes the instance READY. After the instance is READY the probe decides health: a probe runs every
+*healthIntervalSeconds*, and *failureThreshold* consecutive failures make the instance UNHEALTHY, which is an instance
+failure (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)). A single successful probe resets the
+count. While the count is below the threshold the instance stays READY and nothing changes. For `TCP_CONNECT` and
+`COMMAND`, an interval is measured from the end of the previous probe. For a `STDOUT` heartbeat, the scheduler arms a
+deadline *healthIntervalSeconds* after the later of READY and the most recent `openjd_service_ready` line; a line
+before the deadline is a successful probe and re-arms it, and a deadline that passes without a line is a failed probe
+and arms the next.
+
+Where:
+
+1. *type* — The probe mechanism:
+    * `TCP_CONNECT` — A probe succeeds when a TCP connection to each of the listed ports (by default, every TCP port
+      the Service declares) succeeds. The connection is made from the service host to the allocated `port` on the
+      loopback interface, or on `bindAddress` when it is not a wildcard address (`0.0.0.0` or `::`), and is closed
+      immediately.
+    * `COMMAND` — A probe is one invocation of the Service's *onHealthCheck* action (see
+      [&lt;ServiceActions&gt;](#97-serviceactions)), run in the Service Session concurrently with `onRun` (see
+      [Concurrency of onHealthCheck with onRun](#971-concurrency-of-onhealthcheck-with-onrun)), and succeeds when the
+      invocation exits with status 0 while `onRun` is still running. The action's own `timeout` (default: 30 seconds)
+      bounds one invocation; an invocation that exceeds it is canceled and is one failed probe, as is any exit status
+      other than 0. Neither is by itself a failure of the Service.
+    * `STDOUT` — A probe is a line of the form `openjd_service_ready: <message>` written to stdout by the `onRun`
+      action, with the same syntax as the other `openjd_*` messages (see [How Jobs Are
+      Run](How-Jobs-Are-Run#stdoutstderr-messages)). The first such line makes the instance READY; `<message>` has no
+      functional purpose but may be surfaced in UI elements. Later lines are heartbeat probes when
+      *healthIntervalSeconds* is given (see the opening paragraph) and have no effect otherwise, the health of the
+      instance then being that its `onRun` process is still running.
+2. *ports* (`TCP_CONNECT` only) — The names of the ports to probe. Each must be declared in the Service's *ports* and
+   have `protocol: TCP`; naming a UDP port is a validation error, since a UDP port cannot accept a connection. Defaults
+   to every TCP port the Service declares. Constraints:
+    1. Minimum number of elements: If provided, then this list must contain at least one element.
+    2. Maximum number of elements: 10, the limit on the Service's *ports*.
+    3. No two elements may have the same value.
+3. *readinessIntervalSeconds* (`TCP_CONNECT` and `COMMAND` only) — Seconds between probes before the instance is READY.
+   Default: 1 for `TCP_CONNECT`, 5 for `COMMAND`. A `STDOUT` check that gives this field must be rejected at template
+   validation.
+4. *readinessTimeoutSeconds* — The maximum time, measured from the launch of the `onRun` action, that the scheduler
+   waits for the instance to become READY. It runs continuously, including while a probe is in progress. If exceeded,
+   the instance has failed. Default: 300.
+5. *healthIntervalSeconds* — Seconds between probes after the instance is READY. Default: 30 for `TCP_CONNECT` and
+   `COMMAND`. For `STDOUT` there is no default: when given, it is the heartbeat interval described under *type*; when
+   omitted, no heartbeat is expected.
+6. *failureThreshold* — The number of consecutive failed probes after READY (for a `STDOUT` heartbeat, consecutive
+   intervals without a line) that make the instance UNHEALTHY. Default: 3. A `STDOUT` check that gives this field
+   without *healthIntervalSeconds* must be rejected at template validation, since there is no probe for it to count.
+
+The health check applies to every instance of the Service: after a restart, the new `onRun` must pass a probe before
+Tasks in the scope are scheduled again, and is monitored in the same way once it has. Probing stops when the Service's
+scope completes, and when the scheduler decides to end the current Service Session (to relaunch the Service in a new
+one, to stop it to start it again, or to suspend it), and no probe result in that Service Session after then is a
+failure (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)).
+
+### 9.5. `<ServiceRestartPolicy>`
+
+A `<ServiceRestartPolicy>` is the object:
+
+```yaml
+maxRestarts: <integer> | <intstring> # @optional @fmtstring
+completedTasks: enum("KEEP", "RERUN") # @optional
+```
+
+Where:
+
+1. *maxRestarts* — The maximum number of times the scheduler will relaunch the Service after an instance failure or a
+   start failure (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)). The initial launch is not a
+   restart, so the default of 0 means the Service is not relaunched after a failure, and a Service with `maxRestarts: 2`
+   is relaunched at most twice, once after each of its first two failures. A new launch for another reason is not a
+   restart and is not counted: after a suspension, when a Service it depends on begins a new Service Session, or when a
+   `RERUN` returns a Step of its scope or one it lists (item 2). Must be 0 or greater.
+2. *completedTasks* — Whether the results of the Tasks in the Service's scope depend on the state of the Service
+   instance they ran against. It decides what happens, when a new instance is launched, to Tasks that completed
+   successfully against a previous instance and to Tasks that were running at the time. Tasks not yet started are
+   scheduled once the new instance is READY.
+    * `KEEP` — The results do not depend on the instance: the Service holds no state that Tasks depend on, or only
+      state they can regenerate (a cache). Completed Tasks remain complete, and running Tasks continue, failing and
+      retrying under the ordinary Task retry rules if the outage affects them.
+    * `RERUN` — The results depend on the instance's state, which a new instance does not have (a coordinator that hands
+      out work). Completed Tasks are returned to the scheduling queue and run again, and running Tasks are canceled and
+      requeued, except those of a Step that has failed or that is in the scope of a FAILED Service (see [How Jobs Are
+      Run](How-Jobs-Are-Run#service-failure-and-restart) step 7).
+
+   A Task returned to the queue by `RERUN` has not failed: the requeue does not use one of the Task's own retries. A
+   Task can therefore run again on top of its own retries, once for each restart of some Service, which that Service's
+   *maxRestarts* bounds: this Service; a Service it depends on, directly or transitively, whose new Service Session
+   forces one on this Service; or a `RERUN` Service whose returned Steps reach this Service through the handling of [How
+   Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart) step 7, directly or through the Services that handling
+   stops in turn.
+
+   If *maxRestarts* is greater than 0, *completedTasks* must be provided (for a *maxRestarts* given as a format string,
+   checked when it is resolved at job creation). When *maxRestarts* is 0 it may be omitted, and then matters in three
+   cases: when a Service this one depends on begins a new Service Session, and when a `RERUN` returns a Step that this
+   Service, or a Service it depends on, lists, where in both an omitted value is read as `RERUN` (see [How Jobs Are
+   Run](How-Jobs-Are-Run#service-failure-and-restart) steps 7 and 8); and for suspension, since a Service may be
+   suspended only if its *completedTasks* is `KEEP` (see [How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle)).
+
+#### 9.5.1. Numeric `@fmtstring` fields
+
+The numeric fields marked `@fmtstring` in [&lt;ServicePort&gt;](#93-serviceport),
+[&lt;ServiceHealthCheck&gt;](#94-servicehealthcheck), and [&lt;ServiceRestartPolicy&gt;](#95-servicerestartpolicy) —
+`port`; `readinessIntervalSeconds`, `readinessTimeoutSeconds`, `healthIntervalSeconds`, and `failureThreshold`; and
+`maxRestarts` — may be given as a format string whose result is the integer, so that a Job Parameter or a
+`<Service>.let` binding can supply them. They are resolved at job creation, with the scope of the `<Service>`'s *let*
+([Section 9](#9-service-extension-service) item 3). When the value is a single whole-field expression, its target type
+is `int?`: a `null` result is treated as if the field were not provided, and a non-null result must satisfy the field's
+range.
+
+### 9.6. `<ServiceScript>`
+
+A `<ServiceScript>` is the object:
+
+```yaml
+let: <LetBindings> # @optional @extension EXPR
+actions: <ServiceActions>
+embeddedFiles: [ <EmbeddedFile>, ... ] # @optional
+```
+
+1. *let* — An ordered list of expression bindings evaluated once, on the service host, when the Service is started. This
+   is the host-context counterpart of the `<Service>`'s *let* and may reference `Session.*`, `Service.File.*`, and
+   in-scope `Service.<name>.<port>.*`. Bound names are available in *actions* and *embeddedFiles*.
+   See: [&lt;LetBindings&gt;](#36-letbindings).
+2. *actions* — The actions to run at the different stages of the Service's lifecycle.
+   See: [&lt;ServiceActions&gt;](#97-serviceactions).
+3. *embeddedFiles* — Files embedded into the Service that are materialized to the Service's working directory before
+   each of the Service's actions is run. See: [&lt;EmbeddedFile&gt;](#6-embeddedfile).
+   1. Minimum number of items: If defined, then there must be at least one element in this list.
+   2. Maximum number of items: There is no limit on the number of elements in this list.
+
+### 9.7. `<ServiceActions>`
+
+A `<ServiceActions>` is the object:
+
+```yaml
+onEnter: <Action> # @optional
+onRun: <Action>
+onHealthCheck: <Action> # @optional
+onExit: <Action> # @optional
+```
+
+Where:
+
+1. *onEnter* — A one-time setup action run before the first `onRun` of the Service in a Service Session; it runs once
+   per Service Session, not once per launch of *onRun*. It is an ordinary action, like an Environment's `onEnter`: it
+   runs to completion and its `timeout` and `cancelation` apply as for any `<Action>`. A non-zero exit status or a
+   timeout is a start failure of the Service (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)).
+2. *onRun* — The long-lived action whose process is the service. The scheduler starts it, probes it for readiness and
+   then for health, and expects it to run until canceled; an exit before then is an instance failure while the scope has
+   work and no end of its current Service Session has been decided (see [How Jobs Are
+   Run](How-Jobs-Are-Run#service-failure-and-restart)). The scheduler stops the Service by canceling *onRun* according
+   to its `cancelation` method.
+3. *onHealthCheck* — A short action the scheduler runs repeatedly, while *onRun* is running, as the probe of a
+   `healthCheck` of type `COMMAND`; its exit status is the probe result (see
+   [&lt;ServiceHealthCheck&gt;](#94-servicehealthcheck) and
+   [Concurrency of onHealthCheck with onRun](#971-concurrency-of-onhealthcheck-with-onrun)). Must be defined if and only
+   if the health check type is `COMMAND`. It should be read-only with respect to the Service Session's working
+   directory, which it shares with *onRun*.
+4. *onExit* — A cleanup action run after the Service's other actions have stopped for the last time in a Service
+   Session, whether the Service stopped normally, failed, or was canceled, and whether or not *onRun* was ever launched,
+   provided some action of the Service has run in the Session (see [How Jobs Are
+   Run](How-Jobs-Are-Run#service-lifecycle) constraint 7). It runs to completion. A non-zero exit status is reported but
+   does not change the outcome of the scope.
+
+All four actions run in the Service Session with the format string scopes listed for [&lt;Service&gt;](#9-service-extension-service),
+and embedded files are materialized before each of them runs, subject to the rules in
+[Concurrency of onHealthCheck with onRun](#971-concurrency-of-onhealthcheck-with-onrun).
+
+   > **NOTE:** When *onExit* does not define a *timeout* the action defaults to 300 seconds, or five minutes, for the
+   same reasons as an Environment's *onExit*.
+
+Implementations of this specification must watch the stdout of *onEnter*, *onRun*, and *onExit* for the standard
+`openjd_status`, `openjd_progress`, and `openjd_fail` messages, and the stdout of *onRun* for the line
+`openjd_service_ready` when the Service's health check *type* is `STDOUT` (for *onHealthCheck*, see [Concurrency of
+onHealthCheck with onRun](#971-concurrency-of-onhealthcheck-with-onrun) rule 2). An `openjd_fail` message on *onRun*'s
+stdout is itself an instance failure, while the scope has work and no end of its current Service Session has been
+decided: the scheduler must cancel *onRun* at once with its cancelation method, and the message is the failure's reason.
+An `openjd_fail` message on *onEnter*'s or *onExit*'s stdout marks that action failed when it exits, whatever its exit
+status — a start failure or an *onExit* failure respectively — and the message is that failure's reason. See [Service
+failure and restart](How-Jobs-Are-Run#service-failure-and-restart).
+
+Implementations must additionally watch the stdout of *onEnter* for `openjd_env`, `openjd_redacted_env`, and
+`openjd_unset_env`, with the same syntax and redaction rules as for an Environment's `onEnter` (see
+[&lt;Environment&gt;](#4-environment)), including that `openjd_redacted_env` sets the variable only when the document
+declares the `REDACTED_ENV_VARS` extension, while its value is redacted from the log regardless. A variable set this way
+is set in the process environment of every subsequent action of the same Service Session — every instance of *onRun*,
+*onHealthCheck*, and *onExit* — and is retained across relaunches of *onRun* within the Session. The process
+environment of a Service's actions is built in this order, later entries taking precedence: the variables of the
+Environments the Service Session entered (their *variables* and their `openjd_env` messages, in entry order, as in any
+Session), then the Service's own *variables*, then variables set by the Service's *onEnter*. These messages are ignored
+when emitted by *onRun*, *onHealthCheck*, or *onExit*.
+
+#### 9.7.1. Concurrency of onHealthCheck with onRun
+
+*onHealthCheck* is the only action in this specification that runs while another action of the same Session, *onRun*,
+is running. Every other action in a Session runs one at a time. The following rules apply:
+
+1. Materializing embedded files for one action must not modify any file that a still-running action of the same Session
+   was given. Implementations may materialize each invocation's files to a distinct location, so that
+   `Service.File.<name>` resolves to a different path in each invocation, or may materialize them once, to one path, and
+   leave them in place for every later action, since their content is constant: a Service Session's format string values
+   do not change for its lifetime. Either way, a file materialized for one action must remain in place, unchanged, until
+   the Service Session ends: materializing a later action's files never removes or replaces an earlier action's. A path
+   that *onEnter* captured (for example by exporting `Service.File.<name>` with `openjd_env`) therefore stays valid for
+   *onRun* and *onExit*, even when their own `Service.File.<name>` resolves elsewhere.
+2. The stdout of *onHealthCheck* is captured to the log, but no `openjd_*` message on it is honored: its result is its
+   exit status.
+3. Every line of stdout or stderr captured in a Service Session must be attributable to the action that produced it,
+   including the output of wrap scripts under the `WRAP_ACTIONS` extension. How the attribution is recorded is
+   implementation-defined. An implementation that produces a single plain-text log should tag each line from
+   *onHealthCheck* with the action name (for example, `[onHealthCheck] connection refused`) and may leave the lines
+   from *onRun* untagged. An implementation may suppress or collapse the output of invocations that succeed, provided the full output of every
+   invocation that fails or exceeds its timeout is retained.
+4. Invocations of *onHealthCheck* never overlap one another and never run while *onEnter* or *onExit* is running.
+5. An invocation in progress when *onRun* exits is canceled and its result discarded (see
+   [How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle), constraint 10); one in progress when the Service Session ends
+   is canceled before *onExit* runs.
+6. Under the `WRAP_ACTIONS` extension, `onWrapServiceHealthCheck` runs while `onWrapServiceRun` is running. Wrap
+   scripts used in a Service Session must tolerate concurrent invocation. Wrappers that execute into an existing
+   context (`docker exec`, `ssh`) do; a wrapper that creates a per-invocation exclusive resource does not.
+
+### 9.8. `<ServiceRequirement>`
+
+Available in a Job Template's `externalServices` only.
+
+A `<ServiceRequirement>` declares that the Job Template reads the endpoint of an external Service (see
+[Services from Environment Templates](#122-services-from-environment-templates)): a Service that an attached
+Environment Template defines, named `name`, with at least the ports listed. It is the Job Template's half of a contract
+the scheduler checks at submission, and it makes the Service's endpoint available to the template's format strings
+without the template declaring the Service itself.
+
+A `<ServiceRequirement>` is the object:
+
+```yaml
+name: <ServiceName>
+ports: [ <ServiceRequirementPort>, ... ]
+```
+
+Where:
+
+1. *name* — The `name` of the external Service required. See: [&lt;ServiceName&gt;](#92-servicename) and
+   [Job Template](#11-job-template) *externalServices* constraint 4.
+2. *ports* — The ports of the Service that the Job Template uses. See:
+   [&lt;ServiceRequirementPort&gt;](#981-servicerequirementport). Constraints:
+    1. Minimum number of elements: 1.
+    2. Maximum number of elements: 10.
+    3. No two elements may have the same value for the *name* property.
+
+The scheduler matches each requirement at submission
+([Services from Environment Templates](#122-services-from-environment-templates) item 2). An entry puts nothing in the
+Service's scope by itself; a Step, Service, or Job Environment that uses the Service lists it in `dependencies` as it
+would an inline Service, and an entry that nothing lists is rejected at template validation
+([Service scope](#91-service-scope) rule 4).
+
+#### 9.8.1. `<ServiceRequirementPort>`
+
+A `<ServiceRequirementPort>` is the object:
+
+```yaml
+name: <Identifier>
+protocol: enum("TCP", "UDP") # @optional
+```
+
+Where:
+
+1. *name* — The `name` of a port the external Service declares. It is the second component of
+   `Service.<service>.<port>.*` references. Must not be `File`, as for a [&lt;ServicePort&gt;](#93-serviceport).
+2. *protocol* — The transport protocol the Job Template expects the port to carry, matched against the attached
+   Service's port at submission ([Services from Environment Templates](#122-services-from-environment-templates) item
+   2). One of `TCP` or `UDP`. Default: `TCP`.
+
+### 9.9. Validation
+
+This section indexes the rules the `SERVICE` extension adds; each is stated in full where the pointer leads. Every rule
+is checked at template validation, except that the [numeric `@fmtstring` fields](#951-numeric-fmtstring-fields) are
+checked when resolved at job creation, the rules marked *(submission)* need the combined Job and are checked at
+submission (which is Job creation, [§7.4](#74-template-processing-stages), with the attached Environment Templates), and
+these are checked when the Job is created: a cycle with an edge not known at template validation (see
+[&lt;StepDependency&gt;](#32-stepdependency) constraint 12), resolving an Environment Template Service's *environment*
+entry that does not name its own document's *environment* and checking it under
+[&lt;StepDependency&gt;](#32-stepdependency) constraints 5–7 and, where its *enableIf* is not known at template
+validation, the `required: false` rule of [Environment Template](#12-environment-template) item 6 constraint 5, and,
+like the checks `ENV_PARAMS` adds for a Step, any other check that depends on an *enableIf* not known at template
+validation or on an attached Environment, such as the wrap hook check for a Job Template's wrapper, a Service's combined
+host requirements, and a scope that depends on which Environments a Step's or a Service's Sessions enter.
+
+| Rule | Stated in |
+|---|---|
+| Every `Service.*` reference names a declared or required Service and port, appears only where permitted, and the referencing entity lists the Service in its `dependencies` | [Section 9](#9-service-extension-service); [Value References](#731-value-references) |
+| No `Service.*` value in a field resolved at job creation | [Section 9](#9-service-extension-service) |
+| An Environment's `dependencies` is well formed and absent from `stepEnvironments` | [&lt;Environment&gt;](#4-environment) item 8 constraints 2–4 |
+| A wrapping Environment defines the hook for every kind of action that a kind of Session entering it may run | [&lt;EnvironmentActions&gt;](#43-environmentactions) `WRAP_ACTIONS` constraint 6 |
+| Every `dependencies` entry is well formed, *environment* entries appear only on Steps and Services, and an Environment Template's Service's enabled *environment* entry that does not name its own document's *environment* gives `required: false`, and its entry for its own *environment* does not ([&lt;StepDependency&gt;](#32-stepdependency) constraint 8) | [&lt;StepDependency&gt;](#32-stepdependency) constraints 1, 10, and 11 and the paragraph before constraint 10; [&lt;Service&gt;](#9-service-extension-service) item 4 constraint 4; [Environment Template](#12-environment-template) item 6 constraint 5 |
+| A Service's *environment* entries read only the values available to a Service's entries | [&lt;Service&gt;](#9-service-extension-service) item 4 |
+| The `dependencies` graph, including the edges from entering an Environment that lists a Service, is acyclic, with no exception for a Service's own client Environment | [&lt;StepDependency&gt;](#32-stepdependency) constraint 12; [Environment Template](#12-environment-template) item 6 constraint 4 |
+| A Service's combined host requirements do not conflict | [&lt;Service&gt;](#9-service-extension-service) item 5 |
+| Every inline Service has a non-empty scope, and every `externalServices` entry is listed by some Step, Service, or Job Environment | [Service scope](#91-service-scope) rule 4 |
+| Service, requirement, and port names are identifiers other than `File`, unique within their lists, and no requirement shares a `name` with an inline Service | [&lt;ServiceName&gt;](#92-servicename); [&lt;ServicePort&gt;](#93-serviceport) item 1; [&lt;ServiceRequirementPort&gt;](#981-servicerequirementport) item 1; [Section 9](#9-service-extension-service) item 6 constraint 3; [&lt;ServiceRequirement&gt;](#98-servicerequirement) item 2 constraint 3; [Job Template](#11-job-template) items 8 and 9 constraint 3 and *externalServices* constraint 4; [Environment Template](#12-environment-template) item 6 constraint 3 |
+| `externalServices` appears only in a Job Template | [Job Template](#11-job-template) *externalServices* constraint 5 |
+| `healthCheck` is consistent with `<ServiceActions>`, with `ports`, and with its own `type` | [&lt;Service&gt;](#9-service-extension-service) item 7; [&lt;ServiceHealthCheck&gt;](#94-servicehealthcheck) items 2, 3, and 6; [&lt;ServiceActions&gt;](#97-serviceactions) item 3 |
+| No two ports of a Service with the same `protocol` have the same `port` number | [&lt;Service&gt;](#9-service-extension-service) item 6 constraint 4 |
+| `completedTasks` is provided when `maxRestarts` is greater than 0 | [&lt;ServiceRestartPolicy&gt;](#95-servicerestartpolicy) item 2 |
+| A template that lists `SERVICE` also lists `EXPR` and `ENV_PARAMS` | [Section 9](#9-service-extension-service) |
+| An attached wrapping Environment that a Service Session enters defines the `onWrapService*` hooks *(submission)* | [Services from Environment Templates](#122-services-from-environment-templates) item 4 |
+| Each `externalServices` entry matches exactly one attached Service *(submission)* | [Services from Environment Templates](#122-services-from-environment-templates) item 2 |
+
+## 10. Additional Information
 
 * The Cc unicode character category is all [C0](https://www.unicode.org/charts/PDF/U0000.pdf)
   and [C1](https://www.unicode.org/charts/PDF/U0080.pdf) characters.
   * This is a category of 65 non-printable characters such as NUL, BEL, Backspace, DEL,
      tab, newline, carriage return, and form feed.
 
-## 10. License
+## 11. License
 
 Copyright ©2023 Amazon.com Inc. or Affiliates ("Amazon").
 
 This Agreement sets forth the terms under which Amazon is making the Open Job Description
 Specification ("the Specification") available to you.
 
-### 10.1. Copyrights
+### 11.1. Copyrights
 
 This Specification is licensed under [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/deed.en).
 
-### 10.2. Patents
+### 11.2. Patents
 
 Subject to the terms and conditions of this Agreement, Amazon hereby grants to
 you a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable
@@ -3279,7 +4181,7 @@ Specification constitute direct or contributory patent infringement, then any
 patent licenses granted to You under this Agreement shall terminate as of the
 date such litigation is filed.
 
-### 10.3. Additional Information
+### 11.3. Additional Information
 
 For more info see the [LICENSE file].
 

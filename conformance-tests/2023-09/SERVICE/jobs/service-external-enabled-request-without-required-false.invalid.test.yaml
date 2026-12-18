@@ -1,0 +1,54 @@
+# Section 1.2 item 6 constraint 5 (RFC 0009): an enabled `environment:` entry
+# of an Environment Template's Service that does not name the document's own
+# `environment` must give `required: false`. This entry's `enableIf` reads a
+# Job Parameter, so whether it is enabled is known only when the Job is
+# created, and the error is reported then. UseTools is true, so the entry is
+# enabled and the submission is rejected, though Tools is attached.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  name: ExternalServiceEnabledRequestWithoutRequiredFalse
+  externalServices:
+  - name: Cache
+    ports:
+    - name: main
+  steps:
+  - name: Use
+    dependencies:
+    - service: Cache
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('TASK_MUST_NOT_RUN', {{ Service.Cache.main.port }})"]
+
+environments:
+- specificationVersion: environment-2023-09
+  extensions: [ENV_PARAMS, EXPR]
+  environment:
+    name: Tools
+    activation: ON_REQUEST
+    variables:
+      TOOLS: "yes"
+- specificationVersion: environment-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  parameterDefinitions:
+  - name: UseTools
+    type: BOOL
+    default: true
+  services:
+  - name: Cache
+    dependencies:
+    - environment: Tools
+      enableIf: Param.UseTools
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "import os, time; print('SERVICE_TOOLS_PACKAGES=' + os.environ.get('TOOLS_PACKAGES', 'unset'), flush=True); print('openjd_service_ready: up', flush=True); time.sleep(600)"]
+          cancelation:
+            mode: TERMINATE
