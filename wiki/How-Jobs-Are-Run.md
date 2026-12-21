@@ -356,25 +356,25 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
    any **Service** that lists it in its `dependencies`, or whose **Sessions** enter an **Environment** that lists it,
    has a **Service Session**; a **Service** that other **Services** depend on is therefore suspended only after they
    are, which requires them to be `KEEP` **Services** too.
-10. A health-check probe in flight when the scheduler learns that `onRun` has exited is canceled, with its cancelation
-    method when it is an **Action**, and its result is discarded, whether the instance was **READY** or not. No probe
-    result or `openjd_service_ready` line that the scheduler acts on after it has learned that `onRun` has exited makes
-    an instance **READY** or keeps it **READY**. When it learns of the exit and of a probe result, an
-    `openjd_service_ready` line, the end of `readinessTimeoutSeconds` or the instance becoming **UNHEALTHY** before it
-    has acted on either, it acts on the exit. `onRun` exits when its process exits, whether or not processes it started
-    still hold its stdout or stderr open. If they do, the scheduler reads that output for a bounded time after the
-    process has exited and then treats `onRun` as exited, without waiting for the output to close; lines it reads in
-    that time are handled as the rest of this constraint says. A process that `onRun` started is not `onRun`, and this
-    constraint adds no rule for one that is still running: canceling `onRun` while its process runs reaches it as that
-    **Action**'s cancelation method says, and once `onRun` has exited it is treated as any process that outlives the
-    **Action** that started it. The scheduler learns of the exit some time after it happens. Where it can ask the
-    **Service host**'s operating system whether `onRun`'s process has exited, it may ask before it acts on a probe
-    result, an `openjd_service_ready` line, the end of `readinessTimeoutSeconds` or the instance becoming **UNHEALTHY**.
-    If the process has exited, `onRun` has exited: the scheduler may first read the output that is left, for a bounded
-    time as above, and then acts on the exit, and not on the event or on any `openjd_service_ready` line it has not yet
-    acted on. So for each event before which the scheduler asks, an exit that followed the event may be taken as coming
-    before it, but an exit that preceded the event is never taken as coming after it. Whether that exit is a failure is
-    decided by [Service failure and restart](#service-failure-and-restart).
+10. `onRun` exits when its process exits, whether or not processes it started still hold its stdout or stderr open. The
+    scheduler has learned that `onRun` has exited once it has found that process exited. It may then read the output
+    that is left, but for a bounded time only, without waiting for the output to close; what it reads then is logged, an
+    `openjd_fail` line read then may give the failure's reason, and nothing read then is acted on as if `onRun` were
+    still running. A process that `onRun` started is not `onRun`. Canceling `onRun` while its process runs reaches such
+    a process as that **Action**'s cancelation method says, but the scheduler does not wait for one that is still
+    running when `onRun` exits, and may terminate it. A health-check probe in flight when the scheduler learns that
+    `onRun` has exited is canceled, with its cancelation method when it is an **Action**, and its result is discarded,
+    whether the instance was **READY** or not. No probe result or `openjd_service_ready` line that the scheduler acts on
+    after it has learned that `onRun` has exited makes an instance **READY** or keeps it **READY**. When it learns of
+    the exit and of a probe result, an `openjd_service_ready` line, the end of `readinessTimeoutSeconds` or the instance
+    becoming **UNHEALTHY** before it has acted on either, it acts on the exit. The scheduler learns of the exit some
+    time after it happens. Where it can ask the **Service host**'s operating system whether `onRun`'s process has
+    exited, it may ask before it acts on a probe result, an `openjd_service_ready` line, the end of
+    `readinessTimeoutSeconds` or the instance becoming **UNHEALTHY**; if the process has exited, the scheduler has
+    learned of the exit, and acts on it, and not on the event or on any `openjd_service_ready` line it has not yet acted
+    on. So for each event before which the scheduler asks, an exit that followed the event may be taken as coming before
+    it, but an exit that preceded the event is never taken as coming after it. Whether that exit is a failure is decided
+    by [Service failure and restart](#service-failure-and-restart).
 
 ### Service failure and restart
 
@@ -411,8 +411,8 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
    `Service.*` when it runs again, and in a new **Session** where step 8 ends its old one; a Task that no longer needs
    the **Service** completes normally.
 2. If `onRun` is still running (the readiness-timeout, **UNHEALTHY**, and `openjd_fail` cases) the scheduler cancels it
-   and waits for it to exit, which it does when its process exits (lifecycle constraint 10); constraint 5 above forbids
-   a second `onRun` in the **Session** before then.
+   and waits for it to exit, which it does when its process exits (lifecycle constraint 10), without waiting for
+   processes it started; constraint 5 above forbids a second `onRun` in the **Session** before then.
 3. If the **Service**'s restart policy has restarts remaining, the scheduler relaunches the **Service**. If the policy's
    `completedTasks` is `RERUN`, every Task in the scope that had completed successfully is first returned to the queue,
    except the Tasks of a Step that has failed or that is in the scope of a **FAILED** **Service** (step 7); with `KEEP`,
@@ -420,7 +420,8 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
    Session**. After an instance failure on a host that is still available, it may relaunch `onRun` within the existing
    **Service Session** (same working directory, same ports, `onEnter` not re-run), preserving the state `onEnter`
    established; it should begin a new **Service Session**, which allocates new ports, when the failure may be a port
-   conflict (`onRun` exited and no instance of the **Service Session** has been **READY**); or it may relocate (step 5).
+   conflict (`onRun` exited and no instance of the **Service Session** has been **READY**, or processes an earlier
+   `onRun` of the **Service Session** started may still be running); or it may relocate (step 5).
 4. If no restarts remain, the **Service** becomes **FAILED** and its scope fails. Every Task in the scope that has not
    completed successfully fails, and is not retried under the Task retry rules, since a retry would need the
    **Service**: a running Task is canceled, and a Task not yet run is not scheduled. Tasks that completed successfully
