@@ -2649,10 +2649,9 @@ require of it, also satisfies this requirement.)
 >    `openjd_*` message under `WRAP_ACTIONS`. A wrapped `onRun`'s process is the `onWrapServiceRun` script's process,
 >    so `onRun` exits when the wrap script exits ([How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle), constraint
 >    10); a wrap script that runs the service in a container or on another host should exit when the service's main
->    process exits, not when its output closes, and should stop the service when it is itself canceled, since the
->    scheduler's termination of `onRun`'s descendants reaches only processes on the Service host that descend from the
->    wrap script. A failed `onWrapService*` hook has the effect the wrapped action's
->    failure would have, an `onWrapServiceHealthCheck` invocation's exit status being one probe result (see
+>    process exits, not when its output closes, and should stop the service when it is itself canceled, as §9.7 says
+>    of *onRun*. A failed `onWrapService*` hook has the effect the wrapped action's failure would have, an
+>    `onWrapServiceHealthCheck` invocation's exit status being one probe result (see
 >    [&lt;ServiceHealthCheck&gt;](#94-servicehealthcheck)). For a wrapping environment attached from an Environment
 >    Template, this check is made when the Job is created, from the combined Job, and
 >    [Services from Environment Templates](#122-services-from-environment-templates) item 4 adds the check of the
@@ -4020,9 +4019,12 @@ Where:
 2. *onRun* — The long-lived action whose process is the service. The scheduler starts it, probes it for readiness and
    then for health, and expects it to run until canceled; an exit before then is an instance failure while the scope has
    work and no end of its current Service Session has been decided (see [How Jobs Are
-   Run](How-Jobs-Are-Run#service-failure-and-restart)). *onRun* exits when its process exits, even while processes it
-   started keep its output open ([How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle), constraint 10). The scheduler
-   stops the Service by canceling *onRun* according to its `cancelation` method.
+   Run](How-Jobs-Are-Run#service-failure-and-restart)). *onRun* exits when its process exits, even while its descendants
+   keep its output open ([How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle), constraint 10). The scheduler's
+   termination of leftover processes reaches only those descendants, so an *onRun* that starts the service through a
+   daemon (a container runtime or a service manager) or on another host should stop it when it is canceled, which needs
+   a `NOTIFY_THEN_TERMINATE` cancelation, and should exit when the service exits. The scheduler stops the Service by
+   canceling *onRun* according to its `cancelation` method.
 3. *onHealthCheck* — A short action the scheduler runs repeatedly, while *onRun* is running, as the probe of a
    `healthCheck` of type `COMMAND`; its exit status is the probe result (see
    [&lt;ServiceHealthCheck&gt;](#94-servicehealthcheck) and
