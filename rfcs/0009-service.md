@@ -1226,10 +1226,10 @@ second; a `COMMAND` probe starts a process, so it runs every 5 seconds. After RE
 consecutive failures make the instance UNHEALTHY, so one slow probe does not relaunch it and a dead one is found in
 about 90 seconds. An `onHealthCheck` that has not finished in 30 seconds is canceled, so that after READY one hung probe
 cannot delay the next one by more than an interval. These are the defaults of Docker Compose's `healthcheck`: a
-30-second interval, a 30-second timeout, and 3 retries. A `TCP_CONNECT` connection that has not completed within the
-interval is abandoned and counts as a failed probe, so a hung connect cannot hold up probing either; a connection to the
-service host's own address completes or is refused almost at once, so a second before READY and 30 seconds after leave
-ample room. `readinessTimeoutSeconds` defaults to 300 seconds, which gives a server that loads data at start time five
+30-second interval, a 30-second timeout, and 3 retries. A `TCP_CONNECT` probe whose connections have not all completed
+within the interval is abandoned and fails, so a hung connect cannot hold up probing either; a connection to the service
+host's own address completes or is refused almost at once, so a second before READY and 30 seconds after leave ample
+room. `readinessTimeoutSeconds` defaults to 300 seconds, which gives a server that loads data at start time five
 minutes; a Service that needs longer sets it.
 
 ## Security Considerations
@@ -1386,12 +1386,12 @@ These were hard to implement or are left open:
    without Task retries, such as `openjd run`, does with a Task that fails against an UNREADY `KEEP` Service is left
    open: there, it fails the run.
 5. **When `openjd run` watches its Services.** `openjd run` notices a Service's `onRun` exit only while a Task runs,
-   while an Environment exits, or when the gate before each Task checks them; `specs/sessions/service-session.md` lists
-   the places where it watches. A Service that fails while a Task Session is ending after a gate, while the runner waits
-   for another Service's start or relaunch to finish, or while Environments are being entered is noticed late, and a
-   Session can enter an Environment that lists the Service against an instance that has already failed, which lifecycle
-   constraint 3 and step 8 of [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart)
-   forbid. A fix is pending.
+   while an Environment exits, or when its readiness gate checks them, which it does before every Task and before
+   Environments are entered; `specs/sessions/service-session.md` lists the places where it watches. A Service that fails
+   while a Task Session is ending after a gate, while the runner waits for another Service's start or relaunch to
+   finish, or while Environments are being entered is noticed late, and a Session can enter an Environment that lists
+   the Service against an instance that has already failed, which lifecycle constraint 3 and step 8 of [Service failure
+   and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) forbid. A fix is pending.
 
 Further fixes from the prototype's latest audit are also pending; the prototype head named above does not have them yet.
 

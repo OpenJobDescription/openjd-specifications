@@ -252,10 +252,10 @@ entering **Environments** or running `onEnter` has a failed current instance. A 
 four states: **UNREADY** (it is none of the other three: no instance has been launched, the current one has not yet
 passed a health-check probe, the previous one failed and a relaunch is pending or in progress, or the current one has
 exited or lost its host without that being a failure), **READY** (the current instance has passed a health-check probe
-and has had no instance failure since: it has not failed `failureThreshold` consecutive probes, exited, emitted
-`openjd_fail`, or reached its `timeout`), **UNHEALTHY** (the current instance has failed `failureThreshold` consecutive
-health-check probes and is being stopped; a transient state in which, for every other purpose including Task scheduling,
-the **Service** is not **READY**), or **FAILED** (the **Service** will not be relaunched and its scope has failed). A
+and since then has not failed `failureThreshold` consecutive probes, exited, lost its host, emitted `openjd_fail`, or
+reached its `timeout`), **UNHEALTHY** (the current instance has failed `failureThreshold` consecutive health-check
+probes and is being stopped; a transient state in which, for every other purpose including Task scheduling, the
+**Service** is not **READY**), or **FAILED** (the **Service** will not be relaunched and its scope has failed). A
 **Service** is **UNREADY** from Job creation. Starting a **Service** means opening a **Service Session** on a host that
 satisfies the **Service**'s combined host requirements and, within it, entering the **Environments** its **Sessions**
 enter, running `onEnter` if defined, launching `onRun`, and probing it with its health check. When a probe succeeds, the
@@ -427,12 +427,13 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
    from a host that is still available, constraint 7 above applies to the old **Session** in full.
 6. **Host loss.** A scheduler loses a **Service host** when it determines, by its own means, that the host is gone or
    unreachable. This is an instance failure, unless it comes after the scope has completed, once an end of the **Service
-   Session** has been decided, or after the current instance has already failed (as above); in the last case a relaunch
-   that step 3 planned in the same **Service Session** begins a new one instead, without consuming another restart. In
-   every case the scheduler must not wait for `onExit`, **Environment** exits, or working-directory cleanup there; it
-   releases the host's allocations, and after an instance failure proceeds to steps 1–4. If the host later reappears the
-   scheduler should terminate any surviving service process and remove the working directory, but the **Service**'s
-   state is unaffected.
+   Session** has been decided, or after the current instance, launched in that **Service Session**, has failed (as
+   above); in the last case the relaunch that step 3 planned in that **Service Session** begins a new one instead,
+   without consuming another restart. Losing the host of a new **Service Session** before its `onRun` is launched is an
+   instance failure. In every case the scheduler must not wait for `onExit`, **Environment** exits, or working-directory
+   cleanup there; it releases the host's allocations, and after an instance failure proceeds to steps 1–4. If the host
+   later reappears the scheduler should terminate any surviving service process and remove the working directory, but
+   the **Service**'s state is unaffected.
 7. **`RERUN` and Step dependencies.** `RERUN` returns the completed Tasks of every Step in the **Service**'s scope to
    the queue (step 3), so each of those Steps returns to a pending state; a Step that depends on a returned Step,
    directly or transitively through *dependsOn* or *step* entries, returns to pending as well, with its completed Tasks
