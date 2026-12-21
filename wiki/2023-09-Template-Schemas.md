@@ -1133,7 +1133,9 @@ Where:
 
 With the `SERVICE` extension, a Step's *dependencies* may also name Services (see
 [&lt;StepDependency&gt;](#32-stepdependency)). A Step need not repeat a Step dependency that a Service it lists already
-carries.
+carries for the Step to be ordered after it. Listing it too has one effect: when a `RERUN` returns that Step, the
+listing Step returns to pending with it, whatever the Service's *completedTasks* ([How Jobs Are
+Run](How-Jobs-Are-Run#service-failure-and-restart) step 7).
 
 ### 3.1. `<StepName>`
 
@@ -3817,7 +3819,8 @@ Where:
    publishing or forwarding it performs to make the port reachable (a container port mapping, a firewall rule, a NAT
    entry). One of `TCP` or `UDP`. Default: `TCP`.
 
-Every port, TCP or UDP, is bound and published on the same service host.
+Every port, TCP or UDP, is bound and published on the same service host. The service process binds the same *port*
+number that its clients connect to, so a scheduler that forwards or publishes a port does so under that number.
 
 `bindAddress` and `connectAddress` are each a hostname, an IPv4 literal, or an IPv6 literal, in bare form: an IPv6
 literal is never bracketed. Schedulers should provide a hostname for `connectAddress` when one resolves from every host
@@ -4108,8 +4111,9 @@ Where:
 The scheduler matches each requirement at submission
 ([Services from Environment Templates](#122-services-from-environment-templates) item 2). An entry puts nothing in the
 Service's scope by itself; a Step, Service, or Job Environment that uses the Service lists it in `dependencies` as it
-would an inline Service, and an entry that nothing lists is rejected at template validation
-([Service scope](#91-service-scope) rule 4).
+would an inline Service, and an entry that nothing lists is rejected at template validation ([Service
+scope](#91-service-scope) rule 4). The match checks names and transport protocols only; what a Service speaks on a port
+is a convention between the authors of the queue's Environment Template and of the Job Template.
 
 #### 9.8.1. `<ServiceRequirementPort>`
 
