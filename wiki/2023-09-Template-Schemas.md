@@ -2648,13 +2648,13 @@ require of it, also satisfies this requirement.)
 >    and a wrapped `onRun`'s `openjd_service_ready` line are recognized on the wrap script's stdout, as for every
 >    `openjd_*` message under `WRAP_ACTIONS`. A wrapped `onRun`'s process is the `onWrapServiceRun` script's process,
 >    so `onRun` exits when the wrap script exits ([How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle), constraint
->    10); a wrap script that runs the service in a container or on another host should exit when the service exits,
->    not when its output closes, and should stop the service when it is itself canceled, as §9.7 says of *onRun*;
->    that needs the hook's own cancelation to be `NOTIFY_THEN_TERMINATE`, whatever the wrapped *onRun* declares. A
->    failed `onWrapService*` hook has the effect the wrapped action's failure would have, an
->    `onWrapServiceHealthCheck` invocation's exit status being one probe result (see
->    [&lt;ServiceHealthCheck&gt;](#94-servicehealthcheck)). For a wrapping environment attached from an Environment
->    Template, this check is made when the Job is created, from the combined Job, and
+>    10). A wrap script should therefore exit when the wrapped process exits, not when its output closes, and one that
+>    runs the service in a container or on another host should exit when the service exits and stop the service when
+>    it is itself canceled, as [&lt;ServiceActions&gt;](#97-serviceactions) says of *onRun*; that needs the hook's own
+>    cancelation to be `NOTIFY_THEN_TERMINATE`, whatever the wrapped *onRun* declares. A failed `onWrapService*` hook
+>    has the effect the wrapped action's failure would have, an `onWrapServiceHealthCheck` invocation's exit status
+>    being one probe result (see [&lt;ServiceHealthCheck&gt;](#94-servicehealthcheck)). For a wrapping environment
+>    attached from an Environment Template, this check is made when the Job is created, from the combined Job, and
 >    [Services from Environment Templates](#122-services-from-environment-templates) item 4 adds the check of the
 >    `onWrapService*` hooks, including for a wrapper from a document that does not declare `SERVICE`.
 
@@ -4021,8 +4021,8 @@ Where:
    then for health, and expects it to run until canceled; an exit before then is an instance failure while the scope has
    work and no end of its current Service Session has been decided (see [How Jobs Are
    Run](How-Jobs-Are-Run#service-failure-and-restart)). *onRun* exits when its process exits, even while its descendants
-   keep its output open ([How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle), constraint 10). The scheduler
-   terminates only *onRun*'s descendants, and only those it can find ([How Jobs Are
+   keep its output open ([How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle), constraint 10). The scheduler should
+   terminate *onRun*'s descendants, but can terminate only those it can find ([How Jobs Are
    Run](How-Jobs-Are-Run#service-lifecycle) constraint 7, and [Service failure and
    restart](How-Jobs-Are-Run#service-failure-and-restart) steps 3 and 6), so an *onRun* that starts the service through
    a daemon (a container runtime or a service manager) or on another host should stop it when it is canceled, which
