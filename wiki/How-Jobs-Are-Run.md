@@ -297,16 +297,18 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
    scheduler canceled it.
 6. A **Service Session** ends when the **Service**'s scope completes (no Step in the scope has a Task that could still
    run, whether because every Task completed or because the scope failed or was canceled; a Step that can never run
-   because a Step it depends on, directly or transitively through *dependsOn*, *step*, or *service* entries, has failed
-   has no such Task), when the **Service** is relocated, suspended (constraint 9), or stopped under [Service failure and
-   restart](#service-failure-and-restart) step 7 or 8, when step 3 relaunches it in a new **Service Session**, or when
-   the **Session** fails to start. A **Service** whose scope completes must have its **Session** ended whatever its
-   state, including **UNREADY**, **UNHEALTHY**, and **FAILED**, so that partial state is cleaned up. The rest of this
-   constraint governs the stops a scheduler decides on: scope completion, suspension, and stops under [Service failure
-   and restart](#service-failure-and-restart) step 7 or 8. Any other end of a **Service Session** is caused by an
-   instance or start failure, and the **Service Session** then ends without waiting, as described below. A **Service**
-   whose current instance has not failed is not stopped while any **Session** is still inside an **Environment** that
-   lists it, or inside a Step **Environment** of a Step that lists it. This holds for every such stop: when the scope
+   because a Step it depends on, directly or transitively through *dependsOn*, *step*, or *service* entries or through
+   entering an **Environment** that lists a **Service** ([Template Schemas
+   §9.1](2023-09-Template-Schemas#91-service-scope) rules 2 and 3), has failed has no such Task), when the **Service**
+   is relocated, suspended (constraint 9), or stopped under [Service failure and restart](#service-failure-and-restart)
+   step 7 or 8, when step 3 relaunches it in a new **Service Session**, or when the **Session** fails to start. A
+   **Service** whose scope completes must have its **Session** ended whatever its state, including **UNREADY**,
+   **UNHEALTHY**, and **FAILED**, so that partial state is cleaned up. The rest of this constraint governs the stops a
+   scheduler decides on: scope completion, suspension, and stops under [Service failure and
+   restart](#service-failure-and-restart) step 7 or 8. Any other end of a **Service Session** is caused by an instance
+   or start failure, and the **Service Session** then ends without waiting, as described below. A **Service** whose
+   current instance has not failed is not stopped while any **Session** is still inside an **Environment** that lists
+   it, or inside a Step **Environment** of a Step that lists it. This holds for every such stop: when the scope
    completes, when the **Service** is suspended (constraint 9), and when it is stopped under step 7 or step 8. In each
    such **Session** the scheduler first exits those **Environments**, together with every **Environment** entered after
    them, in reverse order, so an **Environment**'s `onExit` that reaches the **Service** finds it not yet stopped, at
