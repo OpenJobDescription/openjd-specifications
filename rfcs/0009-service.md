@@ -879,14 +879,14 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
   current instance has not failed is stopped (its scope completes, it is suspended, or step 7 or 8 stops it), each
   Session still inside an Environment that lists the Service, or a Step Environment of a Step that lists it, first exits
   those Environments, so the scheduler has not stopped the Service when their `onExit` runs; a Session on a host the
-  scheduler has lost counts as having exited them. When the scope completes, such a Session may stay open; before the
-  other stops, the whole Session is ended. After an instance or start failure that ends the Service Session (a relaunch
-  in a new Session, a relocation, or FAILED), it ends without waiting for those Sessions or for the Services that depend
-  on it; step 8 then ends the Sessions and stops the dependents, or, for a FAILED Service, they end as the scope fails.
-  After the scope completes, or once a suspension or a stop under step 7 or 8 has been decided, the Service may still
-  exit on its own without that being a failure. Since a failed `onExit` fails its Session, an Environment's `onExit`
-  that reaches a Service should not fail when it cannot reach it. The Basic Example [Execution order](#execution-order)
-  shows the order of a start and a stop.
+  scheduler has lost counts as having exited them, and is ended if the host reappears. When the scope completes, such a
+  Session may stay open; before the other stops, the whole Session is ended. After an instance or start failure that
+  ends the Service Session (a relaunch in a new Session, a relocation, or FAILED), it ends without waiting for those
+  Sessions or for the Services that depend on it; step 8 then ends the Sessions and stops the dependents, or, for a
+  FAILED Service, they end as the scope fails. After the scope completes, or once a suspension or a stop under step 7 or
+  8 has been decided, the Service may still exit on its own without that being a failure, and it is then UNREADY. Since
+  a failed `onExit` fails its Session, an Environment's `onExit` that reaches a Service should not fail when it cannot
+  reach it. The Basic Example [Execution order](#execution-order) shows the order of a start and a stop.
 * [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) defines instance failures and
   start failures and the scheduler's steps after one: canceling or keeping running Tasks, relaunching under the restart
   policy, FAILED, relocation, host loss, `RERUN` and Step dependencies, and the Services that depend on a relaunched

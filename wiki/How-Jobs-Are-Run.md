@@ -317,19 +317,21 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
    **Service** will begin a new **Service Session**, after which the **Session**'s Tasks would otherwise keep running
    with the old endpoint; after the scope completes, nothing later in the **Session** reads it. A **Session** on a host
    that the scheduler has lost (it has determined by its own means that the host is gone or unreachable, as step 6 says
-   of a **Service host**) counts as having exited those **Environments**, and the scheduler does not wait for it. After
-   an instance failure or a start failure, whether the **Service** is relaunched in a new **Service Session** on the
-   same host under step 3 or relocated under step 5, or becomes **FAILED**, its **Service Session** ends without waiting
-   for these **Sessions**, or for the **Services** that depend on it (constraint 4): the instance has failed (step 2
-   cancels it if it is still running), or after a start failure none was launched, so their **Environments**' `onExit`
-   cannot rely on reaching it. Step 8 ends such a **Session** once the scheduler has decided that the **Service** will
-   begin a new **Service Session**, and a **Session** inside an **Environment** that lists a **FAILED** **Service** ends
-   as any **Session** does once step 4 has failed and canceled its Tasks. As after a failure, an **Environment**'s
-   `onExit` cannot rely on reaching the **Service** after the **Service**'s scope completes, or once a suspension or a
-   stop under step 7 or 8 has been decided. The scheduler does not stop the **Service** then, but its `onRun` may still
-   exit on its own, and nothing observed then is a failure, so it is not relaunched; after a suspension or a stop under
-   step 7 or 8 it is started again only in a new **Service Session** (constraint 8). An **Environment**'s `onExit` that
-   reaches a **Service** should not fail when it cannot reach it, since a failed `onExit` fails its **Session**.
+   of a **Service host**) counts as having exited those **Environments**, and the scheduler does not wait for it; if
+   that host reappears, the **Session** runs no further Tasks, and the scheduler ends it. After an instance failure or a
+   start failure, whether the **Service** is relaunched in a new **Service Session** on the same host under step 3 or
+   relocated under step 5, or becomes **FAILED**, its **Service Session** ends without waiting for these **Sessions**,
+   or for the **Services** that depend on it (constraint 4): the instance has failed (step 2 cancels it if it is still
+   running), or after a start failure none was launched, so their **Environments**' `onExit` cannot rely on reaching it.
+   Step 8 ends such a **Session** once the scheduler has decided that the **Service** will begin a new **Service
+   Session**, and a **Session** inside an **Environment** that lists a **FAILED** **Service** ends as any **Session**
+   does once step 4 has failed and canceled its Tasks. As after a failure, an **Environment**'s `onExit` cannot rely on
+   reaching the **Service** after the **Service**'s scope completes, or once a suspension or a stop under step 7 or 8
+   has been decided. The scheduler does not stop the **Service** then, but its `onRun` may still exit on its own, and
+   nothing observed then is a failure, so it is not relaunched, and once it has exited the **Service** is **UNREADY**;
+   after a suspension or a stop under step 7 or 8 it is started again only in a new **Service Session** (constraint 8).
+   An **Environment**'s `onExit` that reaches a **Service** should not fail when it cannot reach it, since a failed
+   `onExit` fails its **Session**.
 7. Before a **Service Session** ends: any running **Action** is canceled with its own cancelation method; `onExit` runs
    if it is defined and any **Action** of the **Service** has run; then every **Environment** entered is exited in
    reverse order, as at the end of any **Session**. Then the working directory is deleted and the host's allocated
@@ -422,10 +424,11 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
    relaunch, is governed by the same restart policy, and changes every `Service.<name>.*` value. When relocating away
    from a host that is still available, constraint 7 above applies to the old **Session** in full.
 6. **Host loss.** A scheduler loses a **Service host** when it determines, by its own means, that the host is gone or
-   unreachable. This is an instance failure. The scheduler must not wait for `onExit`, **Environment** exits, or
-   working-directory cleanup there; it releases the host's allocations and proceeds to steps 1–4. If the host later
-   reappears the scheduler should terminate any surviving service process and remove the working directory, but the
-   **Service**'s state is unaffected.
+   unreachable. This is an instance failure. Whether or not the loss is a failure (it is not one after the scope has
+   completed or once an end of the **Service Session** has been decided, as above), the scheduler must not wait for
+   `onExit`, **Environment** exits, or working-directory cleanup there; it releases the host's allocations, and after an
+   instance failure proceeds to steps 1–4. If the host later reappears the scheduler should terminate any surviving
+   service process and remove the working directory, but the **Service**'s state is unaffected.
 7. **`RERUN` and Step dependencies.** `RERUN` returns the completed Tasks of every Step in the **Service**'s scope to
    the queue (step 3), so each of those Steps returns to a pending state; a Step that depends on a returned Step,
    directly or transitively through *dependsOn* or *step* entries, returns to pending as well, with its completed Tasks
@@ -437,8 +440,10 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
    either. A Step that has failed, on its own or under step 4, is not returned to pending and stays failed, whether it
    is in the **Service**'s scope or depends on a Step that is, and neither is a Step in the scope of a **FAILED**
    **Service**, which constraint 3 would never schedule again. A **Service** that had been stopped because its scope
-   completed, and whose scope includes a returned Step, is started again, in a new **Service Session**, when that Step
-   next becomes schedulable; a **FAILED** **Service** is not one that was stopped because its scope completed.
+   completed, or whose scope completed and whose **Service Session** has not yet ended (lifecycle constraint 6), and
+   whose scope includes a returned Step, is started again, in a new **Service Session**, when that Step next becomes
+   schedulable; the scheduler first ends a **Service Session** that has not ended as it would for a stop under this step
+   (lifecycle constraints 3 and 6, and step 8); a **FAILED** **Service** is neither of these.
 
    A **Service** that lists a returned Step in its `dependencies` consumed that Step's results too, for the same reason.
    The scheduler handles it as step 8 handles a dependent of a **Service** that begins a new **Service Session**, except
