@@ -325,9 +325,9 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
    **Environment**'s `onExit` cannot rely on reaching the **Service** after the **Service**'s scope completes, or once a
    suspension or a stop under step 7 or 8 has been decided: the scheduler does not stop a **Service** whose current
    instance has not failed while a **Session** is still inside an **Environment** that lists it, but its `onRun` may
-   still exit on its own, and nothing observed then is a failure, so it is not relaunched while those **Sessions**
-   remain. An **Environment**'s `onExit` that reaches a **Service** should not fail when it cannot reach it, since a
-   failed `onExit` fails its **Session**.
+   still exit on its own, and nothing observed then is a failure, so it is not relaunched; after a suspension or a stop
+   under step 7 or 8 it is started again only in a new **Service Session** (constraint 8). An **Environment**'s `onExit`
+   that reaches a **Service** should not fail when it cannot reach it, since a failed `onExit` fails its **Session**.
 7. Before a **Service Session** ends: any running **Action** is canceled with its own cancelation method; `onExit` runs
    if it is defined and any **Action** of the **Service** has run; then every **Environment** entered is exited in
    reverse order, as at the end of any **Session**. Then the working directory is deleted and the host's allocated
@@ -351,17 +351,17 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
    any **Service** that lists it in its `dependencies`, or whose **Sessions** enter an **Environment** that lists it,
    has a **Service Session**; a **Service** that other **Services** depend on is therefore suspended only after they
    are, which requires them to be `KEEP` **Services** too.
-10. A health-check probe in flight when `onRun` exits is canceled, with its cancelation method when it is an **Action**,
-    and its result is discarded, whether the instance was **READY** or not. No probe result or `openjd_service_ready`
-    line that the scheduler acts on after it has learned that `onRun` has exited makes an instance **READY** or keeps it
-    **READY**. The scheduler learns of the exit some time after it happens. Where it can ask the **Service host**'s
-    operating system, it may ask whether `onRun`'s process has exited before it acts on a probe result, an
-    `openjd_service_ready` line, the end of `readinessTimeoutSeconds` or the instance becoming **UNHEALTHY**. A process
-    that has exited does not by itself mean that `onRun` has: the scheduler may then read the rest of `onRun`'s output
-    for a time it bounds, and when `onRun` exits within that time it takes the exit first; otherwise it acts on the
-    event. Taken this way, an exit may be ordered before one of these events that came before it, but never after one
-    that came after it. Whether that exit is a failure is decided by [Service failure and
-    restart](#service-failure-and-restart).
+10. A health-check probe in flight when the scheduler learns that `onRun` has exited is canceled, with its cancelation
+    method when it is an **Action**, and its result is discarded, whether the instance was **READY** or not. No probe
+    result or `openjd_service_ready` line that the scheduler acts on after it has learned that `onRun` has exited makes
+    an instance **READY** or keeps it **READY**. The scheduler learns of the exit some time after it happens. Where it
+    can ask the **Service host**'s operating system whether `onRun`'s process has exited, it may ask before it acts on a
+    probe result, an `openjd_service_ready` line, the end of `readinessTimeoutSeconds` or the instance becoming
+    **UNHEALTHY**, and if the process has exited, wait a time it bounds for `onRun` to exit. If `onRun` exits in that
+    time, the scheduler acts on the exit, and not on the event or on any `openjd_service_ready` line read in that time;
+    otherwise it acts on the event, then on what it read in that time, in order. So an exit may be taken as coming
+    before one of these events that it followed, but never after one that it preceded. Whether that exit is a failure is
+    decided by [Service failure and restart](#service-failure-and-restart).
 
 ### Service failure and restart
 
