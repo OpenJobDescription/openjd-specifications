@@ -309,25 +309,24 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
    completes, when the **Service** is suspended (constraint 9), and when it is stopped under step 7 or step 8. In each
    such **Session** the scheduler first exits those **Environments**, together with every **Environment** entered after
    them, in reverse order, so an **Environment**'s `onExit` that reaches the **Service** finds it not yet stopped, at
-   the endpoint the **Environment** read. A **Session** on a host that the scheduler has lost (it has determined by its
-   own means that the host is gone or unreachable, as step 6 says of a **Service host**) counts as having exited those
-   **Environments**, and the scheduler does not wait for it. When the scope completes, the **Session** may stay open for
-   Tasks that need none of them. Before a suspension or a stop under step 7 or 8 the scheduler ends the whole
-   **Session**, because the **Service** will begin a new **Service Session**, after which the **Session**'s Tasks would
-   otherwise keep running with the old endpoint; after the scope completes, nothing later in the **Session** reads it.
-   After an instance failure or a start failure, whether the **Service** is relaunched in a new **Service Session** on
-   the same host under step 3 or relocated under step 5, or becomes **FAILED**, its **Service Session** ends without
-   waiting for these **Sessions**, or for the **Services** that depend on it (constraint 4): the instance has failed
-   (step 2 cancels it if it is still running), or after a start failure none was launched, so their **Environments**'
-   `onExit` cannot rely on reaching it. Step 8 ends such a **Session** once the scheduler has decided that the
-   **Service** will begin a new **Service Session**, and a **Session** inside an **Environment** that lists a **FAILED**
-   **Service** ends as any **Session** does once step 4 has failed and canceled its Tasks. As after a failure, an
-   **Environment**'s `onExit` cannot rely on reaching the **Service** after the **Service**'s scope completes, or once a
-   suspension or a stop under step 7 or 8 has been decided: the scheduler does not stop a **Service** whose current
-   instance has not failed while a **Session** is still inside an **Environment** that lists it, but its `onRun` may
-   still exit on its own, and nothing observed then is a failure, so it is not relaunched; after a suspension or a stop
-   under step 7 or 8 it is started again only in a new **Service Session** (constraint 8). An **Environment**'s `onExit`
-   that reaches a **Service** should not fail when it cannot reach it, since a failed `onExit` fails its **Session**.
+   the endpoint the **Environment** read. When the scope completes, the **Session** may stay open for Tasks that need
+   none of them. Before a suspension or a stop under step 7 or 8 the scheduler ends the whole **Session**, because the
+   **Service** will begin a new **Service Session**, after which the **Session**'s Tasks would otherwise keep running
+   with the old endpoint; after the scope completes, nothing later in the **Session** reads it. A **Session** on a host
+   that the scheduler has lost (it has determined by its own means that the host is gone or unreachable, as step 6 says
+   of a **Service host**) counts as having exited those **Environments**, and the scheduler does not wait for it. After
+   an instance failure or a start failure, whether the **Service** is relaunched in a new **Service Session** on the
+   same host under step 3 or relocated under step 5, or becomes **FAILED**, its **Service Session** ends without waiting
+   for these **Sessions**, or for the **Services** that depend on it (constraint 4): the instance has failed (step 2
+   cancels it if it is still running), or after a start failure none was launched, so their **Environments**' `onExit`
+   cannot rely on reaching it. Step 8 ends such a **Session** once the scheduler has decided that the **Service** will
+   begin a new **Service Session**, and a **Session** inside an **Environment** that lists a **FAILED** **Service** ends
+   as any **Session** does once step 4 has failed and canceled its Tasks. As after a failure, an **Environment**'s
+   `onExit` cannot rely on reaching the **Service** after the **Service**'s scope completes, or once a suspension or a
+   stop under step 7 or 8 has been decided. The scheduler does not stop the **Service** then, but its `onRun` may still
+   exit on its own, and nothing observed then is a failure, so it is not relaunched; after a suspension or a stop under
+   step 7 or 8 it is started again only in a new **Service Session** (constraint 8). An **Environment**'s `onExit` that
+   reaches a **Service** should not fail when it cannot reach it, since a failed `onExit` fails its **Session**.
 7. Before a **Service Session** ends: any running **Action** is canceled with its own cancelation method; `onExit` runs
    if it is defined and any **Action** of the **Service** has run; then every **Environment** entered is exited in
    reverse order, as at the end of any **Session**. Then the working directory is deleted and the host's allocated
@@ -359,11 +358,12 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
     has acted on either, it acts on the exit. The scheduler learns of the exit some time after it happens. Where it can
     ask the **Service host**'s operating system whether `onRun`'s process has exited, it may ask before it acts on a
     probe result, an `openjd_service_ready` line, the end of `readinessTimeoutSeconds` or the instance becoming
-    **UNHEALTHY**, and if the process has exited, wait a time it bounds for `onRun` to exit. If `onRun` exits in that
+    **UNHEALTHY**, and if the process has exited, wait for a bounded time for `onRun` to exit. If `onRun` exits in that
     time, the scheduler acts on the exit, and not on the event or on any `openjd_service_ready` line read in that time;
-    otherwise it acts on the event, then on what it read in that time, in order. So, where the scheduler asks, an exit
-    may be taken as coming before one of these events that it followed, but never after one that it preceded. Whether
-    that exit is a failure is decided by [Service failure and restart](#service-failure-and-restart).
+    otherwise it acts on the event, then on what it read in that time, in order. So for each event before which the
+    scheduler asks, an exit that followed the event may be taken as coming before it, but an exit that preceded the
+    event is never taken as coming after it. Whether that exit is a failure is decided by [Service failure and
+    restart](#service-failure-and-restart).
 
 ### Service failure and restart
 
