@@ -2649,7 +2649,9 @@ require of it, also satisfies this requirement.)
 >    `openjd_*` message under `WRAP_ACTIONS`. A wrapped `onRun`'s process is the `onWrapServiceRun` script's process,
 >    so `onRun` exits when the wrap script exits ([How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle), constraint
 >    10); a wrap script that runs the service in a container or on another host should exit when the service's main
->    process exits, not when its output closes. A failed `onWrapService*` hook has the effect the wrapped action's
+>    process exits, not when its output closes, and should stop the service when it is itself canceled, since the
+>    scheduler's termination of `onRun`'s descendants reaches only processes on the Service host that descend from the
+>    wrap script. A failed `onWrapService*` hook has the effect the wrapped action's
 >    failure would have, an `onWrapServiceHealthCheck` invocation's exit status being one probe result (see
 >    [&lt;ServiceHealthCheck&gt;](#94-servicehealthcheck)). For a wrapping environment attached from an Environment
 >    Template, this check is made when the Job is created, from the combined Job, and
