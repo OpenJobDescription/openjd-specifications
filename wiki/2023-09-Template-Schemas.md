@@ -231,7 +231,12 @@ the checks of the parameters its `environment:` entries supply and of the parame
 made only then, are not made, whichever document's Environment an entry names ([§3.2](#32-stepdependency) constraints 5,
 6 and 7, [§3.2.1](#321-resolving-external-environments) item 1, and resolving a value given as a format string), and an
 Environment's *enableIf* or *hostRequirements* that only such a Service would have read is evaluated or resolved once
-for the Job, as for one that is evaluated or resolved for no Step (§7.4.1 steps 6 and 8). The errors that §7.4.1 steps 2
+for the Job, as for one that is evaluated or resolved for no Step (§7.4.1 steps 6 and 8). Whether an attached Service's
+scope is empty depends on which Environments the Sessions of the Steps, and of the Services that depend on it, enter
+([Service scope](#91-service-scope) rules 2 and 3). So it is decided from the results of §7.4.1 steps 4 to 6 for the
+Steps, and then for the Services in dependency order, dependents first, each Service's steps 5 and 6 being taken once
+its scope is known not to be empty. Steps 5 to 8 are taken for an attached Service only once its scope is known, and the
+evaluations and resolutions once for the Job of steps 6 and 8 come after every Service's. The errors that §7.4.1 steps 2
 to 4 find in its entries, and other checks made when the Job is created, such as that a *maxRestarts* given as a format
 string resolves to 0 or greater ([§9.5.1](#951-numeric-fmtstring-fields)), are made whatever its scope, unless the rule
 itself is limited to Services with a non-empty scope, as item 4 below is. So an ambiguous name in an enabled entry
