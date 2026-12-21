@@ -4063,7 +4063,7 @@ is running. Every other action in a Session runs one at a time. The following ru
    from *onRun* untagged. An implementation may suppress or collapse the output of invocations that succeed, provided the full output of every
    invocation that fails or exceeds its timeout is retained.
 4. Invocations of *onHealthCheck* never overlap one another and never run while *onEnter* or *onExit* is running.
-5. An invocation in progress when *onRun* exits is canceled and its result discarded (see
+5. An invocation in progress when the scheduler learns that *onRun* has exited is canceled and its result discarded (see
    [How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle), constraint 10); one in progress when the Service Session ends
    is canceled before *onExit* runs.
 6. Under the `WRAP_ACTIONS` extension, `onWrapServiceHealthCheck` runs while `onWrapServiceRun` is running. Wrap

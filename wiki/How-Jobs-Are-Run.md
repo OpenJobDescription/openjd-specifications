@@ -354,12 +354,14 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
 10. A health-check probe in flight when the scheduler learns that `onRun` has exited is canceled, with its cancelation
     method when it is an **Action**, and its result is discarded, whether the instance was **READY** or not. No probe
     result or `openjd_service_ready` line that the scheduler acts on after it has learned that `onRun` has exited makes
-    an instance **READY** or keeps it **READY**. The scheduler learns of the exit some time after it happens. Where it
-    can ask the **Service host**'s operating system whether `onRun`'s process has exited, it may ask before it acts on a
-    probe result, an `openjd_service_ready` line, the end of `readinessTimeoutSeconds` or the instance becoming
-    **UNHEALTHY**, and if the process has exited, wait a time it bounds for `onRun` to exit. If `onRun` exits in that
-    time, the scheduler acts on the exit, and not on the event or on any `openjd_service_ready` line read in that time;
-    otherwise it acts on the event, then on what it read in that time, in order. So an exit may be taken as coming
+    an instance **READY** or keeps it **READY**. When it learns of the exit together with a probe result, an
+    `openjd_service_ready` line, the end of `readinessTimeoutSeconds` or the instance becoming **UNHEALTHY**, it acts on
+    the exit. The scheduler learns of the exit some time after it happens. Where it can ask the **Service host**'s
+    operating system whether `onRun`'s process has exited, it may ask before it acts on a probe result, an
+    `openjd_service_ready` line, the end of `readinessTimeoutSeconds` or the instance becoming **UNHEALTHY**, and if the
+    process has exited, wait a time it bounds for `onRun` to exit. If `onRun` exits in that time, the scheduler acts on
+    the exit, and not on the event or on any `openjd_service_ready` line read in that time; otherwise it acts on the
+    event, then on what it read in that time, in order. So, where the scheduler asks, an exit may be taken as coming
     before one of these events that it followed, but never after one that it preceded. Whether that exit is a failure is
     decided by [Service failure and restart](#service-failure-and-restart).
 
