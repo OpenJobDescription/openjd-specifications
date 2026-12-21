@@ -361,15 +361,20 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
     result or `openjd_service_ready` line that the scheduler acts on after it has learned that `onRun` has exited makes
     an instance **READY** or keeps it **READY**. When it learns of the exit and of a probe result, an
     `openjd_service_ready` line, the end of `readinessTimeoutSeconds` or the instance becoming **UNHEALTHY** before it
-    has acted on either, it acts on the exit. The scheduler learns of the exit some time after it happens. Where it can
-    ask the **Service host**'s operating system whether `onRun`'s process has exited, it may ask before it acts on a
-    probe result, an `openjd_service_ready` line, the end of `readinessTimeoutSeconds` or the instance becoming
-    **UNHEALTHY**, and if the process has exited, wait for a bounded time for `onRun` to exit. If `onRun` exits in that
-    time, the scheduler acts on the exit, and not on the event or on any `openjd_service_ready` line read in that time;
-    otherwise it acts on the event, then on what it read in that time, in order. So for each event before which the
-    scheduler asks, an exit that followed the event may be taken as coming before it, but an exit that preceded the
-    event is never taken as coming after it. Whether that exit is a failure is decided by [Service failure and
-    restart](#service-failure-and-restart).
+    has acted on either, it acts on the exit. `onRun` exits when its process exits, whether or not processes it started
+    still hold its stdout or stderr open. If they do, the scheduler reads that output for a bounded time after the
+    process has exited and then treats `onRun` as exited, without waiting for the output to close; lines it reads in
+    that time are handled as the rest of this constraint says. A process that `onRun` started is not `onRun`, and this
+    constraint adds no rule for one that is still running: canceling `onRun` while its process runs reaches it as that
+    **Action**'s cancelation method says, and once `onRun` has exited it is treated as any process that outlives the
+    **Action** that started it. The scheduler learns of the exit some time after it happens. Where it can ask the
+    **Service host**'s operating system whether `onRun`'s process has exited, it may ask before it acts on a probe
+    result, an `openjd_service_ready` line, the end of `readinessTimeoutSeconds` or the instance becoming **UNHEALTHY**.
+    If the process has exited, `onRun` has exited: the scheduler may first read the output that is left, for a bounded
+    time as above, and then acts on the exit, and not on the event or on any `openjd_service_ready` line it has not yet
+    acted on. So for each event before which the scheduler asks, an exit that followed the event may be taken as coming
+    before it, but an exit that preceded the event is never taken as coming after it. Whether that exit is a failure is
+    decided by [Service failure and restart](#service-failure-and-restart).
 
 ### Service failure and restart
 
@@ -405,8 +410,9 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
    an earlier Service Session, fails on its own and is retried under the ordinary Task retry rules, re-resolving
    `Service.*` when it runs again, and in a new **Session** where step 8 ends its old one; a Task that no longer needs
    the **Service** completes normally.
-2. If `onRun` is still running (the readiness-timeout, **UNHEALTHY**, and `openjd_fail` cases) the scheduler cancels
-   it and waits for it to exit; constraint 5 above forbids a second `onRun` in the **Session** before then.
+2. If `onRun` is still running (the readiness-timeout, **UNHEALTHY**, and `openjd_fail` cases) the scheduler cancels it
+   and waits for it to exit, which it does when its process exits (lifecycle constraint 10); constraint 5 above forbids
+   a second `onRun` in the **Session** before then.
 3. If the **Service**'s restart policy has restarts remaining, the scheduler relaunches the **Service**. If the policy's
    `completedTasks` is `RERUN`, every Task in the scope that had completed successfully is first returned to the queue,
    except the Tasks of a Step that has failed or that is in the scope of a **FAILED** **Service** (step 7); with `KEEP`,
