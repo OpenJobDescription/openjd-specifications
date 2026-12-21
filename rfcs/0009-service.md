@@ -879,8 +879,8 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
   and one `onRun` at a time, when a Service Session ends and what happens before it does, a new Service Session after
   one ends, lazy start, suspension of a `KEEP` Service, and probes in flight when the scheduler learns that `onRun` has
   exited, and how probe results and `openjd_service_ready` lines are ordered against that exit. `onRun` exits when its
-  process exits: if processes it started keep its output open, the scheduler reads that output for a bounded time and
-  then treats `onRun` as exited. Whenever a Service whose current instance has not failed is stopped (its scope
+  process exits: if processes it started keep its output open, the scheduler may read that output for a bounded time,
+  but does not wait for it to close. Whenever a Service whose current instance has not failed is stopped (its scope
   completes, it is suspended, or step 7 or 8 stops it), each Session still inside an Environment that lists the Service,
   or a Step Environment of a Step that lists it, first exits those Environments, so the scheduler has not stopped the
   Service when their `onExit` runs; a Session on a host the scheduler has lost counts as having exited them, and is
@@ -960,9 +960,9 @@ decided. The new Service Session and its instance are judged by the ordinary rul
 
 The exit is the exit of `onRun`'s process. A service whose main process dies while a child it started still holds its
 output open has exited: if the scheduler waited for that output to close, a dead service would count as running for as
-long as the child lived, and its Tasks would keep being scheduled against it. So the scheduler reads that output for a
-bounded time and then treats `onRun` as exited. A service that hands its work to a child process must therefore keep its
-main process running for as long as it serves.
+long as the child lived, and its Tasks would keep being scheduled against it. So the scheduler may read that output for
+a bounded time, but does not wait for it to close. A service that hands its work to a child process must therefore keep
+its main process running for as long as it serves.
 
 `openjd_fail` from *onRun* is treated the same way, and proactively: a service that has detected it
 cannot serve (a corrupt store, a lost license) need not hang around until something notices. It
@@ -1405,6 +1405,10 @@ These were hard to implement or are left open:
    enter an Environment that lists the Service against an instance that has already failed, which lifecycle constraint 3
    and step 8 of [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) forbid. A fix is
    pending.
+6. **When `onRun` has exited.** `openjd run` treats a Service's `onRun` as running until its stdout and stderr close. A
+   Service whose `onRun` process exits while a process it started keeps that output open is therefore treated as
+   running, and the run can report success, although lifecycle constraint 10 of [How Jobs Are
+   Run](../wiki/How-Jobs-Are-Run.md#service-lifecycle) says `onRun` has exited when its process exits. A fix is pending.
 
 Further fixes from the prototype's latest audit are also pending; the prototype head named above does not have them yet.
 

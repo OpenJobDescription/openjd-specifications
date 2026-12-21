@@ -2646,7 +2646,10 @@ require of it, also satisfies this requirement.)
 >    Template and an entity of the offending kind is known then to enter it, and is otherwise made when the Job
 >    is created, naming the environment and the kind of session. A wrapped Service `onEnter`'s `openjd_env` messages
 >    and a wrapped `onRun`'s `openjd_service_ready` line are recognized on the wrap script's stdout, as for every
->    `openjd_*` message under `WRAP_ACTIONS`. A failed `onWrapService*` hook has the effect the wrapped action's
+>    `openjd_*` message under `WRAP_ACTIONS`. A wrapped `onRun`'s process is the `onWrapServiceRun` script's process,
+>    so `onRun` exits when the wrap script exits ([How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle), constraint
+>    10); a wrap script that runs the service in a container or on another host should exit when the service's main
+>    process exits, not when its output closes. A failed `onWrapService*` hook has the effect the wrapped action's
 >    failure would have, an `onWrapServiceHealthCheck` invocation's exit status being one probe result (see
 >    [&lt;ServiceHealthCheck&gt;](#94-servicehealthcheck)). For a wrapping environment attached from an Environment
 >    Template, this check is made when the Job is created, from the combined Job, and
