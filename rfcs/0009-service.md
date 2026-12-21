@@ -875,17 +875,18 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
   until their Services are READY, stop order, one Session and one `onRun` at a time, when a Service Session ends and
   what happens before it does, a new Service Session after one ends, lazy start, suspension of a `KEEP` Service, and
   probes in flight when the scheduler learns that `onRun` has exited, and how probe results and `openjd_service_ready`
-  lines are judged once `onRun` has exited. Whenever a Service whose current instance has not failed is stopped (its
-  scope completes, it is suspended, or step 7 or 8 stops it), each Session still inside an Environment that lists the
-  Service, or a Step Environment of a Step that lists it, first exits those Environments, so the scheduler has not
-  stopped the Service when their `onExit` runs; a Session on a host the scheduler has lost counts as having exited them.
-  When the scope completes, such a Session may stay open; before the other stops, the whole Session is ended. After an
-  instance or start failure that ends the Service Session (a relaunch in a new Session, a relocation, or FAILED), it
-  ends without waiting for those Sessions or for the Services that depend on it; step 8 then ends the Sessions and stops
-  the dependents, or, for a FAILED Service, they end as the scope fails. After the scope completes, or once a suspension
-  or a stop under step 7 or 8 has been decided, the Service may still exit on its own without that being a failure.
-  Since a failed `onExit` fails its Session, an Environment's `onExit` that reaches a Service should not fail when it
-  cannot reach it. The Basic Example [Execution order](#execution-order) shows the order of a start and a stop.
+  lines are judged once the scheduler learns that `onRun` has exited, and when it may take the exit first. Whenever a
+  Service whose current instance has not failed is stopped (its scope completes, it is suspended, or step 7 or 8 stops
+  it), each Session still inside an Environment that lists the Service, or a Step Environment of a Step that lists it,
+  first exits those Environments, so the scheduler has not stopped the Service when their `onExit` runs; a Session on a
+  host the scheduler has lost counts as having exited them. When the scope completes, such a Session may stay open;
+  before the other stops, the whole Session is ended. After an instance or start failure that ends the Service Session
+  (a relaunch in a new Session, a relocation, or FAILED), it ends without waiting for those Sessions or for the Services
+  that depend on it; step 8 then ends the Sessions and stops the dependents, or, for a FAILED Service, they end as the
+  scope fails. After the scope completes, or once a suspension or a stop under step 7 or 8 has been decided, the Service
+  may still exit on its own without that being a failure. Since a failed `onExit` fails its Session, an Environment's
+  `onExit` that reaches a Service should not fail when it cannot reach it. The Basic Example [Execution
+  order](#execution-order) shows the order of a start and a stop.
 * [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) defines instance failures and
   start failures and the scheduler's steps after one: canceling or keeping running Tasks, relaunching under the restart
   policy, FAILED, relocation, host loss, `RERUN` and Step dependencies, and the Services that depend on a relaunched
@@ -989,8 +990,8 @@ writes it as `port: 6379`, or takes it from a Job Parameter with `port: "{{ Para
 the name stays the same either way, so nothing that references the port changes.
 
 Every Service declares at least one port, because the endpoint is how its clients find it. That has a cost for a Service
-that talks only over a protocol that picks its own ports, such as DDS: it must still declare a port it does not need for
-its clients, for example a TCP status port that it serves.
+that talks only over a protocol that picks its own ports, such as DDS (Data Distribution Service): it must still declare
+a port it does not need for its clients, for example a TCP status port that it serves.
 
 ### `restartPolicy.completedTasks` is per-Service and required when relaunch is allowed
 
