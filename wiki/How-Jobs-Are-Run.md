@@ -430,10 +430,11 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
    Session** has been decided, or after the current instance, launched in that **Service Session**, has failed (as
    above); in the last case the relaunch that step 3 planned in that **Service Session** begins a new one instead,
    without consuming another restart. Losing the host of a new **Service Session** before its `onRun` is launched is an
-   instance failure. In every case the scheduler must not wait for `onExit`, **Environment** exits, or working-directory
-   cleanup there; it releases the host's allocations, and after an instance failure proceeds to steps 1–4. If the host
-   later reappears the scheduler should terminate any surviving service process and remove the working directory, but
-   the **Service**'s state is unaffected.
+   instance failure, unless it comes after the scope has completed or once an end of that **Service Session** has been
+   decided. In every case the scheduler must not wait for `onExit`, **Environment** exits, or working-directory cleanup
+   there; it releases the host's allocations, and after an instance failure proceeds to steps 1–4. If the host later
+   reappears the scheduler should terminate any surviving service process and remove the working directory, but the
+   **Service**'s state is unaffected.
 7. **`RERUN` and Step dependencies.** `RERUN` returns the completed Tasks of every Step in the **Service**'s scope to
    the queue (step 3), so each of those Steps returns to a pending state; a Step that depends on a returned Step,
    directly or transitively through *dependsOn* or *step* entries, returns to pending as well, with its completed Tasks

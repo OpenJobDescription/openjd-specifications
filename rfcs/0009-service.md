@@ -1325,9 +1325,12 @@ These parts of the proposal changed while the prototype was developed alongside 
    evaluated, or its *hostRequirements* resolved, for a Service counts as one for a Step. An attached Service with an
    empty scope takes no part in steps 5 to 8 of §7.4.1, so no Environment's *enableIf* is evaluated and no
    *hostRequirements* are resolved for it, and the values of its `environment:` entries and the parameters it must
-   supply are not checked ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)). One
-   part differs: the prototype still resolves such a Service's own *hostRequirements*, which the specification leaves
-   unresolved, so an error in them, such as an *anyOf* that resolves to no values, rejects the Job.
+   supply are not checked ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)). Two
+   parts differ. The prototype still resolves such a Service's own *hostRequirements*, which the specification leaves
+   unresolved, so an error in them, such as an *anyOf* that resolves to no values, rejects the Job. It also takes steps
+   5 and 6 for every attached Service before the scopes are known, and keeps their errors only for a Service whose scope
+   is not empty, but its check of §3.2 constraint 12 still includes the edges from the Sessions of an attached Service
+   whose scope is empty, so a cycle among such Services that is known only when the Job is created rejects the Job.
 4. **A Service enters only Environments of its own and earlier documents.** When a queue's Service could enter every
    Environment of the Job, an Environment that a later document added could list a Service and close a cycle that no
    single document contains. With this rule, every cycle is within one document (see [Service Sessions enter the Job's
@@ -1386,12 +1389,13 @@ These were hard to implement or are left open:
    without Task retries, such as `openjd run`, does with a Task that fails against an UNREADY `KEEP` Service is left
    open: there, it fails the run.
 5. **When `openjd run` watches its Services.** `openjd run` notices a Service's `onRun` exit only while a Task runs,
-   while an Environment exits, or when its readiness gate checks them, which it does before every Task and before
-   Environments are entered; `specs/sessions/service-session.md` lists the places where it watches. A Service that fails
-   while a Task Session is ending after a gate, while the runner waits for another Service's start or relaunch to
-   finish, or while Environments are being entered is noticed late, and a Session can enter an Environment that lists
-   the Service against an instance that has already failed, which lifecycle constraint 3 and step 8 of [Service failure
-   and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) forbid. A fix is pending.
+   while an Environment exits, or when its readiness gate checks them, which it does before every Task, and before the
+   next Step's Environments are entered when a failure is pending or a start or relaunch is under way;
+   `specs/sessions/service-session.md` lists the places where it watches. A Service that fails while a Task Session is
+   ending after a gate, while the runner waits for another Service's start or relaunch to finish, or while Environments
+   are being entered is noticed late, and a Session can enter an Environment that lists the Service against an instance
+   that has already failed, which lifecycle constraint 3 and step 8 of [Service failure and
+   restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) forbid. A fix is pending.
 
 Further fixes from the prototype's latest audit are also pending; the prototype head named above does not have them yet.
 
