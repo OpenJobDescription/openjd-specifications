@@ -986,6 +986,10 @@ may choose its numbers, or let the scheduler choose them. An author who needs a 
 writes it as `port: 6379`, or takes it from a Job Parameter with `port: "{{ Param.CachePort }}"`;
 the name stays the same either way, so nothing that references the port changes.
 
+Every Service declares at least one port, because the endpoint is how its clients find it. That has a cost for a
+Service that talks only over a protocol that picks its own ports, such as DDS: it must still declare a port it does not
+need for its clients, for example as a status port.
+
 ### `restartPolicy.completedTasks` is per-Service and required when relaunch is allowed
 
 The two motivating examples pull in opposite directions: a cache loses nothing of consequence when it restarts, while a
