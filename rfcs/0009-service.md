@@ -873,8 +873,8 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
   scheduler must satisfy: ports and addresses fixed before any action runs, ordering against `dependencies`, Tasks held
   until their Services are READY, stop order, one Session and one `onRun` at a time, when a Service Session ends and
   what happens before it does, a new Service Session after one ends, lazy start, suspension of a `KEEP` Service, and
-  probes in flight when `onRun` exits, and that a probe result or `openjd_service_ready` line acted on after the
-  scheduler learns that `onRun` has exited neither makes nor keeps an instance READY. Whenever a Service whose current
+  probes in flight when `onRun` exits, and probe results or `openjd_service_ready` lines acted on after the scheduler
+  learns that `onRun` has exited, which neither make nor keep an instance READY. Whenever a Service whose current
   instance has not failed is stopped (its scope completes, it is suspended, or step 7 or 8 stops it), each Session still
   inside an Environment that lists the Service, or a Step Environment of a Step that lists it, first exits those
   Environments, so their `onExit` still reaches the Service; a Session on a host the scheduler has lost counts as having
@@ -882,9 +882,9 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
   ended. After an instance or start failure that ends the Service Session (a relaunch in a new Session, a relocation, or
   FAILED), it ends without waiting for those Sessions or for the Services that depend on it; step 8 then ends the
   Sessions and stops the dependents, or, for a FAILED Service, they end as the scope fails. After the scope completes,
-  or once a suspension or a stop under step 7 or 8 has been decided, the Service may still exit on its own and is not
-  relaunched in that Service Session, so an Environment's `onExit` that reaches a Service should not fail when it cannot
-  reach it. The Basic Example [Execution order](#execution-order) shows the order of a start and a stop.
+  or once a suspension or a stop under step 7 or 8 has been decided, the Service may still exit on its own, and that is
+  not a failure, so an Environment's `onExit` that reaches a Service should not fail when it cannot reach it. The Basic
+  Example [Execution order](#execution-order) shows the order of a start and a stop.
 * [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) defines instance failures and
   start failures and the scheduler's steps after one: canceling or keeping running Tasks, relaunching under the restart
   policy, FAILED, relocation, host loss, `RERUN` and Step dependencies, and the Services that depend on a relaunched
@@ -989,8 +989,8 @@ the name stays the same either way, so nothing that references the port changes.
 
 Every Service declares at least one port, because the endpoint is how its clients find it. That has a cost for a Service
 that talks only over a protocol that picks its own ports, such as DDS: it must still declare a port it does not need for
-its clients, for example a status port that it serves, or a port that nothing listens on together with a `COMMAND` or
-`STDOUT` health check, since the default `TCP_CONNECT` check probes every TCP port.
+its clients, for example a TCP status port that it serves, or a port that nothing listens on together with a `COMMAND`
+or `STDOUT` health check, since a `TCP_CONNECT` check probes the Service's TCP ports.
 
 ### `restartPolicy.completedTasks` is per-Service and required when relaunch is allowed
 
