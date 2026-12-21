@@ -233,17 +233,20 @@ made only then, are not made, whichever document's Environment an entry names ([
 Environment's *enableIf* or *hostRequirements* that only such a Service would have read is evaluated or resolved once
 for the Job, as for one that is evaluated or resolved for no Step (§7.4.1 steps 6 and 8). Whether an attached Service's
 scope is empty depends on which Environments the Sessions of the Steps, and of the Services that depend on it, enter
-([Service scope](#91-service-scope) rules 2 and 3). So it is decided from the results of §7.4.1 steps 4 to 6 for the
-Steps, and then for the Services in dependency order, dependents first, each Service's steps 5 and 6 being taken once
-its scope is known not to be empty. Steps 5 to 8 are taken for an attached Service only once its scope is known, and the
-evaluations and resolutions once for the Job of steps 6 and 8 come after every Service's. The errors that §7.4.1 steps 2
-to 4 find in its entries, and other checks made when the Job is created, such as that a *maxRestarts* given as a format
-string resolves to 0 or greater ([§9.5.1](#951-numeric-fmtstring-fields)), are made whatever its scope, unless the rule
-itself is limited to Services with a non-empty scope, as item 4 below is. So an ambiguous name in an enabled entry
-(§3.2.1 item 3), or an enabled entry that does not name the document's own *environment* and does not give `required:
-false` ([§1.2](#12-environment-template) item 6 constraint 5), is reported whatever its scope. An error that template
-validation of its document finds, such as a literal value in an entry for that document's *environment* that the
-parameter's type does not accept, is reported whatever its scope.
+([Service scope](#91-service-scope) rules 2 and 3). So it is decided from the results of §7.4.1 steps 4 to 6, first for
+the Steps and then for the Services as their scopes become known: a Service's scope is known not to be empty once a Step
+is known to be in it, from those results or from steps 5 and 6 already taken for a Service that depends on it, and its
+own steps 5 and 6 are then taken, its step 5 before its own step 6. An attached Service whose scope no such result shows
+to be non-empty has an empty scope and no Sessions, so no edge from its Sessions is part of the graph of
+[§3.2](#32-stepdependency) constraint 12. Steps 5 to 8 are taken for an attached Service only once its scope is known,
+and the evaluations and resolutions once for the Job of steps 6 and 8 come after every Service's. The errors that §7.4.1
+steps 2 to 4 find in its entries, and other checks made when the Job is created, such as that a *maxRestarts* given as a
+format string resolves to 0 or greater ([§9.5.1](#951-numeric-fmtstring-fields)), are made whatever its scope, unless
+the rule itself is limited to Services with a non-empty scope, as item 4 below is. So an ambiguous name in an enabled
+entry (§3.2.1 item 3), or an enabled entry that does not name the document's own *environment* and does not give
+`required: false` ([§1.2](#12-environment-template) item 6 constraint 5), is reported whatever its scope. An error that
+template validation of its document finds, such as a literal value in an entry for that document's *environment* that
+the parameter's type does not accept, is reported whatever its scope.
 
 A `Service.*` reference resolves within its own document: in an Environment Template to the document's *services*, in a
 Job Template to its *services* or *externalServices* (see [Value References](#731-value-references)). No reference
@@ -3875,8 +3878,9 @@ Where:
     * `TCP_CONNECT` — A probe succeeds when a TCP connection to each of the listed ports (by default, every TCP port
       the Service declares) succeeds. The connection is made from the service host to the allocated `port` on the
       loopback interface, or on `bindAddress` when it is not a wildcard address (`0.0.0.0` or `::`), and is closed
-      immediately. A connection that has not completed within *readinessIntervalSeconds* of its attempt, before the
-      instance is READY, or within *healthIntervalSeconds*, after it, is abandoned, and the probe fails.
+      immediately. A connection that has not completed within *readinessIntervalSeconds* of its attempt, for a probe
+      made before the instance is READY, or within *healthIntervalSeconds*, for one made after, is abandoned, and the
+      probe fails.
     * `COMMAND` — A probe is one invocation of the Service's *onHealthCheck* action (see
       [&lt;ServiceActions&gt;](#97-serviceactions)), run in the Service Session concurrently with `onRun` (see
       [Concurrency of onHealthCheck with onRun](#971-concurrency-of-onhealthcheck-with-onrun)), and succeeds when the

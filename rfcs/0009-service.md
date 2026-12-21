@@ -1386,10 +1386,10 @@ These were hard to implement or are left open:
    without Task retries, such as `openjd run`, does with a Task that fails against an UNREADY `KEEP` Service is left
    open: there, it fails the run.
 5. **When `openjd run` watches its Services.** `openjd run` notices a Service's `onRun` exit only while a Task runs,
-   while an Environment exits, or when a gate before a Step checks them; `specs/sessions/service-session.md` lists the
-   places where it watches. A Service that fails while a Task Session is ending after a gate, while the runner waits for
-   another Service's start or relaunch to finish, or while Environments are being entered is noticed late, and a Session
-   can enter an Environment that lists the Service against an instance that has already failed, which lifecycle
+   while an Environment exits, or when the gate before each Task checks them; `specs/sessions/service-session.md` lists
+   the places where it watches. A Service that fails while a Task Session is ending after a gate, while the runner waits
+   for another Service's start or relaunch to finish, or while Environments are being entered is noticed late, and a
+   Session can enter an Environment that lists the Service against an instance that has already failed, which lifecycle
    constraint 3 and step 8 of [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart)
    forbid. A fix is pending.
 
