@@ -3860,10 +3860,11 @@ first success makes the instance READY. After the instance is READY the probe de
 *healthIntervalSeconds*, and *failureThreshold* consecutive failures make the instance UNHEALTHY, which is an instance
 failure (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)). A single successful probe resets the
 count. While the count is below the threshold the instance stays READY and nothing changes. For `TCP_CONNECT` and
-`COMMAND`, an interval is measured from the end of the previous probe. For a `STDOUT` heartbeat, the scheduler arms a
-deadline *healthIntervalSeconds* after the later of READY and the most recent `openjd_service_ready` line; a line
-before the deadline is a successful probe and re-arms it, and a deadline that passes without a line is a failed probe
-and arms the next.
+`COMMAND`, an interval is measured from the end of the previous probe (for an `onHealthCheck` invocation that is
+canceled, from when its process has exited). For a `STDOUT` heartbeat, the scheduler arms a deadline
+*healthIntervalSeconds* after the later of READY and the most recent `openjd_service_ready` line; a line before the
+deadline is a successful probe and re-arms it, and a deadline that passes without a line is a failed probe and arms the
+next.
 
 Where:
 
@@ -3871,7 +3872,8 @@ Where:
     * `TCP_CONNECT` — A probe succeeds when a TCP connection to each of the listed ports (by default, every TCP port
       the Service declares) succeeds. The connection is made from the service host to the allocated `port` on the
       loopback interface, or on `bindAddress` when it is not a wildcard address (`0.0.0.0` or `::`), and is closed
-      immediately.
+      immediately. A connection that has not completed within *readinessIntervalSeconds* of its attempt, before the
+      instance is READY, or within *healthIntervalSeconds*, after it, is abandoned, and the probe fails.
     * `COMMAND` — A probe is one invocation of the Service's *onHealthCheck* action (see
       [&lt;ServiceActions&gt;](#97-serviceactions)), run in the Service Session concurrently with `onRun` (see
       [Concurrency of onHealthCheck with onRun](#971-concurrency-of-onhealthcheck-with-onrun)), and succeeds when the
