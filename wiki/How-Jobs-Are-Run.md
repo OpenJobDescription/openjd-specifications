@@ -386,7 +386,10 @@ yet reached the process. Nor, once the scheduler has decided to end a **Service 
 suspend it (lifecycle constraint 9), is anything observed in that **Service Session** a failure of the **Service**.
 Health-check probing stops when the scope completes and when such an end is decided. These exemptions, and the end of
 probing, cover only that **Service Session**: the new **Service Session** and its instance are judged by the ordinary
-rules, and a failure of them is a failure of the **Service**.
+rules, and a failure of them is a failure of the **Service**. An instance fails at most once: once the scheduler has
+acted on an instance failure, nothing later observed of that instance (an exit, a timeout, a probe result, an
+`openjd_service_ready` line, or an `openjd_fail` line) is a failure, consumes a restart, or makes the **Service**
+**READY**.
 
 On either failure the **Service** becomes **UNREADY** (an **UNHEALTHY** instance, once its `onRun` has exited) and the
 scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can produce.
