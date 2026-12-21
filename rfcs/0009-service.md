@@ -1226,7 +1226,7 @@ second; a `COMMAND` probe starts a process, so it runs every 5 seconds. After RE
 consecutive failures make the instance UNHEALTHY, so one slow probe does not relaunch it and a dead one is found in
 about 90 seconds. An `onHealthCheck` that has not finished in 30 seconds is canceled, so that after READY one hung probe
 cannot delay the next one by more than an interval. These are the defaults of Docker Compose's `healthcheck`: a
-30-second interval, a 30-second timeout, and 3 retries. A `TCP_CONNECT` probe whose connections have not all completed
+30-second interval, a 30-second timeout, and 3 retries. A `TCP_CONNECT` probe whose connections have not all succeeded
 within the interval is abandoned and fails, so a hung connect cannot hold up probing either; a connection to the service
 host's own address completes or is refused almost at once, so a second before READY and 30 seconds after leave ample
 room. `readinessTimeoutSeconds` defaults to 300 seconds, which gives a server that loads data at start time five

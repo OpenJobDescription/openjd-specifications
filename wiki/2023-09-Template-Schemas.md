@@ -3879,9 +3879,9 @@ Where:
     * `TCP_CONNECT` — A probe succeeds when a TCP connection to each of the listed ports (by default, every TCP port
       the Service declares) succeeds. The connection is made from the service host to the allocated `port` on the
       loopback interface, or on `bindAddress` when it is not a wildcard address (`0.0.0.0` or `::`), and is closed
-      immediately. A probe whose connections have not all completed within *readinessIntervalSeconds* of its start, for
-      a probe made before the instance is READY, or within *healthIntervalSeconds*, for one made after, is abandoned and
-      fails.
+      immediately. A probe fails once any of its connections is refused or fails, and a probe whose connections have not
+      all succeeded within *readinessIntervalSeconds* of its start, for a probe made before the instance is READY, or
+      within *healthIntervalSeconds*, for one made after, is abandoned and fails.
     * `COMMAND` — A probe is one invocation of the Service's *onHealthCheck* action (see
       [&lt;ServiceActions&gt;](#97-serviceactions)), run in the Service Session concurrently with `onRun` (see
       [Concurrency of onHealthCheck with onRun](#971-concurrency-of-onhealthcheck-with-onrun)), and succeeds when the
