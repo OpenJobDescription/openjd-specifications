@@ -4015,8 +4015,9 @@ Where:
 2. *onRun* — The long-lived action whose process is the service. The scheduler starts it, probes it for readiness and
    then for health, and expects it to run until canceled; an exit before then is an instance failure while the scope has
    work and no end of its current Service Session has been decided (see [How Jobs Are
-   Run](How-Jobs-Are-Run#service-failure-and-restart)). The scheduler stops the Service by canceling *onRun* according
-   to its `cancelation` method.
+   Run](How-Jobs-Are-Run#service-failure-and-restart)). *onRun* exits when its process exits, even while processes it
+   started keep its output open ([How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle), constraint 10). The scheduler
+   stops the Service by canceling *onRun* according to its `cancelation` method.
 3. *onHealthCheck* — A short action the scheduler runs repeatedly, while *onRun* is running, as the probe of a
    `healthCheck` of type `COMMAND`; its exit status is the probe result (see
    [&lt;ServiceHealthCheck&gt;](#94-servicehealthcheck) and
