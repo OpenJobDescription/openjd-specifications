@@ -1317,14 +1317,14 @@ These parts of the proposal changed while the prototype was developed alongside 
    the same pass at Job creation as the Steps: an `exclusiveGroup` supersedes its Environments, the limit on
    `environment:` entries applies per Service, and each Service of the created Job carries its own list of Environment
    statuses, as each Step does. The order in which Job creation reports a Service's errors relative to the Steps' is
-   left to implementations; the prototype reports them after the Steps' in each §7.4.1 step of RFC 0010. An
-   Environment's *enableIf* evaluated, or its *hostRequirements* resolved, for a Service counts as one for a Step. An
-   attached Service with an empty scope takes no part in steps 5 to 8 of RFC 0010's job creation, so no Environment's
-   *enableIf* is evaluated and no *hostRequirements* are resolved for it, and the values of its `environment:` entries
-   and the parameters it must supply are not checked
-   ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)). One part differs: the
-   prototype still resolves such a Service's own *hostRequirements*, which the specification leaves unresolved, so an
-   error in them, such as an *anyOf* that resolves to no values, rejects the Job.
+   left to implementations; the prototype reports them after the Steps' in each step of
+   [§7.4.1](../wiki/2023-09-Template-Schemas.md#741-job-creation-with-env_params). An Environment's *enableIf*
+   evaluated, or its *hostRequirements* resolved, for a Service counts as one for a Step. An attached Service with an
+   empty scope takes no part in steps 5 to 8 of §7.4.1, so no Environment's *enableIf* is evaluated and no
+   *hostRequirements* are resolved for it, and the values of its `environment:` entries and the parameters it must
+   supply are not checked ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)). One
+   part differs: the prototype still resolves such a Service's own *hostRequirements*, which the specification leaves
+   unresolved, so an error in them, such as an *anyOf* that resolves to no values, rejects the Job.
 4. **A Service enters only Environments of its own and earlier documents.** When a queue's Service could enter every
    Environment of the Job, an Environment that a later document added could list a Service and close a cycle that no
    single document contains. With this rule, every cycle is within one document (see [Service Sessions enter the Job's
@@ -1382,6 +1382,15 @@ These were hard to implement or are left open:
    `openjd run`, which has one host, rejects the run before it starts any Service, as §9.3 item 2 allows. What a runner
    without Task retries, such as `openjd run`, does with a Task that fails against an UNREADY `KEEP` Service is left
    open: there, it fails the run.
+5. **When `openjd run` watches its Services.** `openjd run` notices a Service's `onRun` exit only while a Task runs,
+   while an Environment exits, or when a gate before a Step checks them; `specs/sessions/service-session.md` lists the
+   places where it watches. A Service that fails while a Task Session is ending after a gate, while the runner waits for
+   another Service's start or relaunch to finish, or while Environments are being entered is noticed late, and a Session
+   can enter an Environment that lists the Service against an instance that has already failed, which lifecycle
+   constraint 3 and step 8 of [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart)
+   forbid. A fix is pending.
+
+Further fixes from the prototype's latest audit are also pending; the prototype head named above does not have them yet.
 
 ## Implementation Impact
 
