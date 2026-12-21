@@ -958,7 +958,7 @@ Service), is a failure of any kind: a probe that fails because a client Environm
 down, or a host lost while the old Service Session is being torn down, changes nothing that has not already been
 decided. The new Service Session and its instance are judged by the ordinary rules.
 
-The exit is the exit of `onRun`'s process. A service whose main process dies while a child it started still holds its
+The exit is the exit of `onRun`'s process. A service whose main process exits while a process it started still holds its
 output open has exited: if the scheduler waited for that output to close, a dead service would count as running for as
 long as the child lived, and its Tasks would keep being scheduled against it. So the scheduler may read that output for
 a bounded time, but does not wait for it to close. A service that hands its work to a child process must therefore keep
