@@ -282,7 +282,8 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
    Step **Environment** of a Step that lists it, runs no further Tasks once the scheduler has decided that the
    **Service** will begin a new **Service Session** ([Service failure and restart](#service-failure-and-restart) steps 7
    and 8, and constraint 6). This applies also to a **Session** that is still running such an **Environment**'s
-   `onEnter` at that moment.
+   `onEnter` at that moment. While a Task is held because a **Service** is not **READY**, the scheduler should show
+   which **Services** it is waiting for, so that it can be told apart from a Task waiting for a host.
 4. A **Service** is stopped before any **Service** it depends on, except one whose current instance has failed: after an
    instance or start failure, a **Service**'s **Service Session** ends without waiting for the **Services** that depend
    on it (constraint 6). Step 8 then stops them, or, when the **Service** becomes **FAILED**, they stop as their scopes
@@ -409,7 +410,9 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
    completed successfully fails, and is not retried under the Task retry rules, since a retry would need the
    **Service**: a running Task is canceled, and a Task not yet run is not scheduled. Tasks that completed successfully
    keep that result. Every Step in the scope that has not completed then fails, and with it the Job when the scope is
-   every Step. The **Service Session** is then ended per constraint 6.
+   every Step. The failure recorded on each Task and Step that fails this way should name the **Service** and the reason
+   for its last failure, such as its `openjd_fail` message or its exit status, since a Task that never ran has no log of
+   its own. The **Service Session** is then ended per constraint 6.
 5. **Relocation.** Relaunching in a new **Service Session** on a different host is relocation. It counts as one
    relaunch, is governed by the same restart policy, and changes every `Service.<name>.*` value. When relocating away
    from a host that is still available, constraint 7 above applies to the old **Session** in full.
@@ -486,6 +489,12 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
    canceled and returned to the queue, or left to finish or fail on its own, as step 1 and the paragraph above decide,
    and the **Session** ends after it. A relaunch within the same **Service Session** keeps the same ports and requires
    nothing of these **Sessions**.
+
+A **Service** that the scheduler cannot place, because no host it can use meets its requirements or none comes free,
+would otherwise stay **UNREADY**, with the Tasks of its scope held (lifecycle constraint 3), without limit. A scheduler
+should apply its own placement timeout to such a **Service**, and when it gives up, the **Service** becomes **FAILED**
+and its scope fails as step 4 says, with the failure naming the **Service** and that it could not be placed. This is
+neither kind of failure above, and the restart policy is not consulted.
 
 A Task failure never fails a **Service**. Because a lost host takes the **Service**'s state with it, authors of stateful
 **Services** should require non-preemptible capacity with the `attr.worker.preemptible` host requirement, and should
