@@ -3870,9 +3870,10 @@ Where:
     * `COMMAND` — A probe is one invocation of the Service's *onHealthCheck* action (see
       [&lt;ServiceActions&gt;](#97-serviceactions)), run in the Service Session concurrently with `onRun` (see
       [Concurrency of onHealthCheck with onRun](#971-concurrency-of-onhealthcheck-with-onrun)), and succeeds when the
-      invocation exits with status 0 while `onRun` is still running. The action's own `timeout` (default: 30 seconds)
-      bounds one invocation; an invocation that exceeds it is canceled and is one failed probe, as is any exit status
-      other than 0. Neither is by itself a failure of the Service.
+      invocation exits with status 0 while `onRun` is still running, as the scheduler knows it ([How Jobs Are
+      Run](How-Jobs-Are-Run#service-lifecycle), constraint 10). The action's own `timeout` (default: 30 seconds) bounds
+      one invocation; an invocation that exceeds it is canceled and is one failed probe, as is any exit status other
+      than 0. Neither is by itself a failure of the Service.
     * `STDOUT` — A probe is a line of the form `openjd_service_ready: <message>` written to stdout by the `onRun`
       action, with the same syntax as the other `openjd_*` messages (see [How Jobs Are
       Run](How-Jobs-Are-Run#stdoutstderr-messages)). The first such line makes the instance READY; `<message>` has no
