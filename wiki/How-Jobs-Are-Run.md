@@ -321,12 +321,13 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
    (step 2 cancels it if it is still running), or after a start failure none was launched, so their **Environments**'
    `onExit` cannot rely on reaching it. Step 8 ends such a **Session** once the scheduler has decided that the
    **Service** will begin a new **Service Session**, and a **Session** inside an **Environment** that lists a **FAILED**
-   **Service** ends as any **Session** does once step 4 has failed and canceled its Tasks. Nor can an **Environment**'s
-   `onExit` rely on reaching the **Service** after the **Service**'s scope completes, or once a suspension or a stop
-   under step 7 or 8 has been decided: the scheduler does not stop a **Service** whose current instance has not failed
-   while a **Session** is still inside an **Environment** that lists it, but its `onRun` may still exit on its own, and
-   nothing observed then is a failure that would relaunch it. An **Environment**'s `onExit` that reaches a **Service**
-   should not fail when it cannot reach it, since a failed `onExit` fails its **Session**.
+   **Service** ends as any **Session** does once step 4 has failed and canceled its Tasks. As after a failure, an
+   **Environment**'s `onExit` cannot rely on reaching the **Service** after the **Service**'s scope completes, or once a
+   suspension or a stop under step 7 or 8 has been decided: the scheduler does not stop a **Service** whose current
+   instance has not failed while a **Session** is still inside an **Environment** that lists it, but its `onRun` may
+   still exit on its own, and nothing observed then is a failure, so it is not relaunched while those **Sessions**
+   remain. An **Environment**'s `onExit` that reaches a **Service** should not fail when it cannot reach it, since a
+   failed `onExit` fails its **Session**.
 7. Before a **Service Session** ends: any running **Action** is canceled with its own cancelation method; `onExit` runs
    if it is defined and any **Action** of the **Service** has run; then every **Environment** entered is exited in
    reverse order, as at the end of any **Session**. Then the working directory is deleted and the host's allocated
