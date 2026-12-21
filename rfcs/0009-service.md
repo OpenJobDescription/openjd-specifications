@@ -634,8 +634,10 @@ This RFC is additive and gated by the `SERVICE` extension name declared under RF
   ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates) item 4). By RFC 0010's
   *activation* rules ([§4](../wiki/2023-09-Template-Schemas.md#4-environment)), a queue that attaches such a wrapper
   from a document that lists neither `SERVICE` nor `ENV_PARAMS` rejects every Job with a Service whose Sessions enter
-  it. The wrapper's author fixes this by defining the hooks, or by listing `ENV_PARAMS` and letting Services leave the
-  wrapper out; a wrapper that must still be entered by every Session defines the hooks and sets `activation: ALWAYS`.
+  it. The wrapper's author fixes this by listing `SERVICE` and defining the hooks, or by listing `ENV_PARAMS` and `EXPR`
+  and making the wrapper `ON_REQUEST`, or `BY_DEFAULT` so that Services can decline it
+  ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates) item 4); a wrapper that must
+  still be entered by every Session defines the hooks and sets `activation: ALWAYS`.
 - `attr.worker.preemptible` is a new standard attribute name that any *hostRequirements* may require, with or without
   the extension (see [`attr.worker.preemptible`](#attrworkerpreemptible)).
 
@@ -743,7 +745,8 @@ own Services](#environment-templates-list-only-their-own-services)).
   ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)).
 * [§3](../wiki/2023-09-Template-Schemas.md#3-steptemplate) item 4 says that a Step's `dependencies` may name Services,
   and the paragraph after the item list that a Step need not repeat a Step dependency that a Service it lists already
-  carries. *stepEnvironments* constraint 3 points to the rule that a Step Environment has no `dependencies` of its own.
+  carries for ordering, and what listing it too changes under `RERUN`. *stepEnvironments* constraint 3 points to the
+  rule that a Step Environment has no `dependencies` of its own.
 * [§4](../wiki/2023-09-Template-Schemas.md#4-environment) item 8 adds `dependencies` to an Environment: the Services
   whose clients it configures. Every entity whose Sessions enter the Environment depends on each Service it lists.
 * [§9](../wiki/2023-09-Template-Schemas.md#9-service-extension-service) item 4 gives a Service's own `dependencies`: the

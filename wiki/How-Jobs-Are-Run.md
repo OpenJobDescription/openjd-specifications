@@ -399,8 +399,9 @@ scheduler takes steps 1–4; steps 5–8 govern the outcomes those steps can pro
 1. If the **Service**'s `completedTasks` is `RERUN`, the scheduler cancels every running Task in the scope, other than
    one of a Step that has failed or that is in the scope of a **FAILED** **Service** (step 7); each is returned to the
    queue to run again once the **Service** is **READY**, and this is not counted as a Task failure. If it is `KEEP`,
-   running Tasks continue. A Task that needs the **Service** while it is not **READY**, or that holds the endpoint of an
-   earlier Service Session, fails on its own and is retried under the ordinary Task retry rules, re-resolving
+   running Tasks continue. A *completedTasks* that is omitted, which is permitted only when *maxRestarts* is 0, leaves
+   running Tasks to step 4. A Task that needs the **Service** while it is not **READY**, or that holds the endpoint of
+   an earlier Service Session, fails on its own and is retried under the ordinary Task retry rules, re-resolving
    `Service.*` when it runs again, and in a new **Session** where step 8 ends its old one; a Task that no longer needs
    the **Service** completes normally.
 2. If `onRun` is still running (the readiness-timeout, **UNHEALTHY**, and `openjd_fail` cases) the scheduler cancels
@@ -532,8 +533,8 @@ earlier attachment's **Service**, a **Service** enters that attachment's client 
 A Job Template that reads the endpoint itself declares the **Service** and the ports it uses in `externalServices` (see
 [Section 9.8](2023-09-Template-Schemas#98-servicerequirement)) and lists it in `dependencies` as it would an inline
 **Service**; at submission the scheduler matches each requirement to exactly one attached **Service** of that name
-declaring those ports with the same protocols, and rejects the submission otherwise. An attached **Service** that
-nothing in the combined Job lists is never started.
+declaring those ports with the same protocols, and rejects the submission otherwise. An attached **Service** whose scope
+is empty, including one that nothing in the combined Job lists, is never started, and this is not an error.
 
 ## Session Environment Variables
 
