@@ -349,9 +349,13 @@ A scheduler must satisfy the following constraints; how it satisfies them is its
    has a **Service Session**; a **Service** that other **Services** depend on is therefore suspended only after they
    are, which requires them to be `KEEP` **Services** too.
 10. A health-check probe in flight when `onRun` exits is canceled, with its cancelation method when it is an **Action**,
-    and its result is discarded, whether the instance was **READY** or not. No probe result observed after `onRun` has
-    exited makes an instance **READY** or keeps it **READY**. Whether that exit is a failure is decided by [Service
-    failure and restart](#service-failure-and-restart).
+    and its result is discarded, whether the instance was **READY** or not. No probe result or `openjd_service_ready`
+    line that the scheduler acts on after it has learned that `onRun` has exited makes an instance **READY** or keeps it
+    **READY**. The scheduler learns of the exit some time after it happens. Where it can ask the Service host's
+    operating system whether `onRun`'s process has exited, it may ask before it acts on a probe result, a ready line,
+    the end of `readinessTimeoutSeconds` or the instance becoming **UNHEALTHY**, and when it learns of the exit together
+    with one of these, it takes the exit first: against these events an exit may be taken as earlier than it was, never
+    later. Whether that exit is a failure is decided by [Service failure and restart](#service-failure-and-restart).
 
 ### Service failure and restart
 

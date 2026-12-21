@@ -873,7 +873,8 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
   scheduler must satisfy: ports and addresses fixed before any action runs, ordering against `dependencies`, Tasks held
   until their Services are READY, stop order, one Session and one `onRun` at a time, when a Service Session ends and
   what happens before it does, a new Service Session after one ends, lazy start, suspension of a `KEEP` Service, and
-  probes in flight when `onRun` exits. Whenever a Service whose current instance has not failed is stopped (its scope
+  probes in flight when `onRun` exits, with no probe result or ready line acted on after the scheduler learns of the
+  exit making the Service READY. Whenever a Service whose current instance has not failed is stopped (its scope
   completes, it is suspended, or step 7 or 8 stops it), each Session still inside an Environment that lists the Service,
   or a Step Environment of a Step that lists it, first exits those Environments, so their `onExit` still reaches the
   Service; a Session on a host the scheduler has lost counts as having exited them. When the scope completes, such a
