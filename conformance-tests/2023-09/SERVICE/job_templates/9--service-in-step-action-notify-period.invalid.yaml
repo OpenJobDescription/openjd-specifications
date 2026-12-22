@@ -1,0 +1,32 @@
+# Template Schemas §9, the scope paragraph: Service.* is never in scope in a
+# field resolved at job creation, a cancelation method's
+# notifyPeriodInSeconds among them, so a Step that lists the Service cannot
+# use one there either.
+specificationVersion: jobtemplate-2023-09
+extensions:
+- SERVICE
+- ENV_PARAMS
+- EXPR
+- FEATURE_BUNDLE_1
+name: TestJob
+services:
+- name: Store
+  ports:
+  - name: main
+  script:
+    actions:
+      onRun:
+        command: python
+        args: ["-c", "print()"]
+steps:
+- name: Step1
+  dependencies:
+  - service: Store
+  script:
+    actions:
+      onRun:
+        command: python
+        args: ["-c", "print()"]
+        cancelation:
+          mode: NOTIFY_THEN_TERMINATE
+          notifyPeriodInSeconds: "{{ Service.Store.main.port }}"

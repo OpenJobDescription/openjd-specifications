@@ -172,11 +172,12 @@ values. The rule has no exceptions.
   the Service hooks, and a Step Environment wrapper may too. An Environment Template's wrapper is checked on its own
   only for what it defines; whether a Service Session enters it is checked at submission. A Service Session's stack
   holds at most one wrap layer.
-- **Visibility rules** (§7.3.1, §9, §9.9): a Service, inline or required, visible to the scripts and Step
-  Environments of the Steps that list it, to the Services that list it, and to the Job Environments that list it;
-  `bindAddress` only in the declaring Service; no `Service.*` in `hostRequirements`, `<Service>.let`, a Step's `let`, or
-  an action `timeout`; `Task.*`, `Step.Name`, and a Step's `let` bindings never inside a Service; `Service.File.*` only
-  in the declaring Service's script; types `int` / `string` / `path`.
+- **Visibility rules** (§7.3.1, §9, §9.9): a Service, inline or required, visible to the scripts and Step Environments
+  of the Steps that list it, to the Services that list it, and to the Job Environments that list it; `bindAddress` only
+  in the declaring Service; no `Service.*` in `hostRequirements`, `<Service>.let`, a Step's `let`, an action `timeout`,
+  or a cancelation method's `notifyPeriodInSeconds`, whether in a Service's action or in a Step's; `Task.*`,
+  `Step.Name`, and a Step's `let` bindings never inside a Service; `Service.File.*` only in the declaring Service's
+  script; types `int` / `string` / `path`.
 - **Port protocol** (§9 item 6 constraint 4, §9.3 item 3, §9.9): `protocol` is `TCP` (default) or `UDP`, a
   case-sensitive literal that is not `@fmtstring`; two ports may share a `port` number only when their `protocol`
   differs.
@@ -391,6 +392,8 @@ SERVICE/
 │   ├── 9--ports-more-than-ten.invalid.yaml
 │   ├── 9--service-environment-entry-step-name.invalid.yaml
 │   ├── 9--service-environments-not-a-property.invalid.yaml
+│   ├── 9--service-in-service-action-notify-period.invalid.yaml
+│   ├── 9--service-in-step-action-notify-period.invalid.yaml
 │   ├── 9--service-missing-on-run.invalid.yaml
 │   ├── 9--service-missing-ports.invalid.yaml
 │   ├── 9--service-must-supply-required-environment-parameter.invalid.yaml
@@ -595,11 +598,13 @@ SERVICE/
     ├── service-environment-disabled-for-service.test.yaml
     ├── service-disabled-entry-for-pre-extension-environment.test.yaml
     ├── service-enters-environment-listing-other-service.test.yaml
+    ├── service-health-check-invocations-never-overlap.test.yaml
     ├── service-on-enter-openjd-env-reaches-health-check.test.yaml
     ├── service-on-enter-openjd-env-reaches-on-run.test.yaml
     ├── service-on-enter-openjd-fail-exit-zero-is-start-failure.test.yaml
     ├── service-on-enter-openjd-redacted-env-with-extension.test.yaml
     ├── service-on-enter-openjd-redacted-env-without-extension.test.yaml
+    ├── service-on-enter-timeout-is-start-failure.test.yaml
     ├── service-on-exit-failure-does-not-fail-scope.test.yaml
     ├── service-on-exit-runs-after-task-failure.test.yaml
     ├── service-on-run-openjd-fail-cancels-and-relaunches.test.yaml
@@ -642,6 +647,7 @@ SERVICE/
     ├── service-dependent-without-completed-tasks-reruns-its-scope.test.yaml
     ├── service-keep-max-restarts-exhausted-mid-scope.test.yaml
     ├── service-keep-relaunch.test.yaml
+    ├── service-listing-a-failed-step-is-never-started.test.yaml
     ├── service-max-restarts-exhausted-task-never-runs.test.yaml
     ├── service-new-session-ends-client-sessions.test.yaml
     ├── service-readiness-timeout-fails-scope.test.yaml
@@ -659,6 +665,8 @@ SERVICE/
     ├── service-health-threshold-tolerates-blips.test.yaml
     │  # WRAP_ACTIONS composition
     ├── service-wrap-env-hooks-wrap-inner-environment-in-service-session.test.yaml
+    ├── service-wrap-service-enter-hook-failure-is-start-failure.test.yaml
+    ├── service-wrap-service-health-check-hook-failure-is-failed-probe.test.yaml
     ├── service-wrap-service-hooks-python.test.yaml
     ├── service-wrap-service-scoped-hooks.test.yaml
     ├── service-wrapper-on-request-for-steps-with-service.test.yaml
@@ -869,8 +877,9 @@ SERVICE/
   never gets to print past it — and relaunches with the message as the reason
   (`service-on-run-openjd-fail-cancels-and-relaunches`); from `onEnter` the message fails the action whatever its exit
   status, a start failure that with `maxRestarts` 0 fails the scope while `onExit` still runs
-  (`service-on-enter-openjd-fail-exit-zero-is-start-failure`). A start failure — the `onEnter` of an Environment only
-  the Service requests exiting non-zero — consumes a restart and the relaunch begins a new Service Session with a new
+  (`service-on-enter-openjd-fail-exit-zero-is-start-failure`), and so does an `onEnter` that exceeds its `timeout`
+  (`service-on-enter-timeout-is-start-failure`; §9.7 item 1). A start failure — the `onEnter` of an Environment only the
+  Service requests exiting non-zero — consumes a restart and the relaunch begins a new Service Session with a new
   working directory, re-entering the Environments and re-running `onEnter`
   (`service-start-failure-relaunches-in-new-session`). When an upstream Service begins a new Service Session, every
   Service that lists it, as in this fixture, is stopped and started again in a new Service Session once the upstream is
@@ -879,12 +888,16 @@ SERVICE/
   reached the upstream's new instance through the dependent
   (`service-dependent-restarts-when-upstream-gets-new-session`). A dependent that gives no `completedTasks` is handled
   as `RERUN` then, so the Tasks of its scope run again each time it is restarted
-  (`service-dependent-without-completed-tasks-reruns-its-scope`). A Task Session that entered a client Environment of a
-  Service that then begins a new Service Session runs no further Tasks, so every later Task reads the new endpoint from
-  the Environment's `variables`, in a new Session (`service-new-session-ends-client-sessions`). A new Service Session is
-  required only after a start failure or host loss (step 3), and a start failure cannot be made to happen after the
-  Service has served a Task, so a runner that relaunches every instance in place passes these fixtures without
-  restarting a dependent or ending a client Session; each fixture's header says so.
+  (`service-dependent-without-completed-tasks-reruns-its-scope`). A Service that lists a Step that has failed is never
+  started, and a Step that depends on that Step through the Service, or through an Environment that lists it, never runs
+  (lifecycle constraints 2 and 6; `service-listing-a-failed-step-is-never-started`). A runner that stops the Job at its
+  first failed Task passes it without applying either rule; the fixture binds one that keeps scheduling. A Task Session
+  that entered a client Environment of a Service that then begins a new Service Session runs no further Tasks, so every
+  later Task reads the new endpoint from the Environment's `variables`, in a new Session
+  (`service-new-session-ends-client-sessions`). A new Service Session is required only after a start failure or host
+  loss (step 3), and a start failure cannot be made to happen after the Service has served a Task, so a runner that
+  relaunches every instance in place passes these fixtures without restarting a dependent or ending a client Session;
+  each fixture's header says so.
 - **Health after READY** (§9.4, *How Jobs Are Run* Service failure and restart): the probe that proved readiness keeps
   running every `healthIntervalSeconds`, and `failureThreshold` consecutive failures make the instance UNHEALTHY, an
   instance failure that takes the ordinary restart decision. A `COMMAND` probe that starts exiting non-zero after Task 1
@@ -895,15 +908,21 @@ SERVICE/
   fails and `onExit` runs (`service-health-tcp-port-closed-while-process-hangs`); a `STDOUT` check with
   `healthIntervalSeconds` treats `openjd_service_ready` as a heartbeat and fails the instance when it stops
   (`service-health-stdout-heartbeat-missed`), while one without expects no heartbeat and a single ready line serves the
-  whole Job (`service-health-stdout-no-heartbeat-configured`).
+  whole Job (`service-health-stdout-no-heartbeat-configured`). Invocations of `onHealthCheck` never overlap one another
+  and never run while `onEnter` or `onExit` runs (§9.7.1 rule 4): each action of the fixture holds an exclusive lock on
+  one file while it runs, an invocation canceled at the Service's stop holds it for 1 s after the notice, and none finds
+  it taken (`service-health-check-invocations-never-overlap`).
 - **Wrap hooks** (§4.3 `WRAP_ACTIONS` constraint 6, §4.3.1): the four `onWrapService*` hooks of a wrapping Environment
   the Service requests run in place of the Service's actions with `WrappedAction.*` and the parallel `WrappedService.*`
   lists; the wrapped `onRun`'s `openjd_service_ready` and the health check's exit status are recognized through the wrap
   script; `onWrapEnvEnter`/`onWrapEnvExit` wrap the inner Environments the Service Session enters; the wrapper is not
   entered for the Task (`service-wrap-service-scoped-hooks`,
-  `service-wrap-env-hooks-wrap-inner-environment-in-service-session`, `service-wrap-service-hooks-python`). An
-  `ON_REQUEST` wrapper that only Steps request coexists with a Service
-  (`service-wrapper-on-request-for-steps-with-service`).
+  `service-wrap-env-hooks-wrap-inner-environment-in-service-session`, `service-wrap-service-hooks-python`). A failed
+  hook has the effect the failure of the action it wraps would have: an `onWrapServiceEnter` that exits 1 is a start
+  failure (`service-wrap-service-enter-hook-failure-is-start-failure`), and an `onWrapServiceHealthCheck` that exits 1
+  is a failed probe, so the instance never becomes READY
+  (`service-wrap-service-health-check-hook-failure-is-failed-probe`). An `ON_REQUEST` wrapper that only Steps request
+  coexists with a Service (`service-wrapper-on-request-for-steps-with-service`).
 - **Submission-time checks** (§1.2.2 item 4): a wrapping Environment that a Service Session enters but that lacks the
   `onWrapService*` hooks is rejected — from a document without `SERVICE` attached to a Job declaring a Service, from a
   document that declares `SERVICE` but defines three hooks, or from a document without `ENV_PARAMS` that an attached
