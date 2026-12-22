@@ -1298,14 +1298,14 @@ management system may show them to anyone who can see the Job. They are not secr
 ## Prototype
 
 The prototype is commit
-[`fe334dbe`](https://github.com/mwiebe/openjd-rs/commit/fe334dbed69a2a06fc9ab5d565c7fdf031580a87), the head of the
+[`d8ad97d6`](https://github.com/mwiebe/openjd-rs/commit/d8ad97d692ffb11bcdda5f84ef82eceea9232ee0), the head of the
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
 alongside this RFC. It is built on [OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs)
 `main` at [`4ff723f4`](https://github.com/OpenJobDescription/openjd-rs/commit/4ff723f4e6d68fab1230a3441ca2ab36d340cd8d),
 which implements RFC 0010 and released it in openjd-expr 0.19.0, openjd-model 0.19.0, openjd-sessions 0.13.0 and
 openjd-cli 0.9.0. It implements the extension in `openjd-model`, `openjd-expr`, `openjd-sessions`, and `openjd-cli`,
 where `openjd run` is a single-host scheduler for Services. At this RFC's head, on Linux, its `openjd check` and `openjd
-run` pass all 416 tests under `conformance-tests/2023-09/SERVICE` and all 481 under
+run` pass all 423 tests under `conformance-tests/2023-09/SERVICE` and all 481 under
 `conformance-tests/2023-09/ENV_PARAMS` that run there (3 more ENV_PARAMS tests run only on Windows).
 
 These parts of the proposal changed while the prototype was developed alongside it:
@@ -1398,6 +1398,11 @@ These were hard to implement or are left open:
 5. **A cross-user `onRun` still ends when its output closes.** The prototype takes `onRun`'s exit at its process's
    exit (lifecycle constraint 10), except for an `onRun` run as another user, whose helper process still ends the action
    at EOF; changing that needs a change to the helper's protocol.
+6. **A `TCP_CONNECT` probe's time bound.** [§9.4](../wiki/2023-09-Template-Schemas.md#94-servicehealthcheck) item 1
+   abandons a probe whose connections have not all succeeded within the phase's interval. The prototype instead bounds
+   each connection by 1 s and makes them in turn, so with a longer interval a connection that would succeed after 1 s
+   fails, and a probe of N slow ports can take up to N s, past any interval shorter than that. On loopback this shows
+   only when a listener's backlog is full.
 
 ## Implementation Impact
 
