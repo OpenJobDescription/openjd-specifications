@@ -1298,10 +1298,10 @@ management system may show them to anyone who can see the Job. They are not secr
 ## Prototype
 
 The prototype is commit
-[`5ee30231`](https://github.com/mwiebe/openjd-rs/commit/5ee30231c2f83e015251691fad7b7fd560a2b771), the head of the
+[`316e6d78`](https://github.com/mwiebe/openjd-rs/commit/316e6d789bacb74a980497519433b6457e299b83), the head of the
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
 alongside this RFC. It is built on [OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs)
-`main` at [`6443af86`](https://github.com/OpenJobDescription/openjd-rs/commit/6443af8614b9e0ed7db30043f935d7fdbc946aa4),
+`main` at [`4ff723f4`](https://github.com/OpenJobDescription/openjd-rs/commit/4ff723f4e6d68fab1230a3441ca2ab36d340cd8d),
 which implements RFC 0010 and released it in openjd-expr 0.19.0, openjd-model 0.19.0, openjd-sessions 0.13.0 and
 openjd-cli 0.9.0. It implements the extension in `openjd-model`, `openjd-expr`, `openjd-sessions`, and `openjd-cli`,
 where `openjd run` is a single-host scheduler for Services. At this RFC's head, on Linux, its `openjd check` and `openjd
