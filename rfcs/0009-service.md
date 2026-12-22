@@ -1298,7 +1298,7 @@ management system may show them to anyone who can see the Job. They are not secr
 ## Prototype
 
 The prototype is commit
-[`e8b309ce`](https://github.com/mwiebe/openjd-rs/commit/e8b309ce3510c1da95e6a9ba11d61b476a341e49), the head of the
+[`59ee749f`](https://github.com/mwiebe/openjd-rs/commit/59ee749fc319ac4e03bea80c746041a06f52c543), the head of the
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
 alongside this RFC. It is built on [OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs)
 `main` at [`6443af86`](https://github.com/OpenJobDescription/openjd-rs/commit/6443af8614b9e0ed7db30043f935d7fdbc946aa4),
@@ -1395,19 +1395,16 @@ These were hard to implement or are left open:
    `openjd run`, which has one host, rejects the run before it starts any Service, as §9.3 item 2 allows. What a runner
    without Task retries, such as `openjd run`, does with a Task that fails against an UNREADY `KEEP` Service is left
    open: there, it fails the run.
-5. **When `openjd run` watches its Services.** `openjd run` notices a Service's `onRun` exit only while a Task runs,
-   while an Environment exits, or when its readiness gate checks them, which it does before every Task and before each
-   Step that runs Tasks moves the Task Session's Environments, and again between that move's exits and its enters when a
-   failure is pending or a start or relaunch is under way; `specs/sessions/service-session.md` lists the places where it
-   watches. A Service that fails while a Task Session is ending after a gate, while the runner waits for another
-   Service's start or relaunch to finish, or while Environments are being entered is noticed late, and a Session can
-   enter an Environment that lists the Service against an instance that has already failed, which lifecycle constraint 3
-   and step 8 of [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) forbid. A fix is
-   pending.
-6. **When `onRun` has exited.** `openjd run` treats a Service's `onRun` as running until its stdout and stderr close. A
-   Service whose `onRun` process exits while a process it started keeps that output open is therefore treated as
-   running, and the run can report success, although lifecycle constraint 10 of [How Jobs Are
-   Run](../wiki/How-Jobs-Are-Run.md#service-lifecycle) says `onRun` has exited when its process exits. A fix is pending.
+5. **A cross-user `onRun` still ends when its output closes.** The prototype takes `onRun`'s exit at its process's
+   exit (lifecycle constraint 10), except for an `onRun` run as another user, whose helper process still ends the action
+   at EOF; changing that needs a change to the helper's protocol.
+6. **A dependent's relaunch in its own Service Session after a Service it lists began a new one.** When a listed
+   Service relaunches in a new Service Session while a Task runs and the dependent then relaunches in its own, the
+   dependent keeps the listed Service's old endpoint, where step 8 of [Service failure and
+   restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) starts it in a new Service Session.
+7. **A listed Service during the read of its exited `onRun`'s output.** For up to 5 s after a Service's `onRun` process
+   has exited, while the prototype reads what is left of its output, the Service still counts as READY, so a Session
+   that depends on it can begin an Action against it.
 
 Further fixes from the prototype's latest audit are also pending; the prototype head named above does not have them yet.
 
