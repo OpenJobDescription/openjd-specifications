@@ -1,0 +1,31 @@
+# Expression Language §1.2.1 gives `int` the range "−2⁶³ to 2⁶³−1", and an
+# INT task parameter is an `int` (Expression Language "Task Parameter
+# Types"). So 2^63-1 = 9223372036854775807 must be accepted as an element of
+# a task parameter range expression. The reject pair, at 2^63, is
+# EXPR/job_templates/expr2.1.1--int64-overflow-task-range.invalid.yaml, and
+# the range list form is
+# EXPR/job_templates/expr2.1.1--int64-max-task-range-list.yaml; both are
+# added by #236. The job parameter cases are
+# expr2.1.1--int64-max-param-values.test.yaml.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions:
+  - EXPR
+  name: TestJob
+  steps:
+  - name: Step1
+    parameterSpace:
+      taskParameterDefinitions:
+      - name: Big
+        type: INT
+        range: "9223372036854775807"
+    script:
+      actions:
+        onRun:
+          command: python
+          args:
+          - -c
+          - "print(r'TASK:[{{ Task.Param.Big }}]')"
+expected:
+  output:
+  - "TASK:[9223372036854775807]"

@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli round(x, 0) returns float, so int-only uses fail; fixed in openjd-rs#567 (openjd-expr 0.17), not in openjd-model 0.14 (openjd-expr 0.12)")
 # round(x, ndigits) with ndigits <= 0 returns int, so its result can be used
 # where only an int is accepted: string repetition and range().
 template:

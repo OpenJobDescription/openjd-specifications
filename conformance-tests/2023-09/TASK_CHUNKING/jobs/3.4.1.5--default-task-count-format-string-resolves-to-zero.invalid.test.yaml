@@ -1,0 +1,33 @@
+# Template Schemas §3.4.1.5: chunks.defaultTaskCount is `<integer> | <intstring> # @fmtstring`
+# with "Minimum value: 1". A format string that is not annotated @fmtstring[host] is
+# resolved at job creation (§7.4), so the minimum is checked then, on the resolved value.
+#
+# ChunkSize resolves to 0, so job creation must fail. That is the only defect: the same
+# template with default '2' runs. A literal 0 is rejected at template validation by
+# TASK_CHUNKING/job_templates/default-task-count-zero.invalid.yaml.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions:
+  - TASK_CHUNKING
+  name: ChunkTest
+  parameterDefinitions:
+  - name: ChunkSize
+    type: INT
+    default: '0'
+  steps:
+  - name: Step1
+    parameterSpace:
+      taskParameterDefinitions:
+      - name: Frame
+        type: CHUNK[INT]
+        range: 1-8
+        chunks:
+          defaultTaskCount: "{{Param.ChunkSize}}"
+          rangeConstraint: CONTIGUOUS
+    script:
+      actions:
+        onRun:
+          command: python
+          args:
+          - -c
+          - print(r'CHUNK:{{Task.Param.Frame}}')

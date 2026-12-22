@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli accepts a surrogate u or U escape in a string literal; fixed in openjd-rs#570 (openjd-expr 0.18), not in openjd-model 0.14 (openjd-expr 0.12)")
 # Expression Language §1.1.5: two escapes are never combined into one character, so the surrogate
 # pair '\uD83D\uDE00' is a syntax error, not U+1F600.
 template:

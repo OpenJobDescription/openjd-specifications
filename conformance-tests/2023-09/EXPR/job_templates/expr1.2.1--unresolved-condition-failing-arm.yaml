@@ -1,0 +1,28 @@
+# Expression Language, Static Type Checking via Unresolved Values,
+# "Conditional Expressions with Unknown Conditions": when the condition is
+# unresolved[bool] and "one branch succeeds and the other fails, the result is
+# the type from the succeeding branch" and "the failing branch's error is
+# suppressed". The same section's example of a suppressed failure is
+# "x.upper() with x: int". Here Task.Param.Frame is unresolved[int], so the
+# condition is unresolved[bool] and the else-arm Task.Param.Frame.upper() has
+# no signature: §1.2.4 does not coerce a method call's receiver, and upper
+# takes only a string (§2.2.4). The template must validate. A checker that
+# reports errors from both arms over-rejects.
+specificationVersion: jobtemplate-2023-09
+extensions:
+- EXPR
+name: TestJob
+steps:
+- name: Step1
+  parameterSpace:
+    taskParameterDefinitions:
+    - name: Frame
+      type: INT
+      range: "1-5"
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - "-c"
+        - "print(r'{{ Task.Param.Frame if Task.Param.Frame < 100 else Task.Param.Frame.upper() }}')"

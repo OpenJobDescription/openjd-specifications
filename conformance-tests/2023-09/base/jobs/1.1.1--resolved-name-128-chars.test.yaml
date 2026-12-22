@@ -1,0 +1,24 @@
+# Template Schemas §1.1.1: a <JobName> has a "Maximum length: 128 characters, after the format
+# string has been resolved". This name resolves to exactly 128 characters and must be accepted.
+# The task prints the length of the same format string, so the fixture cannot drift from 128
+# unnoticed. 1.1.1--job-name-too-long-substitution.invalid.test.yaml is the 129-character
+# counterpart.
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: X{{Param.Suffix}}
+  parameterDefinitions:
+  - name: Suffix
+    type: STRING
+    default: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+  steps:
+  - name: Step1
+    script:
+      actions:
+        onRun:
+          command: python
+          args:
+          - -c
+          - print('NAME_LENGTH:' + str(len(r'X{{Param.Suffix}}')))
+expected:
+  output:
+  - NAME_LENGTH:128

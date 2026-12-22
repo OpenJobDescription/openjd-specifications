@@ -1,0 +1,34 @@
+# Template Schemas §2.3: an INT Job Parameter is "a single integer value", and its default is
+# `<integer> | <intstring>`, where an <intstring> is "the string representation of an integer
+# value in base-10". §7.5 reads a string form as the number it denotes (`" 7 "` "is the
+# <intstring> 7"). So the default '007' is the integer 7, and the resolved job carries 7.
+# §3.2.2 says the same for every INT: "An INT or a BOOL has one string form for each value, so
+# how it was written does not matter". §7.3.1 calls RawParam "the exact input value"; this
+# fixture reads that as the integer the input denotes.
+#
+# 2.3--int-parameter-value-white-space.test.yaml covers white space around a string default.
+# This covers leading zeros: `COUNT[007]` is forbidden, so it fails an implementation that passes
+# the written text through instead of the integer. The value is bracketed so that `7.0` or
+# `70` cannot satisfy the expected line.
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: TestJob
+  parameterDefinitions:
+  - name: Count
+    type: INT
+    default: '007'
+  steps:
+  - name: Step1
+    script:
+      actions:
+        onRun:
+          command: python
+          args:
+          - -c
+          - print(r'COUNT[{{Param.Count}}]')
+expected:
+  output:
+  - 'COUNT[7]'
+  forbidden:
+  - 'COUNT[007]'
+  - '{{Param.'

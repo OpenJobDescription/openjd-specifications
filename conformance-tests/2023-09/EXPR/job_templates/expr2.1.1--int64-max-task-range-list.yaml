@@ -1,0 +1,26 @@
+# The int type is a 64-bit signed integer (Expression Language §1.2.1; RFC
+# 0005 design choice 3), and an INT task parameter is an int (Expression
+# Language "Task Parameter Types"). A task parameter range list element of
+# 2^63-1 = 9223372036854775807 is in range and must be accepted. This is the
+# pair of expr2.1.1--int64-overflow-task-range-list.invalid.yaml: without it,
+# an implementation with a narrower bound (for example 2^62 or 32 bits) would
+# pass the negative case for the wrong reason. The range expression string
+# form is accepted by EXPR/jobs/expr2.1.1--int64-max-task-range.test.yaml.
+specificationVersion: jobtemplate-2023-09
+extensions:
+- EXPR
+name: TestJob
+steps:
+- name: Step1
+  parameterSpace:
+    taskParameterDefinitions:
+    - name: FromList
+      type: INT
+      range: [9223372036854775807]
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - "-c"
+        - "print(r'{{ Task.Param.FromList }}')"

@@ -1,0 +1,31 @@
+# Template Schemas §3.3.2: hostRequirements.attributes[].allOf is annotated @fmtstring in base
+# 2023-09, the same as anyOf, with no extension gate. §3.3.2.2 constrains each
+# <AttributeCapabilityValue> "after the format string has been resolved" to latin alphanumeric
+# characters, underscore and hyphen, so the check is made at job creation.
+#
+# Here the parameter resolves to "not valid!", which contains a space and an exclamation mark,
+# so job creation must fail.
+#
+# Companion to 3.3.2--format-string-in-anyof-resolves-to-invalid-value.invalid.test.yaml. anyOf
+# and allOf are separate fields with separate validators, so each is covered.
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: TestJob
+  parameterDefinitions:
+  - name: Feature
+    type: STRING
+    default: "not valid!"
+  steps:
+  - name: Step1
+    hostRequirements:
+      attributes:
+      - name: attr.custom.features
+        allOf:
+        - '{{Param.Feature}}'
+    script:
+      actions:
+        onRun:
+          command: python
+          args:
+          - -c
+          - print(r'RAN')

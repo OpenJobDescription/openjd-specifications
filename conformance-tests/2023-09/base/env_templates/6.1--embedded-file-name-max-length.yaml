@@ -1,0 +1,15 @@
+# An embedded file name is an <Identifier> (spec 6.1, 7.1): 64 characters is the maximum.
+specificationVersion: environment-2023-09
+environment:
+  name: TestEnv
+  script:
+    embeddedFiles:
+    - name: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      type: TEXT
+      data: content
+    actions:
+      onEnter:
+        command: python
+        args:
+        - "-c"
+        - "print()"

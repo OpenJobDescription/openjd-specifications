@@ -29,8 +29,10 @@ environments:
     script:
       actions:
         onEnter:
-          command: echo
-          args: [ENTER, Docker, "Gpus=[{{Env.Param.Gpus}}]"]
+          # python prints its arguments unchanged. An MSYS echo.exe on Windows reads each argument as a glob pattern,
+          # and mishandles the empty bracket expression in Gpus=[].
+          command: python
+          args: ["-c", "import sys; print(' '.join(sys.argv[1:]))", ENTER, Docker, "Gpus=[{{Env.Param.Gpus}}]"]
 runOn: [posix, windows]
 expected:
   output:

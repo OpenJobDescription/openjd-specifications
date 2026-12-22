@@ -1,0 +1,26 @@
+# A FLOAT default of .inf (infinity in YAML 1.1 and 1.2) must be rejected.
+#
+# With EXPR, Template Schemas §2.4 says the value of a FLOAT parameter is an Expression
+# Language `float`, and EL §1.2.1 defines `float` as a 64-bit IEEE value. EL §1.3.4 says the
+# language "does not produce negative zero, infinity, or NaN": an operation that would produce
+# infinity or NaN is an error, and so is `float('inf')`. So an EXPR float is never infinite
+# or NaN, and a FLOAT default that is one is invalid. A literal default is known at template
+# validation (Template Schemas §7.4), so `openjd check` must reject the template. The base
+# schema states no such bound (TS §2.4), so this fixture is under EXPR.
+specificationVersion: jobtemplate-2023-09
+extensions:
+- EXPR
+name: TestJob
+parameterDefinitions:
+- name: MyParam
+  type: FLOAT
+  default: .inf
+steps:
+- name: Step1
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - -c
+        - print(r'{{ Param.MyParam }}')

@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli accepts round(1e300, -1) without int64 overflow error; fixed in openjd-rs#567 (openjd-expr 0.17), not in openjd-model 0.14 (openjd-expr 0.12)")
 # round(x, ndigits) with ndigits <= 0 returns int: 1e300 rounded to tens is
 # outside the 64-bit signed range, so it is an integer overflow error.
 specificationVersion: jobtemplate-2023-09

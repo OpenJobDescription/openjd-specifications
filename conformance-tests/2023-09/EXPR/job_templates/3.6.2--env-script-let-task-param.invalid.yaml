@@ -1,0 +1,36 @@
+# An <EnvironmentScript>.let binding may reference only "Param.*,
+# RawParam.*, Session.*, Env.File.*, Job.Name, earlier bindings in same let,
+# and with ENV_PARAMS Job.EnvNames and the enclosing Environment's
+# Env.Param.* and Env.RawParam.*" (Template Schemas §3.6.2, scope table).
+# Task.Param.* is not in that list, even for a stepEnvironment whose
+# enclosing step defines the task parameter, so this template must be
+# rejected.
+specificationVersion: jobtemplate-2023-09
+extensions:
+- EXPR
+name: TestJob
+steps:
+- name: Step1
+  parameterSpace:
+    taskParameterDefinitions:
+    - name: Frame
+      type: INT
+      range: "1-5"
+  stepEnvironments:
+  - name: Setup
+    script:
+      let:
+      - f = Task.Param.Frame
+      actions:
+        onEnter:
+          command: python
+          args:
+          - "-c"
+          - "print(r'{{ f }}')"
+  script:
+    actions:
+      onRun:
+        command: python
+        args:
+        - "-c"
+        - "print()"

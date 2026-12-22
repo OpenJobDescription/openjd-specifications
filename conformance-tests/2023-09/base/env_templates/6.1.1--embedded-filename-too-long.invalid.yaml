@@ -1,0 +1,16 @@
+# An embedded file's filename (spec 6.1.1) may not have 65 characters.
+specificationVersion: environment-2023-09
+environment:
+  name: TestEnv
+  script:
+    embeddedFiles:
+    - name: script
+      type: TEXT
+      filename: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      data: content
+    actions:
+      onEnter:
+        command: python
+        args:
+        - "-c"
+        - "print()"

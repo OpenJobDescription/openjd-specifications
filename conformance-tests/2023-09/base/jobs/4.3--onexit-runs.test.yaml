@@ -1,0 +1,38 @@
+# Template Schemas §4.3: an Environment's onExit action runs when a Session exits the
+# Environment. Its marker must appear in the output. The runner matches lines in any order, so
+# this asserts that onExit ran, not that it ran after the task.
+#
+# No extension is used, so this is also the unwrapped baseline for the WRAP_ACTIONS
+# interception fixtures (RFC 0008). A runtime whose unwrapped path suppressed environment action
+# bodies would make those fixtures pass vacuously.
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: TestJob
+  jobEnvironments:
+  - name: MarkerEnv
+    script:
+      actions:
+        onEnter:
+          command: python
+          args:
+          - -c
+          - print(r'ONENTER_MARKER')
+        onExit:
+          command: python
+          args:
+          - -c
+          - print(r'ONEXIT_MARKER')
+  steps:
+  - name: Step1
+    script:
+      actions:
+        onRun:
+          command: python
+          args:
+          - -c
+          - print(r'ONRUN_MARKER')
+expected:
+  output:
+  - ONENTER_MARKER
+  - ONRUN_MARKER
+  - ONEXIT_MARKER

@@ -1,0 +1,31 @@
+# Template Schemas §3.3.2: hostRequirements.attributes[].anyOf is annotated @fmtstring in base
+# 2023-09, with no extension gate. §3.3.2.2 constrains each <AttributeCapabilityValue> "after
+# the format string has been resolved" to latin alphanumeric characters, underscore and hyphen,
+# so the check is made at job creation.
+#
+# Here the parameter resolves to "not valid!", which contains a space and an exclamation mark,
+# so job creation must fail.
+#
+# Both implementations reject the value. openjd-rs deferred this check and did not resume it
+# after resolution until openjd-rs #349.
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: TestJob
+  parameterDefinitions:
+  - name: Software
+    type: STRING
+    default: "not valid!"
+  steps:
+  - name: Step1
+    hostRequirements:
+      attributes:
+      - name: attr.custom.software
+        anyOf:
+        - '{{Param.Software}}'
+    script:
+      actions:
+        onRun:
+          command: python
+          args:
+          - -c
+          - print(r'RAN')

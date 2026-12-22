@@ -1,0 +1,79 @@
+# Template Schemas 5.3.2 <CancelationMethodNotifyThenTerminate> lets a
+# wrapped onRun give its notify period as a format string under
+# FEATURE_BUNDLE_1: "notifyPeriodInSeconds: <posinteger> | <posintstring> #
+# @optional @fmtstring @extension FEATURE_BUNDLE_1". Neither `openjd run` nor
+# `openjd summary` prints the resolved value.
+#
+# Template Schemas 4.3.1 "Wrap hook template variables" makes it observable:
+# WrappedAction.Cancelation.NotifyPeriodInSeconds is "The effective
+# `notifyPeriodInSeconds` of the wrapped action when its cancelation mode is
+# `NOTIFY_THEN_TERMINATE`". The wrap hook prints the value it receives.
+#
+# The job parameter is submitted as the string '47'. Template Schemas 7.5
+# "Numeric strings", item 3, reads "a value given as a string for an INT or
+# FLOAT Job Parameter when a Job is created" as an <intstring>, so the
+# parameter is 47 and the wrapped onRun's notify period is 47.
+#
+# Expected: NP=<47>. Forbidden: NP=<120>, which is both the parameter's
+# default and the 5.3.2 default for an onRun action, so it catches a runtime
+# that ignores the submitted value or drops the format string; NP=<>, an
+# empty or null value; and NP=<{{, an unresolved format string.
+#
+# The hook prints with printf, so the frame NP=<%s> and the value are
+# separate words in the resolved command. A runtime that logs the resolved
+# hook command does not print NP=<47> unless the hook runs.
+#
+# Companion to wrap-cancelation-notify-period-injected.test.yaml, which
+# covers a literal notifyPeriodInSeconds.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions:
+  - FEATURE_BUNDLE_1
+  name: WrapNotifyPeriodFmtstringResolved
+  parameterDefinitions:
+  - name: NotifyPeriod
+    type: INT
+    minValue: 1
+    maxValue: 600
+    default: 120
+  steps:
+  - name: Step1
+    script:
+      actions:
+        onRun:
+          command: echo
+          args: ["placeholder"]
+          cancelation:
+            mode: NOTIFY_THEN_TERMINATE
+            notifyPeriodInSeconds: "{{Param.NotifyPeriod}}"
+parameters:
+  # A string, so the value is read as an <intstring> (Template Schemas 7.5 item 3).
+  NotifyPeriod: '47'
+environments:
+- specificationVersion: environment-2023-09
+  extensions:
+  - WRAP_ACTIONS
+  - EXPR
+  environment:
+    name: WrapEnv
+    script:
+      actions:
+        onWrapEnvEnter:
+          command: bash
+          args: ["-c", "{{ repr_sh(WrappedAction.Command) }} {{ repr_sh(WrappedAction.Args) }}"]
+        onWrapTaskRun:
+          command: bash
+          # The `<...>` brackets make an empty or null value print as `NP=<>`.
+          args: ["-c", "printf 'NP=<%s>\\n' \"{{WrappedAction.Cancelation.NotifyPeriodInSeconds}}\""]
+        onWrapEnvExit:
+          command: bash
+          args: ["-c", "{{ repr_sh(WrappedAction.Command) }} {{ repr_sh(WrappedAction.Args) }}"]
+runOn:
+- posix
+expected:
+  output:
+  - "NP=<47>"
+  forbidden:
+  - "NP=<{{"
+  - "NP=<>"
+  - "NP=<120>"
