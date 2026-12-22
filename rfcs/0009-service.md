@@ -1298,16 +1298,15 @@ management system may show them to anyone who can see the Job. They are not secr
 ## Prototype
 
 The prototype is commit
-[`ffb53fd7`](https://github.com/mwiebe/openjd-rs/commit/ffb53fd7390be3dd7f779d5f291423df9e7c6903), the head of the
+[`e8b309ce`](https://github.com/mwiebe/openjd-rs/commit/e8b309ce3510c1da95e6a9ba11d61b476a341e49), the head of the
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
-alongside this RFC. It is built on commit
-[`4f8fb882`](https://github.com/mwiebe/openjd-rs/commit/4f8fb882cec494b0d4167cfa2eb8f11a3df8ca8b) of the
-[`env-params-full`](https://github.com/mwiebe/openjd-rs/tree/env-params-full) branch of mwiebe/openjd-rs, which
-implements RFC 0010, on [OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs) `main` at
-`b202c1f4`. It implements the extension in `openjd-model`, `openjd-expr`, `openjd-sessions`, and `openjd-cli`, where
-`openjd run` is a single-host scheduler for Services. At this RFC's head, on Linux, its `openjd check` and `openjd run`
-pass all 416 tests under `conformance-tests/2023-09/SERVICE` and all 481 under `conformance-tests/2023-09/ENV_PARAMS`
-that run there (3 more run only on Windows).
+alongside this RFC. It is built on [OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs)
+`main` at [`6443af86`](https://github.com/OpenJobDescription/openjd-rs/commit/6443af8614b9e0ed7db30043f935d7fdbc946aa4),
+which implements RFC 0010 and released it in openjd-model 0.19.0, openjd-sessions 0.13.0 and openjd-cli 0.9.0. It
+implements the extension in `openjd-model`, `openjd-expr`, `openjd-sessions`, and `openjd-cli`, where `openjd run` is a
+single-host scheduler for Services. At this RFC's head, on Linux, its `openjd check` and `openjd run` pass all 416 tests
+under `conformance-tests/2023-09/SERVICE` and all 481 under `conformance-tests/2023-09/ENV_PARAMS` that run there (3
+more run only on Windows).
 
 These parts of the proposal changed while the prototype was developed alongside it:
 
