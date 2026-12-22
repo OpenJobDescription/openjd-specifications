@@ -1298,7 +1298,7 @@ management system may show them to anyone who can see the Job. They are not secr
 ## Prototype
 
 The prototype is commit
-[`c21579d2`](https://github.com/mwiebe/openjd-rs/commit/c21579d2cf75c9e59b03bc04ba6ac28824a457fa), the head of the
+[`224068db`](https://github.com/mwiebe/openjd-rs/commit/224068dbce5749dd48c046dd8639723d0fd795e4), the head of the
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
 alongside this RFC. It is built on [OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs)
 `main` at [`4ff723f4`](https://github.com/OpenJobDescription/openjd-rs/commit/4ff723f4e6d68fab1230a3441ca2ab36d340cd8d),
@@ -1332,12 +1332,12 @@ These parts of the proposal changed while the prototype was developed alongside 
    evaluated, or its *hostRequirements* resolved, for a Service counts as one for a Step. An attached Service with an
    empty scope takes no part in steps 5 to 8 of §7.4.1, so no Environment's *enableIf* is evaluated and no
    *hostRequirements* are resolved for it, and the values of its `environment:` entries and the parameters it must
-   supply are not checked ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)). Two
-   parts differ. The prototype still resolves such a Service's own *hostRequirements*, which the specification leaves
-   unresolved, so an error in them, such as an *anyOf* that resolves to no values, rejects the Job. It also takes steps
-   5 and 6 for every attached Service before the scopes are known, and keeps their errors only for a Service whose scope
-   is not empty, but its check of §3.2 constraint 12 still includes the edges from the Sessions of an attached Service
-   whose scope is empty, so a cycle among such Services that is known only when the Job is created rejects the Job.
+   supply are not checked ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)).
+   The prototype takes steps 5 to 7 for an attached Service only once a Step reaches it in the graph of §3.2
+   constraint 12, and adds the edges from its Sessions only then, so a cycle that runs only through the Sessions of
+   Services with an empty scope does not reject the Job. One part differs: the prototype still resolves such a
+   Service's own *hostRequirements*, which the specification leaves unresolved, so an error in them, such as an *anyOf*
+   that resolves to no values, rejects the Job.
 4. **A Service enters only Environments of its own and earlier documents.** When a queue's Service could enter every
    Environment of the Job, an Environment that a later document added could list a Service and close a cycle that no
    single document contains. With this rule, every cycle is within one document (see [Service Sessions enter the Job's
