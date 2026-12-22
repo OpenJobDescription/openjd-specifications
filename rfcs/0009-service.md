@@ -1302,11 +1302,11 @@ The prototype is commit
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
 alongside this RFC. It is built on [OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs)
 `main` at [`6443af86`](https://github.com/OpenJobDescription/openjd-rs/commit/6443af8614b9e0ed7db30043f935d7fdbc946aa4),
-which implements RFC 0010 and released it in openjd-model 0.19.0, openjd-sessions 0.13.0 and openjd-cli 0.9.0. It
-implements the extension in `openjd-model`, `openjd-expr`, `openjd-sessions`, and `openjd-cli`, where `openjd run` is a
-single-host scheduler for Services. At this RFC's head, on Linux, its `openjd check` and `openjd run` pass all 416 tests
-under `conformance-tests/2023-09/SERVICE` and all 481 under `conformance-tests/2023-09/ENV_PARAMS` that run there (3
-more run only on Windows).
+which implements RFC 0010 and released it in openjd-expr 0.19.0, openjd-model 0.19.0, openjd-sessions 0.13.0 and
+openjd-cli 0.9.0. It implements the extension in `openjd-model`, `openjd-expr`, `openjd-sessions`, and `openjd-cli`,
+where `openjd run` is a single-host scheduler for Services. At this RFC's head, on Linux, its `openjd check` and `openjd
+run` pass all 416 tests under `conformance-tests/2023-09/SERVICE` and all 481 under
+`conformance-tests/2023-09/ENV_PARAMS` that run there (3 more ENV_PARAMS tests run only on Windows).
 
 These parts of the proposal changed while the prototype was developed alongside it:
 
