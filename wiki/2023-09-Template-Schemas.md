@@ -4024,10 +4024,10 @@ Where:
    keep its output open ([How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle), constraint 10). The scheduler should
    terminate *onRun*'s descendants, but can terminate only those it can find ([How Jobs Are
    Run](How-Jobs-Are-Run#service-lifecycle) constraint 7, and [Service failure and
-   restart](How-Jobs-Are-Run#service-failure-and-restart) steps 3 and 6), so an *onRun* that starts the service through
-   a daemon (a container runtime or a service manager) or on another host should stop it when it is canceled, which
-   needs a `NOTIFY_THEN_TERMINATE` cancelation, and should exit when the service exits. The scheduler stops the Service
-   by canceling *onRun* according to its `cancelation` method.
+   restart](How-Jobs-Are-Run#service-failure-and-restart) steps 3 and 6), so an *onRun* that hands the service to a
+   container runtime or a service manager, or starts it on another host, should stop it when it is canceled, which needs
+   a `NOTIFY_THEN_TERMINATE` cancelation, and should exit when the service exits. The scheduler stops the Service by
+   canceling *onRun* according to its `cancelation` method.
 3. *onHealthCheck* — A short action the scheduler runs repeatedly, while *onRun* is running, as the probe of a
    `healthCheck` of type `COMMAND`; its exit status is the probe result (see
    [&lt;ServiceHealthCheck&gt;](#94-servicehealthcheck) and
