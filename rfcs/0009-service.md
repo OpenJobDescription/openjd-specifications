@@ -1298,11 +1298,11 @@ management system may show them to anyone who can see the Job. They are not secr
 ## Prototype
 
 The prototype is commit
-[`f685b5bd`](https://github.com/mwiebe/openjd-rs/commit/f685b5bdde3908a3d4e1aa582423c6c73243ec81), the head of the
+[`3f3eff7a`](https://github.com/mwiebe/openjd-rs/commit/3f3eff7a54c16a27973a014201111deeca35c714), the head of the
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
 alongside this RFC. It is built on [OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs)
-`main` at [`4ff723f4`](https://github.com/OpenJobDescription/openjd-rs/commit/4ff723f4e6d68fab1230a3441ca2ab36d340cd8d),
-which implements RFC 0010 and released it in openjd-expr 0.19.0, openjd-model 0.19.0, openjd-sessions 0.13.0 and
+`main` at [`05617251`](https://github.com/OpenJobDescription/openjd-rs/commit/056172511ecd0195633b30ae3b365fad1a15eac8),
+which implements RFC 0010 and first released it in openjd-expr 0.19.0, openjd-model 0.19.0, openjd-sessions 0.13.0 and
 openjd-cli 0.9.0. It implements the extension in `openjd-model`, `openjd-expr`, `openjd-sessions`, and `openjd-cli`,
 where `openjd run` is a single-host scheduler for Services. At this RFC's head, on Linux, its `openjd check` and `openjd
 run` pass all 423 tests under `conformance-tests/2023-09/SERVICE` and all 481 under
@@ -1395,9 +1395,12 @@ These were hard to implement or are left open:
    `openjd run`, which has one host, rejects the run before it starts any Service, as §9.3 item 2 allows. What a runner
    without Task retries, such as `openjd run`, does with a Task that fails against an UNREADY `KEEP` Service is left
    open: there, it fails the run.
-5. **A cross-user `onRun` still ends when its output closes.** The prototype takes `onRun`'s exit at its process's
-   exit (lifecycle constraint 10), except for an `onRun` run as another user, whose helper process still ends the action
-   at EOF; changing that needs a change to the helper's protocol.
+5. **A cross-user `onRun`'s exit.** An `onRun` run as another user goes through a helper process, which ends the action
+   within 5 s of `onRun`'s process's exit, as lifecycle constraint 10 requires, and on POSIX the prototype then ends the
+   rest of that process's process group. But the scheduler learns of the exit only when the helper reports it, so until
+   then the Service still counts as READY, and on Windows, or after a `NOTIFY_THEN_TERMINATE` cancel that reaches the
+   helper once it has reported the exit, a descendant of `onRun` keeps running. Closing these needs a change to the
+   helper's protocol.
 
 ## Implementation Impact
 
