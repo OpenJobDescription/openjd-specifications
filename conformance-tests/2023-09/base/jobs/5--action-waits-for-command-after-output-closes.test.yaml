@@ -1,0 +1,30 @@
+# Template Schemas §5: closing or redirecting the command's output does not complete
+# the Action, and the host does not terminate a command that is still running because
+# its output closed. The environment's command redirects both streams, keeps working
+# for six seconds, then writes a file that the task requires.
+runOn: [posix]
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: ActionWaitsForCommandAfterOutputCloses
+  jobEnvironments:
+  - name: ClosesOutputThenFinishes
+    script:
+      actions:
+        onEnter:
+          command: sh
+          args:
+          - -c
+          - 'exec >"{{Session.WorkingDirectory}}/command.log" 2>&1; sleep 6; printf complete > "{{Session.WorkingDirectory}}/command-finished"'
+          timeout: 15
+  steps:
+  - name: Step1
+    script:
+      actions:
+        onRun:
+          command: sh
+          args:
+          - -c
+          - 'test "$(cat "{{Session.WorkingDirectory}}/command-finished")" = complete; echo COMMAND_FINISHED_AFTER_OUTPUT_CLOSED'
+expected:
+  output:
+  - COMMAND_FINISHED_AFTER_OUTPUT_CLOSED
