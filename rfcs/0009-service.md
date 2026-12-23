@@ -492,7 +492,7 @@ implements a barrier between phases, or an application "server mode" process (a 
 listening on a port) that is expensive to start and is reused by many Tasks.
 
 Today the only way to provide such a process is to deploy it as infrastructure outside the job:
-stand up a host, run the daemon, and hard-code (or pass as a Job Parameter) its address. This puts a
+stand up a host, run the process, and hard-code (or pass as a Job Parameter) its address. This puts a
 dependency of the Tasks outside the job template, which is then no longer a self-contained, [tooling
 parseable](https://github.com/OpenJobDescription/openjd-specifications/wiki/Design-Tenets)
 description of the work. It also cannot be started and stopped with the Job, so it either runs
@@ -1525,7 +1525,7 @@ could return as future work if a per-Service *external* wrapper is ever needed.
   host of a Task or of another Service that depends on it. That primitive is useful independently
   of Services, so it is not part of this RFC.
 * **Replicated Services.** A `replicas:` count producing `Service.<name>.<port>.connectAddresses`
-  as a `list[string]`, for a pool of identical daemons serving a single driver (a distributed
+  as a `list[string]`, for a pool of identical processes serving a single driver (a distributed
   cache, for example). Deferred until the single-instance model has been exercised; the
   co-scheduled Step above covers the cases where the replicas are themselves the work.
 * **Values published by a Service to its consumers.** A Service's `onEnter` can hand values to its own actions through
