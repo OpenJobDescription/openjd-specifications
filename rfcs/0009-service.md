@@ -1317,7 +1317,7 @@ management system may show them to anyone who can see the Job. They are not secr
 ## Prototype
 
 The prototype is commit
-[`b92bf216`](https://github.com/mwiebe/openjd-rs/commit/b92bf216a9a1e64a1b887251c8785e0891395a1f), the head of the
+[`8d9b4296`](https://github.com/mwiebe/openjd-rs/commit/8d9b42961384bebef54818aae79236244a2379f6), the head of the
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
 alongside this RFC. It is built on [OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs)
 `main` at [`8fc6662c`](https://github.com/OpenJobDescription/openjd-rs/commit/8fc6662cd113400d527e46e89a0a81e8d0442c1c),
@@ -1382,8 +1382,10 @@ These parts of the proposal changed while the prototype was developed alongside 
    Environments and the ones entered after them; a Service's embedded files stay in place until its Session ends; the
    `STDOUT` heartbeat deadline is re-armed by each line; the Services that depend on a Service that begins a new Service
    Session are stopped and restarted in dependency order; `repr_sh` accepts `int` and `list[int]`; RFC 0010's rules for
-   empty, discarded, and one-expression host requirements apply to a Service's own `hostRequirements`; and a
-   `TCP_CONNECT` check's `ports` has at most 10 entries and names no port twice, as a Service's own `ports` does.
+   empty, discarded, and one-expression host requirements apply to a Service's own `hostRequirements`; a `TCP_CONNECT`
+   check's `ports` has at most 10 entries and names no port twice, as a Service's own `ports` does; and an `onRun` or
+   `onHealthCheck` timeout that comes due during the drain after its process exits applies, as Template Schemas §5 says
+   for every Action, where the prototype had first let the exit decide it.
 
 These were hard to implement or are left open:
 
