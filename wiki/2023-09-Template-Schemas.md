@@ -2885,8 +2885,10 @@ positive integer value in base-10, with optional white space around it
 
    <sup>3</sup> Available with the `SERVICE` extension. A `timeout` on a Service's `onRun` action is measured from
    launch; its expiry is an instance failure of the Service while the scope has work and no end of its current Service
-   Session has been decided (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)). Each
-   `onWrapService*` hook has the default of the Service action it wraps.
+   Session has been decided (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart); [lifecycle constraint
+   10](How-Jobs-Are-Run#service-lifecycle) says when one that comes due near `onRun`'s exit does not apply, and
+   [§9.4](#94-servicehealthcheck) `COMMAND` says the same for an `onHealthCheck` invocation). Each `onWrapService*` hook
+   has the default of the Service action it wraps.
 
 4. *cancelation* — If defined, provides details regarding how this action should be canceled. If not provided, then it is
    treated as though provided with `<CancelationMethodTerminate>`.
@@ -3872,11 +3874,11 @@ first success makes the instance READY. After the instance is READY the probe de
 *healthIntervalSeconds*, and *failureThreshold* consecutive failures make the instance UNHEALTHY, which is an instance
 failure (see [How Jobs Are Run](How-Jobs-Are-Run#service-failure-and-restart)). A single successful probe resets the
 count. While the count is below the threshold the instance stays READY and nothing changes. For `TCP_CONNECT` and
-`COMMAND`, an interval is measured from the end of the previous probe (for an `onHealthCheck` invocation that is
-canceled, from when its process has exited). For a `STDOUT` heartbeat, the scheduler arms a deadline
-*healthIntervalSeconds* after the later of READY and the most recent `openjd_service_ready` line; a line before the
-deadline is a successful probe and re-arms it, and a deadline that passes without a line is a failed probe and arms the
-next.
+`COMMAND`, an interval is measured from the end of the previous probe (an `onHealthCheck` invocation ends when its
+output drain ends, whether or not it was canceled, as `COMMAND` below says). For a `STDOUT` heartbeat, the scheduler
+arms a deadline *healthIntervalSeconds* after the later of READY and the most recent `openjd_service_ready` line; a line
+before the deadline is a successful probe and re-arms it, and a deadline that passes without a line is a failed probe
+and arms the next.
 
 Where:
 
@@ -3889,11 +3891,26 @@ Where:
       within *healthIntervalSeconds*, for one made after, is abandoned and fails.
     * `COMMAND` — A probe is one invocation of the Service's *onHealthCheck* action (see
       [&lt;ServiceActions&gt;](#97-serviceactions)), run in the Service Session concurrently with `onRun` (see
-      [Concurrency of onHealthCheck with onRun](#971-concurrency-of-onhealthcheck-with-onrun)), and succeeds when the
-      invocation's process exits with status 0 while, as far as the scheduler knows, `onRun` is still running ([How Jobs
-      Are Run](How-Jobs-Are-Run#service-lifecycle), constraint 10). The action's own `timeout` (default: 30 seconds)
-      bounds one invocation; an invocation that exceeds it is canceled and is one failed probe, as is any exit status
-      other than 0. Neither is by itself a failure of the Service.
+      [Concurrency of onHealthCheck with onRun](#971-concurrency-of-onhealthcheck-with-onrun)). As for every action, the
+      invocation's exit status is its process's, and its output may be drained for at most 10 seconds after that process
+      exits, with its `timeout` still applying ([§5](#5-action)), except as below; the invocation ends when that drain
+      ends, for the interval rule above and for [Concurrency of onHealthCheck with
+      onRun](#971-concurrency-of-onhealthcheck-with-onrun) rules 4 and 5. It succeeds when its process exits with status
+      0, provided it was not canceled for its `timeout` and its `timeout` does not come due after the scheduler has
+      learned of that exit and before the drain ends. Its result is known, and acted on, only when the invocation ends,
+      and only while, as far as the scheduler knows, `onRun` is still running ([How Jobs Are
+      Run](How-Jobs-Are-Run#service-lifecycle), constraint 10); until then it is a probe in flight, so, for example,
+      `readinessTimeoutSeconds` that ends during its drain is acted on as it would be during any probe. The action's own
+      `timeout` (default: 30 seconds) bounds one invocation, drain included, except for a `timeout` that the exit
+      decides (below): an invocation that, as far as the scheduler knows, is still running when it acts on its `timeout`
+      is canceled and has timed out. One whose `timeout` comes due after the scheduler has learned of its process's
+      exit, and before its drain ends, has timed out, and its drain ends; the scheduler learns of that exit as [How Jobs
+      Are Run](How-Jobs-Are-Run#service-lifecycle) constraint 10 says it learns of `onRun`'s. Whatever the exit status,
+      either is one failed probe, as is any exit status other than 0, and none is by itself a failure of the Service. A
+      `timeout` that came due before the scheduler learned of the exit, and that it had not yet acted on, does not
+      apply: the exit decides the result, and the drain runs as after any exit, within §5's 10 seconds. The scheduler
+      may end the drain early, as for `onRun` (constraint 10), and may terminate the invocation's descendants once the
+      drain has ended.
     * `STDOUT` — A probe is a line of the form `openjd_service_ready: <message>` written to stdout by the `onRun`
       action, with the same syntax as the other `openjd_*` messages (see [How Jobs Are
       Run](How-Jobs-Are-Run#stdoutstderr-messages)). The first such line makes the instance READY; `<message>` has no
@@ -4020,9 +4037,10 @@ Where:
 2. *onRun* — The long-lived action whose process is the service. The scheduler starts it, probes it for readiness and
    then for health, and expects it to run until canceled; an exit before then is an instance failure while the scope has
    work and no end of its current Service Session has been decided (see [How Jobs Are
-   Run](How-Jobs-Are-Run#service-failure-and-restart)). *onRun* exits when its process exits, even while its descendants
-   keep its output open ([How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle), constraint 10). The scheduler should
-   terminate *onRun*'s descendants, but can terminate only those it can find ([How Jobs Are
+   Run](How-Jobs-Are-Run#service-failure-and-restart)). *onRun*, like every action, completes when its process exits,
+   even while its descendants keep its output open ([§5](#5-action)); [How Jobs Are
+   Run](How-Jobs-Are-Run#service-lifecycle) constraint 10 says what that exit means for the Service. The scheduler
+   should terminate *onRun*'s descendants, but can terminate only those it can find ([How Jobs Are
    Run](How-Jobs-Are-Run#service-lifecycle) constraint 7, and [Service failure and
    restart](How-Jobs-Are-Run#service-failure-and-restart) steps 3 and 6), so an *onRun* that hands the service to a
    container runtime or a service manager, or starts it on another host, should stop it when it is canceled, which needs
@@ -4087,12 +4105,13 @@ is running. Every other action in a Session runs one at a time. The following ru
    including the output of wrap scripts under the `WRAP_ACTIONS` extension. How the attribution is recorded is
    implementation-defined. An implementation that produces a single plain-text log should tag each line from
    *onHealthCheck* with the action name (for example, `[onHealthCheck] connection refused`) and may leave the lines
-   from *onRun* untagged. An implementation may suppress or collapse the output of invocations that succeed, provided the full output of every
-   invocation that fails or exceeds its timeout is retained.
+   from *onRun* untagged. An implementation may suppress or collapse the output of invocations that succeed, provided
+   the full output of every invocation that fails or times out is retained.
 4. Invocations of *onHealthCheck* never overlap one another and never run while *onEnter* or *onExit* is running.
-5. An invocation in progress when the scheduler learns that *onRun* has exited is canceled and its result discarded (see
-   [How Jobs Are Run](How-Jobs-Are-Run#service-lifecycle), constraint 10); one in progress when the Service Session ends
-   is canceled before *onExit* runs.
+5. When the scheduler learns that *onRun* has exited, an invocation in progress is canceled (or, if its own process has
+   already exited, its drain is ended), and its result is discarded (see [How Jobs Are
+   Run](How-Jobs-Are-Run#service-lifecycle), constraint 10); one in progress when the Service Session ends is canceled
+   (or its drain ended) before *onExit* runs.
 6. Under the `WRAP_ACTIONS` extension, `onWrapServiceHealthCheck` runs while `onWrapServiceRun` is running. Wrap
    scripts used in a Service Session must tolerate concurrent invocation. Wrappers that execute into an existing
    context (`docker exec`, `ssh`) do; a wrapper that creates a per-invocation exclusive resource does not.

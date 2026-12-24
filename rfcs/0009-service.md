@@ -878,20 +878,24 @@ environment variables](#passing-the-endpoint-through-environment-variables)).
   until their Services are READY (a scheduler should show which Services a held Task waits for), stop order, one Session
   and one `onRun` at a time, when a Service Session ends and what happens before it does, a new Service Session after
   one ends, lazy start, suspension of a `KEEP` Service, and probes in flight when the scheduler learns that `onRun` has
-  exited, and how probe results and `openjd_service_ready` lines are ordered against that exit. `onRun` exits when its
-  process exits: if processes it started, directly or not, keep its output open, the scheduler may read that output for
-  a bounded time, but does not wait for it to close. Whenever a Service whose current instance has not failed is stopped
-  (its scope completes, it is suspended, or step 7 or 8 stops it), each Session still inside an Environment that lists
-  the Service, or a Step Environment of a Step that lists it, first exits those Environments, so the scheduler has not
-  stopped the Service when their `onExit` runs; a Session on a host the scheduler has lost counts as having exited them,
-  and is ended if the host reappears. When the scope completes, such a Session may stay open; before the other stops,
-  the whole Session is ended. After an instance or start failure that ends the Service Session (a relaunch in a new
-  Session, a relocation, or FAILED), it ends without waiting for those Sessions or for the Services that depend on it;
-  step 8 then ends the Sessions and stops the dependents, or, for a FAILED Service, they end as the scope fails. After
-  the scope completes, or once a suspension or a stop under step 7 or 8 has been decided, the Service may still exit on
-  its own without that being a failure, and it is then UNREADY. Since a failed `onExit` fails its Session, an
-  Environment's `onExit` that reaches a Service should not fail when it cannot reach it. The Basic Example [Execution
-  order](#execution-order) shows the order of a start and a stop.
+  exited, and how probe results and `openjd_service_ready` lines are ordered against that exit. `onRun` completes when
+  its process exits, as [Template Schemas §5](../wiki/2023-09-Template-Schemas.md#5-action) says every Action does, even
+  while processes it started keep its output open; constraint 10 adds that the scheduler learns of the exit from the
+  process itself and may end §5's drain early. The scheduler acts on the exit rather than on a timeout that came due, or
+  a cancelation it decided, before it learned of the exit, and that it had not yet acted on; and it may terminate
+  `onRun`'s descendants once the drain ends. A `timeout` that comes due later, during the drain, applies, as §5 says.
+  Whenever a Service whose current instance has not failed is stopped (its scope completes, it is suspended, or step 7
+  or 8 stops it), each Session still inside an Environment that lists the Service, or a Step Environment of a Step that
+  lists it, first exits those Environments, so the scheduler has not stopped the Service when their `onExit` runs; a
+  Session on a host the scheduler has lost counts as having exited them, and is ended if the host reappears. When the
+  scope completes, such a Session may stay open; before the other stops, the whole Session is ended. After an instance
+  or start failure that ends the Service Session (a relaunch in a new Session, a relocation, or FAILED), it ends without
+  waiting for those Sessions or for the Services that depend on it; step 8 then ends the Sessions and stops the
+  dependents, or, for a FAILED Service, they end as the scope fails. After the scope completes, or once a suspension or
+  a stop under step 7 or 8 has been decided, the Service may still exit on its own without that being a failure, and it
+  is then UNREADY. Since a failed `onExit` fails its Session, an Environment's `onExit` that reaches a Service should
+  not fail when it cannot reach it. The Basic Example [Execution order](#execution-order) shows the order of a start and
+  a stop.
 * [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) defines instance failures and
   start failures and the scheduler's steps after one: canceling or keeping running Tasks, relaunching under the restart
   policy, FAILED, relocation, host loss, `RERUN` and Step dependencies, and the Services that depend on a relaunched
@@ -960,14 +964,29 @@ decided. The new Service Session and its instance are judged by the ordinary rul
 
 The exit is the exit of `onRun`'s process. A service whose `onRun` process exits while a process it started, directly or
 not, still holds its output open has exited: if the scheduler waited for that output to close, a dead service would
-count as running for as long as that process lived, and its Tasks would keep being scheduled against it. So the
-scheduler may read that output for a bounded time, but does not wait for it to close. A service that hands its work to a
-process it starts must therefore keep its `onRun` process running for as long as it serves.
+count as running for as long as that process lived, and its Tasks would keep being scheduled against it. [Template
+Schemas §5](../wiki/2023-09-Template-Schemas.md#5-action) makes this the rule for every Action: it completes when its
+command exits, its output may be drained for at most 10 seconds after that, and its timeout still applies during the
+drain. A service that hands its work to a process it starts must therefore keep its `onRun` process running for as long
+as it serves.
 
 `openjd_fail` from *onRun* is treated the same way, and proactively: a service that has detected it
 cannot serve (a corrupt store, a lost license) need not hang around until something notices. It
 prints the reason and the scheduler cancels it, so the restart decision runs with that reason attached
 rather than with a bare exit code later.
+
+For the drain after `onRun`'s exit, a Service follows §5, with the one exception below. A timeout that comes due during
+the drain, after the scheduler has learned of the exit, changes little for `onRun`: when its exit is an instance
+failure, the timeout is not a second failure, since an instance fails at most once; at most it supplies the failure's
+reason. For a `COMMAND` probe, such a timeout makes the `onHealthCheck` invocation a failed probe, as it does an
+invocation still running at its `timeout`. `onRun`'s exit does decide a timeout that came due, or a cancelation the
+scheduler decided, before the scheduler learned of the exit, and that it had not yet acted on, as it decides a probe
+result or the end of `readinessTimeoutSeconds`; an `onHealthCheck` invocation's exit decides such a timeout in the same
+way. By the time the scheduler acts, the process has already ended, and how it ended is what the scheduler records. For
+the timeout, this rule, for `onRun` and for a `COMMAND` probe alike, is the one place a Service departs from §5, under
+which such a timeout would fail the Action: the scheduler cannot order a timeout it has not acted on against an exit it
+has not yet seen, and the exit is the fact it has. A cancelation is not a departure: one the scheduler had not yet acted
+on never reached the process, so the exit was not its result.
 
 ### Health is declared, not inferred
 
@@ -1396,11 +1415,11 @@ These were hard to implement or are left open:
    without Task retries, such as `openjd run`, does with a Task that fails against an UNREADY `KEEP` Service is left
    open: there, it fails the run.
 5. **A cross-user `onRun`'s exit.** An `onRun` run as another user goes through a helper process, which ends the action
-   within 5 s of `onRun`'s process's exit, as lifecycle constraint 10 requires, and on POSIX the prototype then ends the
-   rest of that process's process group. But the scheduler learns of the exit only when the helper reports it, so until
-   then the Service still counts as READY, and on Windows, or after a `NOTIFY_THEN_TERMINATE` cancel that reaches the
-   helper once it has reported the exit, a descendant of `onRun` keeps running. Closing these needs a change to the
-   helper's protocol.
+   within 5 s of `onRun`'s process's exit, inside the 10 seconds that Template Schemas §5 allows, and on POSIX the
+   prototype then ends the rest of that process's process group. But the scheduler learns of the exit only when the
+   helper reports it, so until then the Service still counts as READY, and on Windows, or after a
+   `NOTIFY_THEN_TERMINATE` cancel that reaches the helper once it has reported the exit, a descendant of `onRun` keeps
+   running. Closing these needs a change to the helper's protocol.
 
 ## Implementation Impact
 
