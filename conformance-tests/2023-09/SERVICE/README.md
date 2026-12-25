@@ -133,6 +133,11 @@ values. The rule has no exceptions.
   the cycle X → X, whether through the Environment's `activation`, in a Job Template or an Environment Template, or
   through the Service's own `environment:` entry, whether that Environment is `BY_DEFAULT` or `ON_REQUEST`. There is no
   exception for a Service's own client Environment.
+  An attached Service with an empty scope has no Sessions, so a cycle that needs an edge from the Sessions of such a
+  Service is not part of the graph (§1.2.2): the Job runs and neither Service starts
+  (`service-external-cycle-only-through-unused-attached-services`), while the same attachment rejects the Job once the
+  Step enters the Environment, which puts the Step in the Services' scope
+  (`service-external-cycle-through-used-attached-services`).
 - **Service `dependencies`** (§9 item 4): same shape as a Step's; a Service may depend on Steps (complete first) and on
   Services (READY first, with or without referencing their endpoints); an entry must name a Step of the template or a
   Service other than itself; in an Environment Template every entry uses the `service` key and names a Service of the
@@ -615,6 +620,7 @@ SERVICE/
     ├── service-stop-order-dependent-service-stopped-first.test.yaml
     │  # External Services (§1.2.2) and externalServices (§9.8)
     ├── service-external-client-environment-uses-service-functions.test.yaml
+    ├── service-external-cycle-only-through-unused-attached-services.test.yaml
     ├── service-external-declines-ambiguous-earlier-environments.test.yaml
     ├── service-external-declines-earlier-attachment-environment.test.yaml
     ├── service-external-declines-earlier-attachment-wrapper.test.yaml
@@ -675,6 +681,7 @@ SERVICE/
     ├── service-combined-preemptible-conflict.invalid.test.yaml
     ├── service-entry-supplies-parameters-to-environment-without-definitions.invalid.test.yaml
     ├── service-external-enabled-request-without-required-false.invalid.test.yaml
+    ├── service-external-cycle-through-used-attached-services.invalid.test.yaml
     ├── service-external-declines-ambiguous-earlier-always-environment.invalid.test.yaml
     ├── service-external-declines-earlier-attachment-always-environment.invalid.test.yaml
     ├── service-external-disabled-entry-for-pre-extension-wrapper.invalid.test.yaml
