@@ -1,0 +1,80 @@
+# Section 1.2.2 and Section 3.2 constraint 12 (RFC 0009): an attached Service
+# with an empty scope has no Sessions, so no edge from its Sessions is part of
+# the dependency graph. The attachment's BY_DEFAULT Environment E lists B, B
+# lists A and declines E, and A has no entries, so A's Sessions would enter E
+# and close the cycle A -> B -> A. The Step supplies p: "off", so E's enableIf
+# is false for it and it enters no Environment that lists B: no Step is in B's
+# scope or A's, the cycle's edge A -> B from A's Sessions is not in the graph
+# (B -> A, B's own entry, is), and the Job runs its Task with neither Service
+# started. The same attachment with the
+# Step entering E is rejected
+# (service-external-cycle-through-used-attached-services.invalid).
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [ENV_PARAMS, EXPR]
+  name: ExternalCycleOnlyThroughUnusedAttachedServices
+  steps:
+  - name: Use
+    dependencies:
+    - environment: E
+      required: false
+      parameters:
+        p: "off"
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('TASK_RAN')"]
+
+environments:
+- specificationVersion: environment-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  environment:
+    name: E
+    activation: BY_DEFAULT
+    envParameterDefinitions:
+    - name: p
+      type: STRING
+      default: "on"
+    enableIf: "Env.Param.p == 'on'"
+    dependencies:
+    - service: B
+    variables:
+      B_PORT: "{{ Service.B.main.port }}"
+  services:
+  - name: A
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "import time; print('A_STARTED', flush=True); print('openjd_service_ready: up', flush=True); time.sleep(600)"]
+          cancelation:
+            mode: TERMINATE
+  - name: B
+    dependencies:
+    - service: A
+    # B's own Sessions decline E, which lists B.
+    - environment: E
+      enableIf: false
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "import time; print('B_STARTED', flush=True); print('openjd_service_ready: up', flush=True); time.sleep(600)"]
+          cancelation:
+            mode: TERMINATE
+
+expected:
+  output:
+  - TASK_RAN
+  forbidden:
+  - A_STARTED
+  - B_STARTED
