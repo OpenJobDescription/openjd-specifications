@@ -1,0 +1,136 @@
+# How Jobs Are Run, Service failure and restart step 7 (RFC 0009): under
+# `completedTasks: RERUN`, a Step outside the Service's scope that depends on
+# a returned Step has its completed Tasks returned to the queue too. The
+# Service's scope is A and C; B depends on A and does not list the Service.
+# The Service's first instance exits when C's Task reaches it, so A and C are
+# returned, and B, which consumed A's results, runs again as well.
+#
+# Instances and B's runs are counted with markers in the host's temp
+# directory keyed by Job.Name. C's Task on instance 2, the last Task to run,
+# removes them. A stale marker from an aborted run makes the first instance
+# report itself as 2, so it never exits and `B RUN 2` never prints.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  name: RerunRerunsDependentStep
+  services:
+  - name: Coord
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+      readinessTimeoutSeconds: 60
+    restartPolicy:
+      maxRestarts: 1
+      completedTasks: RERUN
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["{{ Service.File.Serve }}", "{{ Service.Coord.main.bindAddress }}", "{{ Service.Coord.main.port }}", "{{ Job.Name }}"]
+          cancelation:
+            mode: TERMINATE
+      embeddedFiles:
+      - name: Serve
+        type: TEXT
+        data: |
+          import os, socket, sys, tempfile, time
+          host, port = sys.argv[1], int(sys.argv[2])
+          marker = os.path.join(tempfile.gettempdir(), "openjd-" + sys.argv[3] + ".instance")
+          instance = 2 if os.path.exists(marker) else 1
+          open(marker, "a").close()
+          s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+          s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+          s.bind((host, port))
+          s.listen(16)
+          print("openjd_service_ready: instance", instance, flush=True)
+          while True:
+              c, _ = s.accept()
+              msg = c.recv(64).decode()
+              c.sendall(str(instance).encode())
+              c.close()
+              if instance == 1 and msg == "C":
+                  time.sleep(0.3)
+                  print("INSTANCE 1 EXITING", flush=True)
+                  sys.exit(1)
+  steps:
+  - name: A
+    dependencies:
+    - service: Coord
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["{{ Task.File.Ask }}", "{{ Service.Coord.main.connectAddress }}", "{{ Service.Coord.main.port }}", "A"]
+      embeddedFiles:
+      - name: Ask
+        type: TEXT
+        data: |
+          import socket, sys
+          c = socket.create_connection((sys.argv[1], int(sys.argv[2])), timeout=10)
+          c.sendall(sys.argv[3].encode())
+          print(sys.argv[3], "GOT INSTANCE", c.recv(64).decode(), flush=True)
+  - name: B
+    dependencies:
+    - dependsOn: A
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["{{ Task.File.Count }}", "{{ Job.Name }}"]
+      embeddedFiles:
+      - name: Count
+        type: TEXT
+        data: |
+          import os, sys, tempfile
+          marker = os.path.join(tempfile.gettempdir(), "openjd-" + sys.argv[1] + ".b-runs")
+          runs = 1
+          if os.path.exists(marker):
+              with open(marker) as f:
+                  runs = int(f.read()) + 1
+          with open(marker, "w") as f:
+              f.write(str(runs))
+          print("B RUN", runs, flush=True)
+  - name: C
+    dependencies:
+    - dependsOn: B
+    - service: Coord
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["{{ Task.File.Ask }}", "{{ Service.Coord.main.connectAddress }}", "{{ Service.Coord.main.port }}", "{{ Job.Name }}"]
+          cancelation:
+            mode: TERMINATE
+      embeddedFiles:
+      - name: Ask
+        type: TEXT
+        data: |
+          import os, socket, sys, tempfile, time
+          c = socket.create_connection((sys.argv[1], int(sys.argv[2])), timeout=10)
+          c.sendall(b"C")
+          instance = c.recv(64).decode()
+          c.close()
+          print("C GOT INSTANCE", instance, flush=True)
+          if instance == "1":
+              # The instance exits now; the scheduler cancels this Task.
+              time.sleep(30)
+          else:
+              for suffix in (".instance", ".b-runs"):
+                  m = os.path.join(tempfile.gettempdir(), "openjd-" + sys.argv[3] + suffix)
+                  if os.path.exists(m):
+                      os.remove(m)
+          print("C INSTANCE", instance, "DONE", flush=True)
+
+expected:
+  output:
+  - A GOT INSTANCE 1
+  - B RUN 1
+  - C GOT INSTANCE 1
+  - INSTANCE 1 EXITING
+  - A GOT INSTANCE 2
+  - B RUN 2
+  - C INSTANCE 2 DONE
+  forbidden:
+  - C INSTANCE 1 DONE
+  - B RUN 3

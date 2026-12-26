@@ -1,0 +1,87 @@
+# RFC 0009 "Concurrency of onHealthCheck with onRun" (Template Schemas §9.7.1
+# rule 4): invocations of onHealthCheck never overlap one another and never
+# run while onEnter or onExit is running. onEnter, each onHealthCheck
+# invocation and onExit take an exclusive lock on one file in the Service's
+# working directory without waiting, and print OVERLAP if another action
+# holds it; the lock is released when the action's process exits, however it
+# ends. Each invocation takes 1.5 s, longer than readinessIntervalSeconds,
+# and fails until the third, so several run before READY; the Service is
+# probed every second after READY until the Task, which runs 4 s, ends. An
+# invocation canceled while it runs keeps the lock for 1 s after the notice
+# (NOTIFY_THEN_TERMINATE), so an onExit that starts before the canceled
+# invocation has exited finds it taken. POSIX only: the lock is fcntl's.
+runOn: [posix]
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  name: HealthCheckInvocationsNeverOverlap
+  services:
+  - name: Store
+    ports:
+    - name: main
+    healthCheck:
+      type: COMMAND
+      readinessIntervalSeconds: 1
+      readinessTimeoutSeconds: 60
+      healthIntervalSeconds: 1
+      failureThreshold: 100
+    script:
+      actions:
+        onEnter:
+          command: python
+          args: ["{{ Service.File.Locked }}", "ENTER", "1"]
+        onRun:
+          command: python
+          args: ["-c", "import time; time.sleep(60)"]
+          cancelation:
+            mode: TERMINATE
+        onHealthCheck:
+          command: python
+          args: ["{{ Service.File.Locked }}", "CHECK", "1.5"]
+          cancelation:
+            mode: NOTIFY_THEN_TERMINATE
+            notifyPeriodInSeconds: 10
+        onExit:
+          command: python
+          args: ["{{ Service.File.Locked }}", "EXIT", "1"]
+      embeddedFiles:
+      - name: Locked
+        type: TEXT
+        data: |
+          import fcntl, os, signal, sys, time
+          name, seconds = sys.argv[1], float(sys.argv[2])
+          def on_notice(signum, frame):
+              time.sleep(1)
+              sys.exit(1)
+          signal.signal(signal.SIGTERM, on_notice)
+          with open('lock', 'a') as f:
+              try:
+                  fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+              except OSError:
+                  print('OVERLAP ' + name, flush=True)
+                  sys.exit(1)
+              print(name + '_BEGIN', flush=True)
+              time.sleep(seconds)
+              print(name + '_END', flush=True)
+              if name == 'CHECK':
+                  count = int(open('count').read()) + 1 if os.path.exists('count') else 1
+                  open('count', 'w').write(str(count))
+                  sys.exit(0 if count >= 3 else 1)
+  steps:
+  - name: Use
+    dependencies:
+    - service: Store
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "import time; time.sleep(4); print('TASK_RAN')"]
+
+expected:
+  output:
+  - ENTER_BEGIN
+  - CHECK_BEGIN
+  - TASK_RAN
+  - EXIT_BEGIN
+  forbidden:
+  - OVERLAP

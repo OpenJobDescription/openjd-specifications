@@ -1,0 +1,29 @@
+# Section 1.2 item 6 constraint 5 / Section 3.2 item 3 and the paragraph before
+# constraint 10 (RFC 0009): a Service in an Environment Template may supply
+# values to its own document's `environment` with an enabled `environment:`
+# entry, as a Step does for a Job Environment. The entry is checked at
+# template validation. CacheClient does not list Cache, so the entry is not a
+# cycle.
+specificationVersion: environment-2023-09
+extensions: [SERVICE, ENV_PARAMS, EXPR]
+environment:
+  name: CacheClient
+  envParameterDefinitions:
+  - name: Packages
+    type: STRING
+    default: ""
+  variables:
+    CACHE_MODE: client
+services:
+- name: Cache
+  dependencies:
+  - environment: CacheClient
+    parameters:
+      Packages: valkey
+  ports:
+  - name: main
+  script:
+    actions:
+      onRun:
+        command: python
+        args: ["-c", "print()"]

@@ -1,0 +1,48 @@
+# Section 1.2.2 (RFC 0009): an error that template validation of an attached
+# Service's document finds is reported whatever the Service's scope. Unused's
+# entry for its own document's Environment Own supplies the literal "many" for
+# Jobs, an INT. Nothing lists Unused, so its scope is empty, and the submission
+# is still rejected. The counterpart
+# service-external-unused-service-own-environment-entry-job-creation-value-unchecked
+# supplies the same value through a Job Parameter, known only at job creation,
+# and is accepted.
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: ExternalUnusedServiceOwnEnvironmentEntryLiteralValueRejected
+  steps:
+  - name: Use
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('TASK_RAN')"]
+
+environments:
+- specificationVersion: environment-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  environment:
+    name: Own
+    activation: ON_REQUEST
+    envParameterDefinitions:
+    - name: Jobs
+      type: INT
+      default: 1
+    variables:
+      OWN_JOBS: "{{ Env.Param.Jobs }}"
+  services:
+  - name: Unused
+    dependencies:
+    - environment: Own
+      parameters:
+        Jobs: "many"
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "import time; print('SERVICE_STARTED', flush=True); print('openjd_service_ready: up', flush=True); time.sleep(600)"]
+          cancelation:
+            mode: TERMINATE

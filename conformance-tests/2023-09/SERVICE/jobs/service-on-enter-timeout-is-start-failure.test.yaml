@@ -1,0 +1,51 @@
+# RFC 0009 <ServiceActions> (Template Schemas §9.7 item 1, How Jobs Are Run
+# "Service failure and restart"): a timeout of a Service's onEnter is a start
+# failure, as a non-zero exit is. onEnter here has a 1 s timeout and sleeps
+# 30 s. With the default maxRestarts of 0 the Service is FAILED, the scope
+# fails before any Task runs, onRun never starts, and onExit still runs
+# because an action of the Service ran (lifecycle constraint 7). The onEnter
+# markers are joined at run time, since a runner may log an action's command
+# line and would otherwise print them.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  name: OnEnterTimeoutIsStartFailure
+  services:
+  - name: Store
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+    script:
+      actions:
+        onEnter:
+          command: python
+          args: ["-c", "import time; print('ENTER_' + 'BEGIN', flush=True); time.sleep(30); print('ENTER_MUST_NOT' + '_FINISH', flush=True)"]
+          timeout: 1
+        onRun:
+          command: python
+          args: ["-c", "import time; print('RUN_MUST_NOT_START', flush=True); print('openjd_service_ready: up', flush=True); time.sleep(60)"]
+          cancelation:
+            mode: TERMINATE
+        onExit:
+          command: python
+          args: ["-c", "print('STORE_EXIT_RAN')"]
+  steps:
+  - name: Work
+    dependencies:
+    - service: Store
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('TASK_MUST_NOT_RUN')"]
+
+expected:
+  taskFailure: {}
+  output:
+  - ENTER_BEGIN
+  - STORE_EXIT_RAN
+  forbidden:
+  - ENTER_MUST_NOT_FINISH
+  - RUN_MUST_NOT_START
+  - TASK_MUST_NOT_RUN

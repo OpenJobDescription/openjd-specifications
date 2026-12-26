@@ -1,0 +1,17 @@
+# Section 3.3.2.1 (RFC 0009): a host has at most one value of
+# attr.worker.preemptible, so an allOf for it has at most one element, as for
+# attr.worker.os.family. A literal list of two is rejected at template
+# validation.
+specificationVersion: jobtemplate-2023-09
+name: TestJob
+steps:
+- name: Step1
+  hostRequirements:
+    attributes:
+    - name: attr.worker.preemptible
+      allOf: ["true", "false"]
+  script:
+    actions:
+      onRun:
+        command: python
+        args: ["-c", "print()"]

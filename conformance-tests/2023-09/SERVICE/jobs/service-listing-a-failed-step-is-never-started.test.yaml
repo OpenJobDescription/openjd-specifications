@@ -1,0 +1,73 @@
+# RFC 0009 lifecycle constraint 2 ("A Service that lists a Step that has
+# failed ... is never started") and constraint 6 (a Step that depends on a
+# failed Step never runs, whether through a Service it lists or through an
+# Environment that lists one): Step A fails. Service Store lists A, Step B
+# lists Store, and Step C requests Client, a Job Environment that lists
+# Store. Store never starts, Client is never entered, and neither B nor C
+# runs.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  name: ServiceListingAFailedStepIsNeverStarted
+  services:
+  - name: Store
+    dependencies:
+    - step: A
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+    script:
+      actions:
+        onEnter:
+          command: python
+          args: ["-c", "print('STORE_MUST_NOT_ENTER')"]
+        onRun:
+          command: python
+          args: ["-c", "import time; print('STORE_MUST_NOT_RUN', flush=True); print('openjd_service_ready: up', flush=True); time.sleep(60)"]
+          cancelation:
+            mode: TERMINATE
+  jobEnvironments:
+  - name: Client
+    activation: ON_REQUEST
+    dependencies:
+    - service: Store
+    script:
+      actions:
+        onEnter:
+          command: python
+          args: ["-c", "print('CLIENT_MUST_NOT_ENTER')"]
+  steps:
+  - name: A
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('A_FAILS', flush=True); raise SystemExit(1)"]
+  - name: B
+    dependencies:
+    - service: Store
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('B_MUST_NOT_RUN')"]
+  - name: C
+    dependencies:
+    - environment: Client
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('C_MUST_NOT_RUN')"]
+
+expected:
+  taskFailure: {}
+  output:
+  - A_FAILS
+  forbidden:
+  - STORE_MUST_NOT_ENTER
+  - STORE_MUST_NOT_RUN
+  - CLIENT_MUST_NOT_ENTER
+  - B_MUST_NOT_RUN
+  - C_MUST_NOT_RUN
