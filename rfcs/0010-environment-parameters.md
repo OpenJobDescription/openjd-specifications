@@ -3,7 +3,7 @@
 * RFC Tracking Issue: https://github.com/OpenJobDescription/openjd-specifications/issues/209
 * Start Date: 2026-10-17
 * Specification Version: 2023-09 extension ENV_PARAMS
-* Accepted On: (pending)
+* Accepted On: 2026-12-01
 * Depends On:
   * RFC 0002, Model Extensions (https://github.com/OpenJobDescription/openjd-specifications/issues/57)
   * RFC 0005, Expression Language (`EXPR`) (https://github.com/OpenJobDescription/openjd-specifications/issues/112),
@@ -1153,16 +1153,19 @@ cannot change between the two.
 
 ## Prototype
 
-The prototype is the `env-params-prototype` branch of
-[mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/env-params-prototype), developed alongside this RFC. It
-implements the extension in `openjd-model`, `openjd-sessions`, `openjd-cli`, and `openjd-for-js`, and its `openjd
-check`, `openjd summary`, and `openjd run` pass every 2023-09 conformance test at this RFC's head on Linux, including
-the 452 under `conformance-tests/2023-09/ENV_PARAMS`, except the 3 of those that run only on Windows, which are skipped
-there. The rule that an Environment's *enableIf* and *hostRequirements* are evaluated where no Step's Sessions enter
-it ([An Environment's own fields are always evaluated](#an-environments-own-fields-are-always-evaluated)) came after
-the prototype, and the prototype does not implement it. The `env-params` branch of
-[mwiebe/openjd-model-for-python](https://github.com/mwiebe/openjd-model-for-python/tree/env-params) exposes it to Python
-through the Rust-backed bindings.
+The prototype was developed alongside this RFC as the `env-params-prototype` branch of
+[mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/env-params-prototype). The extension is now implemented in
+[openjd-rs](https://github.com/OpenJobDescription/openjd-rs) `main`, in `openjd-model`, `openjd-sessions`,
+`openjd-cli`, and `openjd-for-js`, including the rule that an Environment's *enableIf* and *hostRequirements* are always
+evaluated ([An Environment's own fields are always evaluated](#an-environments-own-fields-are-always-evaluated)). It
+was merged as a series of pull requests that ends with
+[openjd-rs#684](https://github.com/OpenJobDescription/openjd-rs/pull/684), which accepts the extension name. At
+openjd-rs commit `a6fdf0f6`, `openjd check`, `openjd summary`, and `openjd run` pass every 2023-09 conformance test at
+this specification's mainline commit `a21ec980` on Linux, run with `--include-unreleased`: 1,985 passed and none
+failed. That includes the 484 tests under `conformance-tests/2023-09/ENV_PARAMS`, except the 3 of those that run only
+on Windows, which are skipped there. The `env-params` branch of
+[mwiebe/openjd-model-for-python](https://github.com/mwiebe/openjd-model-for-python/tree/env-params) exposes the earlier
+`env-params-prototype` to Python through the Rust-backed bindings.
 
 These parts of the proposal changed because of the prototype:
 
