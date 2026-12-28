@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §4.5 (Env.Param.<name> for PATH has path mapping
 # rules applied): a PATH value supplied from "{{RawParam.Dir}}" is path-mapped
 # when read as Env.Param.Dir.

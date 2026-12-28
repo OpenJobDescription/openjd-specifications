@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §3.3 and §3.3.3 (RFC 0010): the discard rule applies to an Environment's
 # hostRequirements as to a Step's. An attached Environment's only requirement, an amount whose
 # FEATURE_BUNDLE_1 format-string min resolves to null for a Step that supplies no Gpus, is discarded,

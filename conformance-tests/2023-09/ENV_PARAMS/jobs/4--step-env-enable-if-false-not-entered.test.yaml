@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §7.3.2: a Step Environment whose enableIf, reading the Step's
 # let, is false is not entered by the Step's Session.
 template:

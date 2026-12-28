@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §4 item 4 (activation), §3.2 constraint 7, §7.4.1 step 7, with RFC 0008 (single-layer
 # rule, §4.3 constraint 2): the Job Template lists WRAP_ACTIONS but not ENV_PARAMS, and each of its Steps has a
 # wrapping Step Environment. The attached Environment Template lists ENV_PARAMS, so Job creation takes the steps of

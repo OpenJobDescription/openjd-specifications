@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §7.3.1 Job.EnvNames (available in a Step let,
 # §3.6.2), §3.2 (<EnvironmentParameterValue> scope):
 # a Step let binding that reads Job.EnvNames feeds a parameters value, which

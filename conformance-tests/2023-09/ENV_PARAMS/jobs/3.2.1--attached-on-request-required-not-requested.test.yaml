@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §3.2 constraint 7, §4 activation: an attached
 # ON_REQUEST Environment with a required parameter that no Step requests is
 # entered by no Session, so no Step must supply the parameter; the Job runs.

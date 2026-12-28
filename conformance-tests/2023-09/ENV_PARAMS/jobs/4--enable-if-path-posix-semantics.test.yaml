@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §3.2 *enableIf* and §4 item 6: every enableIf is evaluated in template scope, where `path` values
 # have POSIX semantics whatever the Job's submission path format (Expression Language §1.2.1). Win holds 'C:\x\leaf', in
 # which a backslash is not a separator under POSIX semantics, so path(Param.Win).name is the whole string. Each

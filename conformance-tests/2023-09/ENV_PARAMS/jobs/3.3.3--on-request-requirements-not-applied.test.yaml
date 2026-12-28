@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §3.3.3 ("An Environment's hostRequirements
 # apply only to Sessions that enter it"): an ON_REQUEST Environment requires
 # anyOf [b]; Step B, which does not request it, requires anyOf [a]. B gets none

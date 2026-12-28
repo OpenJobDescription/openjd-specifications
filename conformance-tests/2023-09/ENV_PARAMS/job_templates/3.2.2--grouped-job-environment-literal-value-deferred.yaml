@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §3.2.2 item 1 and §4 (RFC 0010): whether a Job Environment with an exclusiveGroup is disabled for a
 # Step is known at template validation only where §4 says whether the Step's Sessions are known to enter it. Without the
 # Environment Templates to be attached, a grouped Job Environment is never known to be entered, because an attached

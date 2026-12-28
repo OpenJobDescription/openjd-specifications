@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §3.2.2 (equal values): a STRING is compared by its code points, with no Unicode
 # normalization. Step A supplies "café" with the one code point U+00E9 (4 code points) and Step B "café" as "e"
 # followed by U+0301 (5 code points). They are not equal, so B's Task does not run in the Environment entered with A's

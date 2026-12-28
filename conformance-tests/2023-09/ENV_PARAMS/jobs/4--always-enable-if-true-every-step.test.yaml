@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §4 item 4 and item 6: an ALWAYS Environment whose enableIf is true for every Step is
 # not an error. Every Step's Session enters it: A with its own Product, and B, which has no entry, with the default.
 template:

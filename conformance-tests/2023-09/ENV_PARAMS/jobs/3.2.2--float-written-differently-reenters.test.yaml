@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §3.2.2 (equal values, Session sharing): a FLOAT keeps the text it was written with, so
 # Step A's "3.10" and Step B's "3.1" are not equal although they are the same number. Step B's Task must not run in the
 # Environment entered with A's value: whether the Session enters the Environment again or B runs in another Session,

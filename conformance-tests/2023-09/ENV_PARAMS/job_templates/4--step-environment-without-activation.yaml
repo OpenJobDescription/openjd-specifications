@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §4 item 4 (RFC 0010): a Step Environment has no activation, and the
 # BY_DEFAULT default for an omitted activation applies only to Job Environments and Environment
 # Templates. A Step Environment that omits activation, in a Job Template that lists ENV_PARAMS,

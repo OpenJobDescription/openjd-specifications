@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §4.5 items 1 and 3 (RFC 0010): a string that becomes a PATH value, or an element of a LIST[PATH]
 # value, keeps its text and is not normalized, even where the Expression Language would convert it to a path. So a
 # single {{ }} expression whose result is a string is that string, with its repeated separators, "." components and

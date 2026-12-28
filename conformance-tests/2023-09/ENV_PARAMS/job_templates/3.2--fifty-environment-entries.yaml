@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §3 *dependencies* (RFC 0010): an implementation that limits a Step's dependencies must accept at
 # least 50 environment entries. A Step with 50 required: false entries, each naming an Environment that may be
 # attached, is valid.

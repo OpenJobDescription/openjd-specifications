@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §4 item 7 (RFC 0010): the group is applied after each Environment's enableIf. Conda is attached
 # first, but the Step supplies no packages, so Conda's enableIf is false and the Step's Sessions enter Docker.
 template:

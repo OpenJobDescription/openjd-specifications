@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §3.3.3 and §4 item 6: an Environment whose enableIf is false for a Step adds none
 # of its hostRequirements to that Step. Hw requires anyOf [b] and is disabled for Step A, which requires
 # anyOf [a]; there is no conflict and the Job runs.

@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §4.5 item 3 (RFC 0010) and Expression Language §2.1.5: an Environment parameter PATH value, and
 # each element of a LIST[PATH] value, is used as given, so an empty or relative value reaches Env.Param.* empty or
 # relative, and a join treats it as the Expression Language says. An empty path adds nothing to a join, so

@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §3.2.1 item 3 (RFC 0010): a disabled entry whose name two attached Environments share is not an
 # error. It refers to each of them and declines each one whose activation is BY_DEFAULT, so neither is entered. Only an
 # enabled entry with an ambiguous name is rejected (JB-21).

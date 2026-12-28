@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §4 activation ("The Environments a Session does
 # enter keep their relative order"): with BY_DEFAULT J1, ON_REQUEST J2, BY_DEFAULT J3, a
 # requesting Step enters J1, J2, J3 in order and a non-requesting Step enters

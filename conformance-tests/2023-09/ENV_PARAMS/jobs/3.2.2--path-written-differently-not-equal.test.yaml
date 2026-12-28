@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §3.2.2 (equal values), §4.5 item 3: a PATH value is compared by its unmapped string, as
 # given, so Step A's /data/x and Step B's /data/./x are not equal although they name the same file. B's Task does not
 # run in the Environment entered with A's value, and it sees /data/./x through Env.RawParam.

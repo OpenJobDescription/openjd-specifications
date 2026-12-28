@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §7.6 rules 5 and 6 and Expression Language §2.1.6 (RFC 0010): at template validation the BOOL Job
 # Parameter F is unresolved[bool], U here. Audit's enableIf is "not Param.F". not U is U, so the value is not known.
 # With F false the Job is valid, so template validation must not report an error.

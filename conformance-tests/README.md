@@ -162,16 +162,16 @@ Use `taskFailure` instead of the `.invalid.test.yaml` suffix when you also want 
 
 The `runOn` field restricts a test to run only on the listed operating systems. If omitted, the test runs on all platforms. Use this when a test requires a platform-specific command (e.g., `cmd` or `powershell` on Windows, `bash` on POSIX).
 
-The `requiresUnreleased` field lists unreleased extensions (see [Unreleased Extensions](#unreleased-extensions)) whose spec changes the test depends on, for a test outside those extensions' folders. For example, `requiresUnreleased: [ENV_PARAMS]` marks a base or `EXPR` test that the `ENV_PARAMS` RFC changed. The example runner skips the test while any listed extension is unreleased.
+The `requiresUnreleased` field lists unreleased extensions (see [Unreleased Extensions](#unreleased-extensions)) whose spec changes the test depends on, for a test outside those extensions' folders. For example, `requiresUnreleased: [<EXTENSION>]` marks a base or `EXPR` test that the RFC of `<EXTENSION>` changed. The example runner skips the test while any listed extension is unreleased. No test lists one now.
 
 ### Unreleased Extensions
 
-An extension can have tests here before any implementation has released it. Those extensions are listed in `UNRELEASED_EXTENSIONS` in `run_openjd_cli_tests.py`, currently `ENV_PARAMS`. By default the example runner skips their folders, and the tests that list them in `requiresUnreleased`, and prints one line for each. That way an implementation's CI keeps passing when such tests are added, until it opts in. An extension comes out of the list once an implementation ships it.
+An extension can have tests here before any implementation supports it. Those extensions are listed in `UNRELEASED_EXTENSIONS` in `run_openjd_cli_tests.py`, which is empty now: openjd-rs `main`, which the Rust workflow builds, supports every extension that has tests here, including `ENV_PARAMS`, so the default run includes them all. By default the example runner skips their folders, and the tests that list them in `requiresUnreleased`, and prints one line for each. That way an implementation's CI keeps passing when such tests are added, until it opts in. An extension comes out of the list once an implementation supports it.
 
 To run them, name the extension's folder in the pattern, or pass `--include-unreleased`:
 
 ```bash
-uv run run_openjd_cli_tests.py 2023-09/ENV_PARAMS               # Run one unreleased extension's tests
+uv run run_openjd_cli_tests.py '2023-09/<EXTENSION>'           # Run one unreleased extension's tests
 uv run run_openjd_cli_tests.py --include-unreleased '2023-09/*' # Run every 2023-09 test
 ```
 
@@ -225,10 +225,15 @@ The runner applies the markers for the implementation given by
 applies none. A malformed marker fails its test in every mode.
 
 The `xfail(openjd-py)` markers describe the openjd-cli release the Conformance Tests workflow
-installs from PyPI (0.8.0 today). The Rust workflow builds openjd-cli from openjd-rs `main`, which
-passes every test, so the suite has no `xfail(openjd-rs)` marker; openjd-rs 0.8.0 from crates.io
-fails seven tests that `main` passes (five Environment Template name-length tests and two
-comprehensions over null). Neither workflow pins a version, so a release that fixes a marked
+installs from PyPI (0.8.0 today). openjd-cli 0.8.0 does not support the `ENV_PARAMS` extension
+and rejects every template that lists it, so each test that lists `ENV_PARAMS`, or attaches an
+Environment Template that does, and expects a template to be accepted or a job to run carries an
+`xfail(openjd-py)` marker. The `ENV_PARAMS` `.invalid` tests pass on it, most of them only because
+it rejects the extension as a whole rather than for the reason the test is about. The Rust
+workflow builds openjd-cli from openjd-rs `main`, which passes every test, so the suite has no
+`xfail(openjd-rs)` marker; openjd-rs 0.8.0 from crates.io does not support `ENV_PARAMS` either,
+and fails seven other tests that `main` passes (five Environment Template name-length tests and
+two comprehensions over null). Neither workflow pins a version, so a release that fixes a marked
 defect turns that marker's test into an `XPASS` that fails the run: remove the marker then.
 
 ## Writing Your Own Test Runner

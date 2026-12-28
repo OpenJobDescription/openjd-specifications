@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §3.2.2 (equal values): Step A's ["1.50", "2.5"] and Step B's [" 1.50 ", "2.5"] have equal
 # elements, since white space around a FLOAT is not part of its text (§7.5), so the lists are equal and both Steps'
 # Tasks see 1.50. Sharing the entered Environment is permitted but not required, so only what every conforming run

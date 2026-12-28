@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §4 item 3 constraint 2 (RFC 0010): an Environment's envParameterDefinitions may contain up
 # to 50 elements, so 50 are valid in an Environment Template.
 specificationVersion: environment-2023-09

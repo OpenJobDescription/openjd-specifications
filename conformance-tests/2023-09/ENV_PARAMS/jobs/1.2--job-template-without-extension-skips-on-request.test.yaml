@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 §Backward compatibility, Template Schemas §1.2 item 3: a Job
 # Template that does not list ENV_PARAMS cannot request anything, so an
 # attached ON_REQUEST Environment is never entered by its Sessions.

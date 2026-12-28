@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 §Basic Examples, "A Job Template whose Steps each ask for their own
 # software" (Template Schemas §3.2.1 item 2): on a queue that attaches neither
 # Conda nor Docker, every required: false entry is ignored and the Job runs

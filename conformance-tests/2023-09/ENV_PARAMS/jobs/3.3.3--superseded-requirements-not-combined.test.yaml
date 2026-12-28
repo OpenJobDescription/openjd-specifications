@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §4 items 5 and 7, §3.3.3, §7.4.1 step 8 (RFC 0010): a superseded Environment's hostRequirements are
 # resolved for the Step only to report their errors, and are not combined with the Step's own. Conda, attached first,
 # is entered, so Docker is superseded for S. Docker requires at least 2 widgets and S at most 1, a conflict if they

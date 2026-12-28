@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §3.2 *enableIf*: a disabled entry for a BY_DEFAULT Job Environment declines it. Step A's
 # entry for Lic has enableIf: false, so A's Sessions do not enter Lic, neither with A's value nor with the default.
 # Before ENV_PARAMS changed this, a disabled entry was as if absent and A entered Lic with its default.

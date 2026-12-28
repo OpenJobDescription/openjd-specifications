@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §4.5 item 1 (RFC 0010): a default may reference Param.* of a Job Parameter defined in
 # the top-level parameterDefinitions of the same document, here the Environment Template.
 specificationVersion: environment-2023-09

@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §4 activation ON_REQUEST ("does not have its
 # variables set"): the variables of an ON_REQUEST Job Environment are set in
 # the requesting Step's Task and not in a non-requesting Step's Task.

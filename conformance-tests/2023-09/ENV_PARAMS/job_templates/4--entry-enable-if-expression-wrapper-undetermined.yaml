@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §3.2 (checked-at paragraph), §4 item 6 (enableIf tail), and §7.6 rule 6, with RFC 0008 (single-layer
 # rule): Always is a BY_DEFAULT wrapping Environment; OnRequest is an ON_REQUEST wrapping Environment that Step A
 # requests through an entry whose enableIf is an expression. Whether the entry is enabled is not known at template

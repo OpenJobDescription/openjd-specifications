@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §3.3.3 item 4: an anyOf requirement from the
 # Step and an allOf requirement from an Environment on one attribute are not
 # combined, and are not a conflict; the Job runs.

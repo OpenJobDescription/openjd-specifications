@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §4 item 7 (RFC 0010): as 4--exclusive-group-first-attached-wins, with Docker attached before
 # Conda, so the Step's Sessions enter only Docker.
 template:

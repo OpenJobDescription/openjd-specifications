@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §3.3 (RFC 0010): with ENV_PARAMS, an amount whose min and max both resolve to null
 # is discarded at job creation rather than rejected. The Step's only amount has a FEATURE_BUNDLE_1
 # format-string min that resolves to null when Gpus is empty, and no max, so the Job is created and runs.

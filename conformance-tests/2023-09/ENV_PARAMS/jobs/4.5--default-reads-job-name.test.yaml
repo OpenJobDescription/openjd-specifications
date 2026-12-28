@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §4.5 item 1 and §7.3.2 (RFC 0010): a default may read Job.Name, which is the Job's resolved name, in
 # a Job Environment and in an attached Environment Template. A Step that supplies the parameter does not take the
 # default.

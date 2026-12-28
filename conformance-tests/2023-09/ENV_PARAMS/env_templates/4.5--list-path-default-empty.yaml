@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §4.5 and its item 1 (RFC 0010): with EXPR, a LIST[PATH] Environment parameter with the
 # literal default [] is valid, as in the Docker sample Environment Template.
 specificationVersion: environment-2023-09

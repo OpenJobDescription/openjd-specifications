@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 §Basic Examples, "One parameterized Job Environment serving several
 # Steps" (Template Schemas §4 activation, §4.5): BeautyPass enters RenderLicense
 # with arnold and the default 1 seat, VolumePass with redshift and 2 seats, and

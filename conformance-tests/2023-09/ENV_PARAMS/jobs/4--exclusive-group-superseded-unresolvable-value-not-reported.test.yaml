@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §4 item 7, §3.2.2 item 2, §7.4.1 step 6 (RFC 0010): a superseded Environment's values are not
 # checked, so a value that fails to resolve is read as unresolved[T] by its enableIf and is not an error. Conda,
 # attached first, is entered, so Docker is superseded for S. S's value for Seats, {{ Param.L[5] }}, fails to resolve

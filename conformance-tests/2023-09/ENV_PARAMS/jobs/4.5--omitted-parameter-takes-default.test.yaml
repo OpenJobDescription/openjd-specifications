@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §3.2 item 3.3, §3.2.2 item 2: a parameter the entry
 # omits takes its literal default; the parameter it supplies does not.
 template:

@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §4 item 6 with RFC 0008 (single-layer rule, §4.3 constraint 2): the rule applies to
 # the Environments a Step's Sessions enter. InnerWrap's enableIf is false, so the Session's stack has one wrapping
 # Environment and the Job runs, wrapped by OuterWrap only.

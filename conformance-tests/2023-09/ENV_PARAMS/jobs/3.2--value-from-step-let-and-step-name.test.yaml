@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §3.2 (<EnvironmentParameterValue> scope), §3.6.2:
 # with EXPR, a parameters value may read Step.Name and the Step's let bindings,
 # so each Step's Sessions enter the Environment with that Step's own value.

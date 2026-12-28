@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §4 items 5 and 7, §7.4.1 step 8 (RFC 0010): a superseded Environment's hostRequirements are
 # resolved for the Step only where its enableIf is not false. Conda, attached first, is entered, so Docker is
 # superseded for S. S supplies Seats: 5, for which Docker's enableIf, Env.Param.Seats < 1, is false, so its anyOf

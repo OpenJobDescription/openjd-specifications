@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §3.2 *enableIf*, with RFC 0008 (single-layer rule, §4.3 constraint 2): the companion of
 # JB-173, which shows that the single-layer rule is what rejects it. Here AttachedWrap's Environment Template lists
 # ENV_PARAMS and omits activation, so AttachedWrap is BY_DEFAULT, and Step A's entry with enableIf: false declines it.

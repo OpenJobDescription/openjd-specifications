@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 §Basic Examples, "Execution" (Template Schemas §3.2.2, How Jobs Are
 # Run §Environment Parameters): DecodeFrames and SolveSfM each enter the
 # queue's Conda Environment with their own Packages, and each Session's onExit

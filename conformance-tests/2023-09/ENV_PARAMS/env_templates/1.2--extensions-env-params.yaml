@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §1.2 item 3 and §4 item 3 (RFC 0010): an Environment Template may list ENV_PARAMS in
 # its extensions, and its environment may then declare and read parameters.
 specificationVersion: environment-2023-09

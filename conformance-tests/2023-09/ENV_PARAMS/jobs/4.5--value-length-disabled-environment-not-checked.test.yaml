@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §4.5 item 5 (RFC 0010): the length limit is one of the parameter's constraints, so it is
 # not checked for a Step for which the Environment is disabled. The Environment's enableIf reads no parameter and is
 # false, so the 1200-character value is not an error, the Environment is not entered, and the Job runs.

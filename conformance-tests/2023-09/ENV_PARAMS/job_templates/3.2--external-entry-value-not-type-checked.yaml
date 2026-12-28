@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §3.2 (RFC 0010): for an entry that names no jobEnvironments entry, template validation can check only
 # constraints 1-4, 8, and 9, and the form of each value, so it does not check the value against a parameter type. The
 # attached Environment may declare N as an INT, and "{{ abs('5') }}" resolves to 5 with that target type (Expression

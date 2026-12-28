@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §4.5 item 1, §1.2.1: an attached Environment's
 # parameter default "{{Param.CondaPackages}}" reads the merged Job Parameter, so
 # the Job Template's redefinition of the Job Parameter's default wins.

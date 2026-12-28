@@ -15,7 +15,7 @@ Examples:
   uv run run_openjd_cli_tests.py 2023-09/*/jobs           # run all job tests
   uv run run_openjd_cli_tests.py '*/*/jobs/*param*'       # pattern match test names
   uv run run_openjd_cli_tests.py 2023-09/base/jobs/1.1--basic-job-creation.test.yaml  # run single test
-  uv run run_openjd_cli_tests.py 2023-09/ENV_PARAMS       # run an unreleased extension's tests
+  uv run run_openjd_cli_tests.py 2023-09/ENV_PARAMS       # run ENV_PARAMS extension tests
   uv run run_openjd_cli_tests.py --include-unreleased     # run all tests, unreleased ones too
   uv run run_openjd_cli_tests.py --implementation openjd-rs  # apply the xfail markers for openjd-rs
 
@@ -48,13 +48,14 @@ OPERATING_SYSTEM = "windows" if sys.platform == "win32" else "posix"
 
 CONFORMANCE_DIR = Path(__file__).parent
 
-# Extension folders that no released implementation supports yet. A pattern with
-# a wildcard component skips them, so implementations' CI keeps passing until
-# they opt in. Name the folder (2023-09/ENV_PARAMS) or pass --include-unreleased
-# to run them. An extension comes out of this list when an implementation ships
-# it. A job test can also list extensions in `requiresUnreleased`; it is skipped
-# while any of them is in this list.
-UNRELEASED_EXTENSIONS = ["ENV_PARAMS"]
+# Extension folders that no implementation supports yet. A pattern with a
+# wildcard component skips them, so implementations' CI keeps passing until
+# they opt in. Name the folder (2023-09/<EXTENSION>) or pass --include-unreleased
+# to run them. An extension comes out of this list when an implementation
+# supports it. A job test can also list extensions in `requiresUnreleased`; it
+# is skipped while any of them is in this list. The list is empty: openjd-rs
+# main supports every extension that has tests here.
+UNRELEASED_EXTENSIONS: list[str] = []
 
 
 # Test files are UTF-8, and every file the runner reads or writes names the
@@ -557,7 +558,7 @@ def main():
                              "openjd-rs (the Rust CLI), auto (detect from `openjd` on PATH, the default) "
                              "or none (apply none; a malformed marker still fails its test)")
     parser.add_argument("--include-unreleased", action="store_true",
-                        help=f"Also run unreleased extensions ({', '.join(UNRELEASED_EXTENSIONS)}) "
+                        help=f"Also run unreleased extensions ({', '.join(UNRELEASED_EXTENSIONS) or 'none now'}) "
                              "and the tests that require them")
     args = parser.parse_args()
 

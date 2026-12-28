@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §3.3.2 and §3.3.3 (RFC 0010): a Step's allOf written as one expression resolves to a
 # two-element list, [a, x], and combines with a Job Environment's literal allOf on the same custom
 # attribute without conflict (§3.3.3 item 2.2); the Job runs.

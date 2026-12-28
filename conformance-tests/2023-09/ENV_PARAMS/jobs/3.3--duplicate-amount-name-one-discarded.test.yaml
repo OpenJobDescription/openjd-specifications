@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §3.3 constraint 3 and the discard rule (RFC 0010): with ENV_PARAMS, the duplicate-name
 # check applies to the requirements left after discarding. The Job Environment's hostRequirements name
 # conformance:amount.widgets twice, but the second amount's FEATURE_BUNDLE_1 format-string min and max both

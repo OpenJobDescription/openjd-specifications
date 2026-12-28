@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §3.2 constraint 7 (RFC 0010): only the Steps that request an ON_REQUEST Environment
 # enter it, so only they must supply its parameters without a default. Step Other does not request
 # Conda.

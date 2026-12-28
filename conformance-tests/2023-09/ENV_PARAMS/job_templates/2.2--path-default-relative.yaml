@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §2.2 and §2.12 (RFC 0010): in a document that lists ENV_PARAMS, relative PATH and LIST[PATH]
 # defaults that stay within the Job Template's directory with both path rules are valid, including one that
 # walks up and back down inside it (a/../b) and the directory itself (.).

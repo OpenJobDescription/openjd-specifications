@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §4 item 5, §3.3, §7.4.1 step 8 (RFC 0010): when an Environment's hostRequirements are resolved once
 # for the Job, every Env.Param.* is unresolved[T] and defaults are not used. Lic is ON_REQUEST and no Step requests it.
 # Its anyOf value {{ ['a'][Env.Param.I] }} would be an index out of range with I's default 5, but I is

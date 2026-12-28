@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §4.5 (RFC 0010): objectType is permitted on a PATH Environment parameter, with the same
 # shape as on a <JobParameterDefinition> of that type; it is informational and does not change how the Job runs.
 specificationVersion: jobtemplate-2023-09

@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §3.2 *enableIf*: Step A's entry for Conda has an undeclared key and a value outside
 # allowedValues, and an enableIf that resolves to false when the Job is created. A disabled entry's parameters are not
 # checked, so the Job runs; A declines the BY_DEFAULT Conda, so its Sessions do not enter it.

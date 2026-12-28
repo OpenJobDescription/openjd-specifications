@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §7.3.1 (RFC 0010; RFC 0008): a wrapping Environment's wrap hooks read the wrapping
 # Environment's own parameters through Env.Param.*, so onWrapTaskRun reading Env.Param.Image is valid.
 specificationVersion: environment-2023-09

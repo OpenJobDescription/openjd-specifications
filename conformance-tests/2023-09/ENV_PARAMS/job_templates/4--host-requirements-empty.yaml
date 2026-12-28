@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §4 item 5 (RFC 0010) with §3.3 constraint 1: in a document that lists ENV_PARAMS,
 # constraint 1 does not apply, so an empty hostRequirements object on a Job Environment is valid and means
 # no requirements.

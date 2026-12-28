@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §4.5 items 1 and 3 (RFC 0010): an Environment parameter PATH or LIST[PATH] value is used as given and
 # never joined with the current working directory or any other directory, unlike a submitted Job Parameter value. This
 # holds for a relative format-string default, a relative literal LIST[PATH] default, and a relative format-string value,

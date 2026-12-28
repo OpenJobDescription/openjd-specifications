@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §3.2 item 3.1 (*required*), §4 item 7 (RFC 0010): Conda (BY_DEFAULT) and Docker (ON_REQUEST)
 # share an exclusiveGroup and Conda is attached first. A Step's entry for Docker has the default required: true. Conda
 # supersedes Docker for the Step, which is not an error: required concerns only whether the name resolves. The Step

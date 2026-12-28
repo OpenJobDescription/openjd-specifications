@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §3.2 constraint 7 and §3.2.2 (RFC 0010): the BY_DEFAULT Job Environment E applies to Step A, which
 # supplies X, its parameter without default. E's enableIf, "Env.Param.X == 'b'", is evaluated with the concrete value
 # a and is false, so E is disabled for A: the Job runs and A's Sessions do not enter E.

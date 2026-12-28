@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §3.2 constraint 7, §3.2.1 (after resolution): an
 # attached ALWAYS Environment with a parameter that has no default runs when every
 # Step of the Job supplies it.

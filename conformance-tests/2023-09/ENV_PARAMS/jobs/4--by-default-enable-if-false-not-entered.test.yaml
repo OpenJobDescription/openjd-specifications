@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §4 item 4 and item 6: with an explicit activation: BY_DEFAULT, as when activation is
 # omitted (JB-93), an Environment's enableIf that is false for a Step leaves that Step out. Step A supplies Packages
 # and enters Conda; Step B takes the default none, for which enableIf is false, so B's Session never enters Conda,

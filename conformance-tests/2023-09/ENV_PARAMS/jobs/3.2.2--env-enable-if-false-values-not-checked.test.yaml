@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §3.2.2 and §4 item 6 (RFC 0010): the template of JT-157. Lic's enableIf resolves to false for A,
 # so A does not enter Lic, and A's value vray, outside Product's allowedValues, is not checked; the Job runs.
 template:

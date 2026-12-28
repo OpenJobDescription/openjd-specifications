@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §3.2 constraint 5 (RFC §Backward compatibility):
 # an entry without parameters may name an attached Environment from a document
 # that does not list ENV_PARAMS; the Environment, which behaves as ALWAYS, is entered.

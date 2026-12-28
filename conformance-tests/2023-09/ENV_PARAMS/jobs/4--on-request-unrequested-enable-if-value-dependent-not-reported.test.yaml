@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §4 item 6, §7.4.1 step 6 (RFC 0010): when an Environment's enableIf is evaluated once for the Job,
 # every Env.Param.* is unresolved[T] and defaults are not used, so an error that depends on the Environment's values
 # is not reported. Lic is ON_REQUEST and no Step requests it. Its enableIf, 10 // Env.Param.N > 0, would divide by

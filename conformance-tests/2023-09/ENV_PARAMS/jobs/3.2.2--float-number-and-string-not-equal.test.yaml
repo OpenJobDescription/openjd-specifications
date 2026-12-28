@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §3.2.2 (equal values): a FLOAT given as a YAML or JSON number rather than a string has
 # no text it was written with, so it is written as the Expression Language writes a computed float. Step A's number
 # 1.50 is written 1.5, and Step B's string "1.50" keeps its text, so the values are not equal: B's Task does not run

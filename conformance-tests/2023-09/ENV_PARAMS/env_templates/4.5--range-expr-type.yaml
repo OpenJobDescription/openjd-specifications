@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §4.5 (RFC 0010): type RANGE_EXPR is available to an Environment parameter of an
 # Environment Template that lists EXPR.
 specificationVersion: environment-2023-09

@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §3.2.2 items 2 and 3 (RFC 0010): A's value for the INT Seats resolves to "many", which does not
 # convert, but Lic's enableIf reads only Param.Use and is false. A value the enableIf does not read need not convert for
 # it to be evaluated, so Lic is disabled for A, Seats is not checked, and the Job runs.

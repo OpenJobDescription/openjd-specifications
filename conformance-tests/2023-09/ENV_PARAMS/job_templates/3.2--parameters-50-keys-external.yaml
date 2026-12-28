@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §3.2 constraint 4 (RFC 0010): parameters may contain up to 50 entries. For an entry
 # that names no Job Environment, template validation checks only constraints 1-4, 8, and 9, so 50 keys
 # for the external Environment Tool are valid at template validation.

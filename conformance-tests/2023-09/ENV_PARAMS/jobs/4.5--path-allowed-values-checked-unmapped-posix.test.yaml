@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §4.5 (string constraints of a PATH value are
 # checked against the unmapped value; path mapping does not re-check them):
 # allowedValues lists the unmapped path, a mapping rule changes it on the host,

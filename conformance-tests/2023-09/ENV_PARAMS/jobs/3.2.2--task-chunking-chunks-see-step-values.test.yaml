@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §3.2.2 (RFC 0010) with TASK_CHUNKING: effective values are fixed for the Step, so every chunk of
 # the Step's Tasks runs in an Environment entered with the Step's value.
 template:

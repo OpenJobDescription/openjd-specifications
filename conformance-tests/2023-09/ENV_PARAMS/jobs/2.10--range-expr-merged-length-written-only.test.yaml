@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §2.10, §1.2.1 (RFC 0010): when a Job Parameter's definitions are merged, the ENV_PARAMS rule for
 # minLength and maxLength applies to each definition whose document lists ENV_PARAMS, and not to the others. Here
 # minLength 4 comes from an Environment Template that lists EXPR but not ENV_PARAMS, so the rule does not apply to it,

@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §3.2 item 3.3 (RFC 0010): parameters is optional. An entry without it supplies no values
 # and still requests the Environment; every parameter takes its default.
 specificationVersion: jobtemplate-2023-09

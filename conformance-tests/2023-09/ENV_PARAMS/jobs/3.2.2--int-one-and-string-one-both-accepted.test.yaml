@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §3.2.2 (equal values): an INT parameter supplied
 # as 1 by one Step and as "1" by another resolves to the INT 1 for both. Whether
 # the Steps share a Session is not observable as a requirement, so only "both

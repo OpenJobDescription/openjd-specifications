@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §4.5 and §3.2.1 (RFC 0010): a parameter without a default is required, but for an
 # attached Environment constraint 7 is checked over the combined Job when the Job is created. An
 # Environment Template whose Environment every Step enters (the default activation, BY_DEFAULT) with a required

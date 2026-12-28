@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §4 item 6 and §7.6 rules 5 and 6 (RFC 0010): an ALWAYS Environment's enableIf that reads
 # Env.Param.Product, which is unknown at template validation, is not known there. Step A takes the default arnold, for
 # which it is true, so the Job is valid and the template is valid. Whether it is false for some Step is decided when the

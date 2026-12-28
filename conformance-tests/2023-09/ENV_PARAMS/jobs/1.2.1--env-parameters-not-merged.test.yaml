@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §1.2.1 (added paragraph), §4 item 3 constraint 3:
 # Environment parameters are never merged with Job Parameters or with each
 # other. A Job Parameter and two Environments' parameters all named Packages

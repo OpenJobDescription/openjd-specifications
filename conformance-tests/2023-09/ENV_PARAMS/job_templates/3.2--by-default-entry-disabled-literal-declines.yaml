@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §3.2 *enableIf* and constraint 7 (RFC 0010): a disabled entry for a BY_DEFAULT Environment declines
 # it, so the Step's Sessions do not enter it and constraint 7 does not apply. Conda's Packages has no default and the
 # only entry for it has enableIf: false, a literal, so the template is valid.

@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §3.2 *enableIf* and constraint 7, §3.2.2, and §4 item 6, with RFC 0008 (single-layer rule): two
 # wrapping BY_DEFAULT Job Environments, each with a parameter without default, whose enableIf conditions are never true
 # together. With Runtime=a, A's entry for RuntimeB is disabled, so A declines RuntimeB: RuntimeB does not apply to A, so

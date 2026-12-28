@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §4 item 4 (RFC 0010): activation: ON_REQUEST on an Environment Template's environment
 # is valid.
 specificationVersion: environment-2023-09

@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 §Basic Examples, "A queue Conda Environment that each Step
 # configures" (Template Schemas §4.5, §3.2.2): with the queue's BY_DEFAULT Conda
 # Environment, a Step with no entry gets the job-wide CondaPackages through the

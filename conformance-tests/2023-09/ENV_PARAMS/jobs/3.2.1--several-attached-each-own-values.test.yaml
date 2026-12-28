@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # RFC 0010 / Template Schemas §3.2.1 (each resolved entry applies
 # independently): a Step that requests two attached Environments enters both,
 # each with the values of its own entry.

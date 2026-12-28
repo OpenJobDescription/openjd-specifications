@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §3.2 (checked-at paragraph) and §7.6 rules 5 and 6 (RFC 0010): whether an entry whose enableIf is
 # not known at template validation is enabled is not known until the Job is created, and this entry's value is valid in
 # any case. Without a target type "{{ abs('5') }}" has no matching signature, but if the entry is enabled the value is

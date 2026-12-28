@@ -1,3 +1,4 @@
+# conformance: xfail(openjd-py, reason="openjd-cli 0.8.0 does not support the ENV_PARAMS extension, so it rejects a template that lists it")
 # Template Schemas §3.2 *enableIf* and §7.6 rules 5 and 6 (RFC 0010): a Step's disabled entry for an ALWAYS Environment
 # is an error, but an entry whose enableIf is an expression is not known to be disabled at template validation, and with
 # Mode on it is enabled and the Job is valid, so the template is valid. JB-44 runs a Job of the same shape with a value
