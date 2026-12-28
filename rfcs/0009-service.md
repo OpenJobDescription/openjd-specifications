@@ -1317,7 +1317,7 @@ management system may show them to anyone who can see the Job. They are not secr
 ## Prototype
 
 The prototype is commit
-[`2cc927b2`](https://github.com/mwiebe/openjd-rs/commit/2cc927b29cb9de7d5cae2caea640adf8c46feb44), the head of the
+[`7250dac5`](https://github.com/mwiebe/openjd-rs/commit/7250dac53bf1acfb3c2cf939caa4e11d985b7c5a), the head of the
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
 alongside this RFC. It is built on [OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs)
 `main` at [`8fc6662c`](https://github.com/OpenJobDescription/openjd-rs/commit/8fc6662cd113400d527e46e89a0a81e8d0442c1c),
