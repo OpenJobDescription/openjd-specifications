@@ -1,5 +1,5 @@
-# Expression Language §1.3.12: a range written as one expression that gives a range_expr with no values is an
-# error when the job is created. The slice selects no value of the supplied range, so the template is valid but
+# Expression Language §2.2.1: a range expression must contain at least one value, so a range written as one
+# expression (§1.3.12) can't give an empty one. The slice selects no value of the supplied range, so the template is valid but
 # the job cannot be created.
 template:
   specificationVersion: jobtemplate-2023-09
