@@ -1515,6 +1515,11 @@ the `<floatstring>` it stands for would be, while the members of a list result a
 The list's minimum and maximum number of elements apply to the list as written, and again to the list after
 this resolution, since dropped and flattened elements change its length.
 
+They also apply to the list that a `range` written as one expression gives, for every parameter type. A result with
+too few or too many elements, such as an empty list, is an error when the Job is created. For INT and CHUNK[INT], a
+`range_expr` result has no maximum ([Template Schemas §3.4.1.1.1](2023-09-Template-Schemas#34111-intrangeexpr)), but
+one with no values is an error in the same way.
+
 An element with text around its expressions, or with more than one expression, resolves to a string, as every
 element does in a template without EXPR, where each element is a `<TaskParameterStringValue>`.
 
