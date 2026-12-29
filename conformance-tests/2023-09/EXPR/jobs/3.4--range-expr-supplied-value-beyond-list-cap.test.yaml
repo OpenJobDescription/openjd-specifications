@@ -2,8 +2,8 @@
 # to "is not constrained by this specification" — the 1024-element cap in
 # 3.4.1.1 applies only to the literal <IntRangeList> form. A user-SUPPLIED
 # RANGE_EXPR value of "1-1025" therefore expands to 1025 tasks and job
-# creation must SUCCEED. (The capped list form is pinned by the
-# 3.4--range-from-list-param-* pair; the static-template analog of this
+# creation must SUCCEED. (The capped list form is pinned by
+# 3.4--too-many-range-items.invalid.yaml; the static-template analog of this
 # accept is mainline's 3.4--wide-int-range-expression.yaml.)
 #
 # Note: this test runs 1025 (trivial) tasks — a few seconds on the Rust CLI,
