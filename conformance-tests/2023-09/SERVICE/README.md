@@ -962,7 +962,7 @@ uv run conformance-tests/run_openjd_cli_tests.py 2023-09/SERVICE/jobs
 # Pattern-match scenarios
 uv run conformance-tests/run_openjd_cli_tests.py '2023-09/SERVICE/jobs/*relaunch*'
 
-# Run every 2023-09 test, including ENV_PARAMS and SERVICE
+# Run every 2023-09 test, including SERVICE
 uv run conformance-tests/run_openjd_cli_tests.py --include-unreleased '2023-09/*'
 ```
 
