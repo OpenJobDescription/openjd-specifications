@@ -230,7 +230,7 @@ and rejects every template that lists it, so each test that lists `ENV_PARAMS`, 
 Environment Template that does, and expects a template to be accepted or a job to run carries an
 `xfail(openjd-py)` marker. The `ENV_PARAMS` `.invalid` tests pass on it, most of them only because
 it rejects the extension as a whole rather than for the reason the test is about. The Rust
-workflow builds openjd-cli from openjd-rs `main`, which passes every test, so the suite has no
+workflow builds openjd-cli from openjd-rs `main`, which passes every test except those with an
 `xfail(openjd-rs)` marker; openjd-rs 0.8.0 from crates.io does not support `ENV_PARAMS` either,
 and fails seven other tests that `main` passes (five Environment Template name-length tests and
 two comprehensions over null). Neither workflow pins a version, so a release that fixes a marked
