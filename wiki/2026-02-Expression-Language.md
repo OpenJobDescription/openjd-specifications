@@ -1514,7 +1514,7 @@ the `<floatstring>` it stands for would be, while the members of a list result a
 
 The list's minimum and maximum number of elements apply to the list as written, and again to the list after
 this resolution, since dropped and flattened elements change its length. The maximum does not apply to a `range`
-written as one expression, such as `"{{ Param.Frames }}"`.
+whose values come from a parameter, such as `"{{ Param.Frames }}"`.
 
 An element with text around its expressions, or with more than one expression, resolves to a string, as every
 element does in a template without EXPR, where each element is a `<TaskParameterStringValue>`.
