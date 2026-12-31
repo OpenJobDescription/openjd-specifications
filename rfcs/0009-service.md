@@ -554,18 +554,17 @@ Step's.
 
 ### Overview
 
-A Job Template declares its Services in a `services` list alongside its Environments, and a Step
-that uses one lists it in `dependencies`. The scheduler starts a Service before the Steps that
-depend on it, waits for its health check to pass, and stops it when those Steps are done. A restart
-policy says what happens if the server process dies.
+A Job Template declares its Services in a `services` list alongside its Environments, and a Step that uses one lists it
+in `dependencies`. The scheduler starts a Service before the Steps that depend on it, waits for its health check to
+pass, and stops it when those Steps are done. A restart policy says what happens if the server process dies.
 
-A Step script uses format string substitution, through a new `Service.*` scope, to get the host
-address and port numbers it needs to connect to a Service. The template names the ports; the
-scheduler chooses the host and the numbers when it places the Service.
+A Step script uses format string substitution, through a new `Service.*` scope, to get the host address and port numbers
+it needs to connect to a Service. The template names the ports; the scheduler chooses the host and the numbers when it
+places the Service.
 
-Services run inside the Job's Environments, so the same Conda, Rez, or container Environments that
-provision the Tasks provision the Services too. A queue can supply a Service to every Job submitted
-through it by defining the Service in an Environment Template.
+Services run inside the Job's Environments, so the same Conda, Rez, or container Environments that provision the Tasks
+provision the Services too. A queue can supply a Service to every Job submitted through it by defining the Service in an
+Environment Template.
 
 ### Normative text
 
@@ -585,16 +584,16 @@ the wiki sections it links, with "Step" read as "Service".
 | Term | Definition |
 |------|------------|
 | **Scheduler** | The system that accepts Job and Environment Templates, creates Jobs from them, and dispatches Sessions and Services to Worker Hosts. |
-| **Service** | An entity declared in a `services` list: a long-lived process that publishes one or more network ports and is kept READY by the scheduler for the lifetime of its scope, apart from suspension. |
-| **Scope** | The set of Steps whose Tasks depend on a Service, determined from the `dependencies` lists ([§9.1](../wiki/2023-09-Template-Schemas.md#91-service-scope)). Which entities may read a Service's `Service.*` values is its *visibility* ([§9](../wiki/2023-09-Template-Schemas.md#9-service-extension-service)), a separate rule. |
-| **Service Session** | The Session on the service host in which a Service's actions run: a working directory, the Environments of the Job that the Service's Sessions enter (see [Services run inside Environments](#services-run-inside-environments)) entered around the Service's actions, and the Service's actions themselves. It is a Session as described in How Jobs Are Run, containing one Service instead of Tasks. |
-| **Service host** | The Worker Host the scheduler places a Service on. It may or may not be a host that also runs Tasks. |
+| **Service** | An entity declared in a `services` list: a long-lived process with named network ports that the scheduler keeps READY for the lifetime of its scope, apart from suspension. |
+| **Scope** | The Steps whose Tasks depend on a Service, from the `dependencies` lists ([§9.1](../wiki/2023-09-Template-Schemas.md#91-service-scope)). Which entities may read its `Service.*` values, its *visibility* ([§9](../wiki/2023-09-Template-Schemas.md#9-service-extension-service)), is a separate rule. |
+| **Service Session** | The Session on the service host in which a Service's actions run, inside the Job's Environments that its Sessions enter: a Session as How Jobs Are Run describes it, with one Service instead of Tasks. |
+| **Service host** | The Worker Host the scheduler places a Service on, which may also run Tasks. |
 | **UNREADY / READY / UNHEALTHY / FAILED** | The four Service states the scheduler tracks ([Service lifecycle](../wiki/How-Jobs-Are-Run.md#service-lifecycle)). |
-| **Instance** | One launch of a Service's `onRun` action. A Service has one instance at a time; a restart creates a new instance. |
-| **External Service**, **attached Service** | A Service supplied to a Job by the scheduler from an Environment Template, rather than declared in the Job Template. The two names mean the same Service: *external* from the Job Template's point of view, *attached* because the Environment Template that defines it is attached to the submission. |
-| **Requirement**, **required Service** | An entry of a Job Template's `externalServices`: it names an external Service whose endpoint the Job Template reads, and the ports it uses. The Service it names is a *required Service*. |
+| **Instance** | One launch of a Service's `onRun` action. A Service has one instance at a time; a restart creates a new one. |
+| **External Service**, **attached Service** | A Service that an Environment Template attached to the submission supplies, rather than the Job Template: *external* from the Job Template's point of view, *attached* because its Environment Template is attached to the submission. |
+| **Requirement**, **required Service** | An entry of a Job Template's `externalServices`, naming an external Service whose endpoint the Job Template reads and the ports it uses; that Service is a *required Service*. |
 | **Inline Service** | A Service declared in the Job Template's own `services` list, as opposed to an external Service. |
-| **Environment selection** | Which Environments a Session enters, as RFC 0010 decides it from each Environment's `activation`, `enableIf`, and `exclusiveGroup` and from the entity's `environment:` entries (RFC 0010, [Which Sessions enter an Environment](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md#which-sessions-enter-an-environment)). A Service's Sessions are selected exactly as a Step's are, among the Environments that [Services run inside Environments](#services-run-inside-environments) makes available to the Service. |
+| **Environment selection** | Which Environments a Session enters, as RFC 0010 decides it ([RFC 0010](https://github.com/OpenJobDescription/openjd-specifications/blob/mainline/rfcs/0010-environment-parameters.md#which-sessions-enter-an-environment)). A Service's Sessions are selected as a Step's are, among the Environments [available to the Service](#services-run-inside-environments). |
 | **Request, decline, applies** | As RFC 0010 defines them for a Step ([§3.2](../wiki/2023-09-Template-Schemas.md#32-stepdependency) *environment* and constraint 7), with "Step" read as "Service". |
 
 ### Extension name and the documents that list it
@@ -631,297 +630,162 @@ This RFC is additive and gated by the `SERVICE` extension name declared under RF
 
 ### Declaring a Service
 
-[§9](../wiki/2023-09-Template-Schemas.md#9-service-extension-service) is a new top-level section, inserted after §8,
-that defines the `<Service>` object, so *Additional Information* and *License* become
+[§9](../wiki/2023-09-Template-Schemas.md#9-service-extension-service) is a new section that defines the `<Service>`
+object (*Additional Information* and *License* become
 [§10](../wiki/2023-09-Template-Schemas.md#10-additional-information) and
-[§11](../wiki/2023-09-Template-Schemas.md#11-license). A Service has a name, a `let`, `dependencies`,
-`hostRequirements`, named `ports`, a `healthCheck`, a `restartPolicy`, `variables`, and a `script` of four actions. It
-reuses the sub-schemas of an Environment and a Step (`<LetBindings>`, `<EnvironmentVariables>`, `<EmbeddedFile>`,
-`<Action>`, `<HostRequirements>`), so authors meet nothing new except what a long-lived process needs (see [A new
-entity rather than extending `<Environment>`](#a-new-entity-rather-than-extending-environment)). Its subsections define
-the new parts:
+[§11](../wiki/2023-09-Template-Schemas.md#11-license)). It reuses the sub-schemas of an Environment and a Step, so
+authors meet only what a long-lived process needs ([rationale](#a-new-entity-rather-than-extending-environment)). Its
+subsections add:
 
-* [§9.2](../wiki/2023-09-Template-Schemas.md#92-servicename) `<ServiceName>`: an identifier other than `File`, which
-  `Service.File.*` reserves.
-* [§9.3](../wiki/2023-09-Template-Schemas.md#93-serviceport) `<ServicePort>`: a name other than `File`, which keeps
-  `Service.<name>.File.*` free for a later scope such as [values published by a Service](#future-work), an optional
-  fixed number, and a protocol, plus the form of `bindAddress` and `connectAddress`. Ports are named so that the
-  scheduler can choose the numbers (see [Ports are named](#ports-are-named)), and an IPv6 address is never bracketed, so
-  templates join an address and a port with `join_host_port`.
+* [§9.2](../wiki/2023-09-Template-Schemas.md#92-servicename) `<ServiceName>` and
+  [§9.3](../wiki/2023-09-Template-Schemas.md#93-serviceport) `<ServicePort>`: named ports, each with an optional fixed
+  number and a protocol ([rationale](#ports-are-named)).
 * [§9.4](../wiki/2023-09-Template-Schemas.md#94-servicehealthcheck) `<ServiceHealthCheck>`: one probe, `TCP_CONNECT`,
-  `COMMAND`, or `STDOUT`, that decides readiness and then health (see [Health is declared, not
-  inferred](#health-is-declared-not-inferred)).
+  `COMMAND`, or `STDOUT`, that decides readiness and then health ([rationale](#health-is-declared-not-inferred)).
 * [§9.5](../wiki/2023-09-Template-Schemas.md#95-servicerestartpolicy) `<ServiceRestartPolicy>`: `maxRestarts`, and
-  `completedTasks`, which says whether the Tasks' results depend on the instance and is required when a relaunch is
-  allowed (see [`restartPolicy.completedTasks` is per-Service and required when relaunch is
-  allowed](#restartpolicycompletedtasks-is-per-service-and-required-when-relaunch-is-allowed)).
-  [§9.5.1](../wiki/2023-09-Template-Schemas.md#951-numeric-fmtstring-fields) lets the numeric fields of these three
-  objects be format strings resolved at job creation, so that a Job Parameter or a `<Service>.let` binding can supply
-  them.
+  `completedTasks`, required when a relaunch is allowed
+  ([rationale](#restartpolicycompletedtasks-is-per-service-and-required-when-relaunch-is-allowed)).
+  [§9.5.1](../wiki/2023-09-Template-Schemas.md#951-numeric-fmtstring-fields) lets the numeric fields of ports, health
+  checks, and restart policies be format strings.
 * [§9.6](../wiki/2023-09-Template-Schemas.md#96-servicescript) `<ServiceScript>` and
-  [§9.7](../wiki/2023-09-Template-Schemas.md#97-serviceactions) `<ServiceActions>`: `onEnter` for setup that survives a
-  relaunch within the same Service Session, the long-lived `onRun`, `onHealthCheck` for a `COMMAND` probe, and `onExit`
-  (see [`onEnter` / `onRun` / `onExit` rather than a single `onRun`](#onenter--onrun--onexit-rather-than-a-single-onrun)
-  and [`onHealthCheck` is an action of the Service](#onhealthcheck-is-an-action-of-the-service)). §9.7 also says which
-  `openjd_*` messages each action may emit, and that `openjd_env` from `onEnter` reaches only the Service's own later
-  actions. [§9.7.1](../wiki/2023-09-Template-Schemas.md#971-concurrency-of-onhealthcheck-with-onrun) gives the rules for
-  `onHealthCheck` running while `onRun` runs, the only two actions of one Session that run at once: embedded files,
-  stdout, log attribution, when invocations may run, what happens to one in flight when the scheduler learns that
-  `onRun` has exited, and wrap scripts.
+  [§9.7](../wiki/2023-09-Template-Schemas.md#97-serviceactions) `<ServiceActions>`: `onEnter`, the long-lived `onRun`,
+  `onHealthCheck`, and `onExit` (rationale: [three actions](#onenter--onrun--onexit-rather-than-a-single-onrun),
+  [`onHealthCheck`](#onhealthcheck-is-an-action-of-the-service)).
+  [§9.7.1](../wiki/2023-09-Template-Schemas.md#971-concurrency-of-onhealthcheck-with-onrun): `onHealthCheck` running
+  alongside `onRun`.
 * [§9.8](../wiki/2023-09-Template-Schemas.md#98-servicerequirement) `<ServiceRequirement>` and
   [§9.8.1](../wiki/2023-09-Template-Schemas.md#981-servicerequirementport) `<ServiceRequirementPort>`: how a Job
-  Template names an external Service and the ports it reads (see [External Services are declared with their
-  ports](#external-services-are-declared-with-their-ports)).
+  Template names an external Service and the ports it reads
+  ([rationale](#external-services-are-declared-with-their-ports)).
 
-[§1.1](../wiki/2023-09-Template-Schemas.md#11-job-template) items 8 and 9 add `services` and `externalServices` to the
-Job Template, and *steps* becomes item 10. Item 7 says that the Job Environments are also entered and exited in their
-order by every Service Session that enters them. [§1.2](../wiki/2023-09-Template-Schemas.md#12-environment-template)
-items 5 and 6 make an Environment Template's `environment` optional and add `services`, with at least one of the two
-required, and the [opening paragraph](../wiki/2023-09-Template-Schemas.md#template-schemas-version-2023-09) of Template
-Schemas says that an Environment Template may describe Services. Item 6 constraint 4 makes the `dependencies` of an
-Environment Template's Services one acyclic graph, which includes an edge from each of them whose Sessions enter the
-document's own Environment to each Service that Environment lists. Item 6 constraint 5 says how an Environment
-Template's Service's `environment:` entries resolve, and that an enabled one that does not name the document's own
-Environment gives `required: false` (see [Services run inside Environments](#services-run-inside-environments)). The new
-[§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates) says how the scheduler applies
-such Services to every Job submitted through it, matches each `externalServices` entry to exactly one attached Service,
-keeps same-named Services of different documents apart, and checks attached wrapping Environments. It says that an
-attached Service that nothing lists is never started, and which job-creation checks an attached Service with an empty
-scope is left out of: steps 5 to 8 of [§7.4.1](../wiki/2023-09-Template-Schemas.md#741-job-creation-with-env_params), so
-that a value or combined-requirements error found only with its effective values does not reject a Job. An Environment's
-*enableIf* or *hostRequirements* that only it would read is evaluated or resolved once for the Job, as RFC 0010 does for
-one that no Step reads, and its errors are reported; so are the errors that §7.4.1 steps 2 to 4 and template validation
-of its document find, and those of its other job-creation checks. It says that wherever the `SERVICE` rules speak of a
-Job Environment, an attached Environment counts as one. It also says that each Job gets its own instance of an external
-Service and that the limit of 10 Services applies to each document, and it lists the only checks that need the combined
-Job (see [External Services via the Environment Template, not a new template
-type](#external-services-via-the-environment-template-not-a-new-template-type) and [Service names are per
-document](#service-names-are-per-document)).
+Elsewhere in Template Schemas:
 
-The [§5](../wiki/2023-09-Template-Schemas.md#5-action) table of default timeouts gains the four Service actions and the
-four `onWrapService*` hooks, each hook with the default of the action it wraps, with a note that a `timeout` on `onRun`
-is measured from launch and that its expiry is an instance failure, and
-[§6.1](../wiki/2023-09-Template-Schemas.md#61-embeddedfiletext) adds `Service.File.<name>` for a Service's embedded
-files.
+* [§1.1](../wiki/2023-09-Template-Schemas.md#11-job-template): `services` and `externalServices`, and Service Sessions
+  enter the Job Environments too.
+* [§1.2](../wiki/2023-09-Template-Schemas.md#12-environment-template) and the [opening
+  paragraph](../wiki/2023-09-Template-Schemas.md#template-schemas-version-2023-09): an Environment Template may define
+  `services`, with or without an `environment`.
+* [§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates): how a scheduler applies an
+  Environment Template's Services to every Job submitted through it, and matches each `externalServices` entry to
+  exactly one attached Service (rationale: [Environment
+  Templates](#external-services-via-the-environment-template-not-a-new-template-type), [names per
+  document](#service-names-are-per-document)).
+* [§5](../wiki/2023-09-Template-Schemas.md#5-action): default timeouts for the Service actions and the `onWrapService*`
+  hooks. [§6.1](../wiki/2023-09-Template-Schemas.md#61-embeddedfiletext): `Service.File.<name>`.
 
 ### Depending on a Service
 
-A Step, a Service, a Job Environment, or an Environment Template's `environment` that uses a Service lists it in its
-`dependencies`, the list in which a Step or a Service also names the Steps it depends on (see [Dependencies are
-declared, and one list names both kinds](#dependencies-are-declared-and-one-list-names-both-kinds)). A `service` entry's
-name resolves within its own document: to a Service the document declares or, in a Job Template, to an
-`externalServices` requirement, through which a Job Template reaches an attached Service. An Environment Template's
-Services and `environment` list only their own document's Services
-([§1.2](../wiki/2023-09-Template-Schemas.md#12-environment-template) item 6 constraint 5,
-[§4](../wiki/2023-09-Template-Schemas.md#4-environment) item 8 constraint 2; see [Environment Templates list only their
-own Services](#environment-templates-list-only-their-own-services)).
+A Step ([§3](../wiki/2023-09-Template-Schemas.md#3-steptemplate) item 4) or a Service that uses a Service lists it in
+`dependencies`, alongside the Steps it depends on, and a Job Environment or an Environment Template's `environment`
+lists it there too ([rationale](#dependencies-are-declared-and-one-list-names-both-kinds)). A `service` entry names a
+Service of its own document or, in a Job Template, an `externalServices` requirement
+([rationale](#environment-templates-list-only-their-own-services)).
 
-* [§3.2](../wiki/2023-09-Template-Schemas.md#32-stepdependency) adds the `service` key to `<StepDependency>`, satisfied
-  when the Service is READY, and lets a Service list a Step, satisfied when the Step completes. It says how the key
-  combines with RFC 0010's `step` and `environment` forms, which an `ENV_PARAMS` document may use. It adds `service` to
-  the keys of which constraint 1 allows exactly one per entry, and gives constraints 10–12: what each key may name, no
-  two entries naming one Step or one Service, and, in constraint 12, the one acyclic graph over the Steps and Services
-  of a Job Template and, in the combined Job, of the attached documents. That graph has an edge from each entity to each
-  Step and Service entry it lists, and from each Step and Service whose Sessions enter a Job Environment, or an attached
-  Environment, to each Service that Environment lists, with no exception. Constraint 12 also says at which stage a cycle
-  is reported. The paragraph before constraint 10 says that every `ENV_PARAMS` rule that speaks of a Step's entries,
-  effective values, set of Environments, or Sessions applies in the same way to a Service, for example §3 item 4,
-  §3.2.1, §3.2.2, §3.3, §4 items 3–7 and the bullets after §4's item list, §4.5, §7.4, §7.4.1, and §7.6 rule 6, and that
-  an evaluation or resolution for a Service counts as one for a Step wherever RFC 0010's rules speak of an `enableIf`
-  evaluated, or `hostRequirements` resolved, for no Step. No Environment's *enableIf* is evaluated, and no
-  *hostRequirements* are resolved, for an attached Service with an empty scope (its entries' own *enableIf* still are)
-  ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)).
-* [§3](../wiki/2023-09-Template-Schemas.md#3-steptemplate) item 4 says that a Step's `dependencies` may name Services,
-  and the paragraph after the item list that a Step need not repeat a Step dependency that a Service it lists already
-  carries for ordering, and what listing it too changes under `RERUN`. *stepEnvironments* constraint 3 points to the
-  rule that a Step Environment has no `dependencies` of its own.
-* [§4](../wiki/2023-09-Template-Schemas.md#4-environment) item 8 adds `dependencies` to an Environment: the Services
-  whose clients it configures. Every entity whose Sessions enter the Environment depends on each Service it lists.
-* [§9](../wiki/2023-09-Template-Schemas.md#9-service-extension-service) item 4 gives a Service's own `dependencies`: the
-  Steps it waits for, the Services whose endpoints it reads, and the Environments it requests, declines, or supplies
-  values to, and which values its `environment:` entries may read.
-* [§9.1](../wiki/2023-09-Template-Schemas.md#91-service-scope) defines a Service's scope from these lists, says when it
-  is determined, and rejects an inline Service whose scope is empty and an `externalServices` entry that nothing in the
-  Job Template lists. A scope is normally determined at template validation, and when the Job is created only where it
-  depends on which Environments a Step's or a Service's Sessions enter and that is not known before then; an inline
-  Service whose scope is empty is rejected at the same stage. An external Service whose scope is empty is never started.
+* [§3.2](../wiki/2023-09-Template-Schemas.md#32-stepdependency): the `service` key, satisfied when the Service is READY.
+  Constraint 12 makes the Steps and Services one acyclic graph, and the paragraph before constraint 10 applies RFC
+  0010's rules for a Step's entries and Sessions to a Service.
+* [§4](../wiki/2023-09-Template-Schemas.md#4-environment) item 8: the Services whose clients an Environment configures.
+  Every entity whose Sessions enter it depends on them.
+* [§9](../wiki/2023-09-Template-Schemas.md#9-service-extension-service) item 4: a Service's own `dependencies`: Steps,
+  Services, and the Environments it requests, declines, or supplies values to.
+* [§9.1](../wiki/2023-09-Template-Schemas.md#91-service-scope): a Service's scope, from these lists. An inline Service
+  with an empty scope is rejected, and an external one is never started.
 
 ### Services run inside Environments
 
-A Service Session enters Environments by RFC 0010's rules for a Step's Sessions, so the Conda, Rez, or container
-Environments that provision a Job's Tasks provision its Services too. A Service that needs different software, or none
-of an Environment, says so with `environment:` entries as a Step does (see [Service Sessions enter the Job's
-Environments by the Steps' rule](#service-sessions-enter-the-jobs-environments-by-the-steps-rule)).
-[§4](../wiki/2023-09-Template-Schemas.md#4-environment) item 8 and the [Services](../wiki/How-Jobs-Are-Run.md#services)
-section of How Jobs Are Run state this, with one difference from a Step: a Service chooses among the Environments of
-its own document and of the Environment Templates attached before it. A Job Template's Service chooses among all of the
-Job's Environments, and an Environment Template's Service among none of the Job Template's or a later attachment's. A
-Service belongs to no Step, so it enters no Step Environment. How Jobs Are Run also gives the order of environment
-variables in a Service's actions: the Environments' in order, then the Service's own `variables`, then those its
-`onEnter` sets.
+A Service Session enters Environments by RFC 0010's rules for a Step's Sessions, and a Service that needs different
+software says so with `environment:` entries as a Step does
+([rationale](#service-sessions-enter-the-jobs-environments-by-the-steps-rule)).
 
-An Environment that lists a Service waits for that Service to be READY, so the Service's own Sessions must not enter it.
-There is no exception for this: a template in which they would is rejected as a cycle by §3.2 constraint 12 (see [An
-exception for an Environment that lists the Service](#an-exception-for-an-environment-that-lists-the-service)). The
-author keeps the Service out with RFC 0010's means: an `ON_REQUEST` client Environment that the Steps request, or a
-disabled entry by which the Service declines a `BY_DEFAULT` one.
-
-An Environment Template's Service follows the same rules, with its own document in place of the Job Template and the
-Environment Templates attached before it in place of the attached ones
-([§1.2](../wiki/2023-09-Template-Schemas.md#12-environment-template) item 6 constraint 5). In addition, an enabled entry
-that does not name the document's own Environment gives `required: false` (see [An Environment Template's Service
-requests another document's Environment only
-optionally](#an-environment-templates-service-requests-another-documents-environment-only-optionally)). The [Services
-from Environment Templates](../wiki/How-Jobs-Are-Run.md#services-from-environment-templates) section of How Jobs Are Run
-explains this for queue administrators.
-
-[§9](../wiki/2023-09-Template-Schemas.md#9-service-extension-service) item 5 combines a Service's `hostRequirements`
-with those of the Environments its Sessions enter, by RFC 0010's rules for a Step's combined host requirements
-([§3.3.3](../wiki/2023-09-Template-Schemas.md#333-combined-host-requirements)), and places the Service Session only on a
-host that satisfies them. For a Service's own `hostRequirements`, item 5 links §3.3, so that implementations read them
-as they read a Step's. [§3.3](../wiki/2023-09-Template-Schemas.md#33-hostrequirements) now describes requirements for a
-Service as well as a Step. It adds a Service to RFC 0010's exception to constraint 1, that at least one of *amounts* or
-*attributes* is given, and to the Steps and Environments whose requirements that resolve to nothing are discarded, and
-the error for an *anyOf* or *allOf* with no values names a Service too. Every document that lists `SERVICE` also lists
-`ENV_PARAMS`, so the exception always applies to a Service.
+* [§4](../wiki/2023-09-Template-Schemas.md#4-environment) item 8 and How Jobs Are Run's
+  [Services](../wiki/How-Jobs-Are-Run.md#services): a Service chooses among the Environments of its own document and of
+  those attached before it, and enters no Step Environment. Its Sessions must not enter an Environment that lists it,
+  which §3.2 constraint 12 rejects as a cycle ([rationale](#an-exception-for-an-environment-that-lists-the-service)).
+* [§1.2](../wiki/2023-09-Template-Schemas.md#12-environment-template) item 6 constraint 5: in an Environment Template's
+  Service, an enabled entry that does not name the document's own Environment gives `required: false`
+  ([rationale](#an-environment-templates-service-requests-another-documents-environment-only-optionally)).
+* [§9](../wiki/2023-09-Template-Schemas.md#9-service-extension-service) item 5,
+  [§3.3](../wiki/2023-09-Template-Schemas.md#33-hostrequirements), and
+  [§3.3.3](../wiki/2023-09-Template-Schemas.md#333-combined-host-requirements): a Service's `hostRequirements`, read as
+  a Step's are and combined with its Environments' by RFC 0010's rules. [Progressive Expression
+  Evaluation](../wiki/2026-02-Expression-Language.md#progressive-expression-evaluation) counts a Service as a Step where
+  Environments are evaluated for each Step.
 
 ### Wrap hooks
 
 Under `WRAP_ACTIONS`, a wrapping Environment that a Service Session enters wraps the Service's actions, so a Service
-runs inside the container or under the remote launcher that wraps the Tasks.
-[§4.3](../wiki/2023-09-Template-Schemas.md#43-environmentactions) item 5 adds the four `onWrapService*` hooks, and its
-`WRAP_ACTIONS` constraint 6 replaces RFC 0008's rule 1 when `SERVICE` is declared: a wrapper must define the hook for
-every kind of action that a kind of Session entering it may run. Constraint 6 gives the table of actions and hooks and
-says when the check is made, that a failed `onWrapService*` hook has the effect the wrapped action's failure would have,
-and that the wrapped `openjd_env` and `openjd_service_ready` lines are read from the wrap script's stdout. §4.3's rule
-that an Environment defines `onEnter` or `onExit` is also met by an Environment that defines at least one wrap hook and
-every hook that the `WRAP_ACTIONS` constraints require of it, which with `SERVICE` may be the hooks for Service Sessions
-without `onWrapTaskRun`. [§4.3.1](../wiki/2023-09-Template-Schemas.md#431-wrap-hook-template-variables) adds the
-`WrappedService.*` variables, the port names, numbers, bind addresses, and protocols that a wrapper needs to forward the
-Service's ports, and what a wrapper that gives the process its own network namespace must do. The list of format string
-scopes in [§4](../wiki/2023-09-Template-Schemas.md#4-environment) adds `Service.*` and `WrappedService.*`, and says that
-every `Wrapped*` group is in scope throughout a hook's `<Action>`, including its `timeout` and `cancelation`, and it
-extends to `WrappedService.*` the rule that rejects a `Wrapped*` reference outside its hooks. `WrappedAction.*` is
-available in the `onWrapService*` hooks as in RFC 0008's, and §4.3.1 gives a Docker example that forwards each port,
-with a variant that binds only `bindAddress`. The [Sessions](../wiki/How-Jobs-Are-Run.md#sessions) section of How Jobs
-Are Run says that a wrapper that a Service Session enters defines the `onWrapService*` hooks as well. For a wrapper
-attached from an Environment Template, constraint 6 and the check of the `onWrapService*` hooks are both made when the
-Job is created, from the combined Job
-([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates) item 4; see [Backward
-compatibility](#backward-compatibility)).
+runs in the same container or remote launcher as the Tasks.
+
+* [§4.3](../wiki/2023-09-Template-Schemas.md#43-environmentactions): the four `onWrapService*` hooks, and constraint 6,
+  which replaces RFC 0008's rule 1 when `SERVICE` is declared: a wrapper defines the hook for every kind of action that
+  a Session entering it may run.
+* [§4.3.1](../wiki/2023-09-Template-Schemas.md#431-wrap-hook-template-variables): the `WrappedService.*` values a
+  wrapper needs to forward the Service's ports, with a Docker example.
+  [§4](../wiki/2023-09-Template-Schemas.md#4-environment) adds `Service.*` and `WrappedService.*` to its format string
+  scopes.
+* How Jobs Are Run's [Sessions](../wiki/How-Jobs-Are-Run.md#sessions): a wrapper that a Service Session enters defines
+  the `onWrapService*` hooks too.
 
 ### Reading the endpoint
 
-A Step script reads a Service's endpoint through the `Service.*` scope, which the scheduler fills in when it places the
-Service (see [Endpoint as three scalar values](#endpoint-as-three-scalar-values) and [Passing the endpoint through
-environment variables](#passing-the-endpoint-through-environment-variables)).
+An entity that lists a Service reads its endpoint through the `Service.*` scope (rationale: [three scalar
+values](#endpoint-as-three-scalar-values), [not environment
+variables](#passing-the-endpoint-through-environment-variables)).
 
-* [§7.3.1](../wiki/2023-09-Template-Schemas.md#731-value-references) adds `Service.<name>.<port>.port`, `bindAddress`,
-  and `connectAddress`, and `Service.File.<name>`. It also extends PATH `Param.*` values to a Service's *variables* and
-  script, and `Session.WorkingDirectory` and the path mapping values to its script.
-* [§9](../wiki/2023-09-Template-Schemas.md#9-service-extension-service), after its item list, gives the format string
-  scopes of a Service and the visibility rule: an entity sees a Service's `port` and `connectAddress` only if it lists
-  the Service in its `dependencies`, so that every reader of an endpoint is visible in the `dependencies` lists. A
-  Service's own `variables` are not passed to the entities in its scope
-  ([§9](../wiki/2023-09-Template-Schemas.md#9-service-extension-service) item 9); they read the endpoint, not the
-  Service's environment.
-* [§3.6.2](../wiki/2023-09-Template-Schemas.md#362-let-binding-scope-summary) adds rows for `<Service>.let` and
-  `<ServiceScript>.let` (and §7.3.1's let binding row names them), and lets the `let` of a Step script, a simple action,
-  and an Environment script read the `Service.*` values in scope.
-* [§7.4](../wiki/2023-09-Template-Schemas.md#74-template-processing-stages) adds `Service.*` to the values unknown
-  before task execution, evaluates `<Service>.let` at job creation, and adds a paragraph on service execution, the stage
-  at which a Service's own actions are resolved on the service host.
-* RFC 0010's rows that name a Step's Environment parameter values name a Service's too: the `Env.Param` rows of
-  [§7.3.1](../wiki/2023-09-Template-Schemas.md#731-value-references) and the Expression Language, and the
-  [§7.4](../wiki/2023-09-Template-Schemas.md#74-template-processing-stages) Job creation row. This RFC also adds a
-  [§7.3.2](../wiki/2023-09-Template-Schemas.md#732-env_params-scope-summary) row for a Service's `environment:` entries,
-  which §9 item 4 links.
-* The Expression Language adds `Service.File.<name>` and a [Service
-  Symbols](../wiki/2026-02-Expression-Language.md#service-symbols) table to
-  [§1.2.2](../wiki/2026-02-Expression-Language.md#122-built-in-symbol-types).
-  [§2.2.4](../wiki/2026-02-Expression-Language.md#224-string-functions) adds `join_host_port`, `split_host_port`,
-  `is_ipv4`, and `is_ipv6`, with examples, because an IPv6 address must be bracketed wherever an address and a port are
-  joined. [§2.2.6](../wiki/2026-02-Expression-Language.md#226-script-embedding-and-serialization) adds `repr_sh` of an
-  `int` and of a `list[int]`, so that a port number or `WrappedService.Ports` can be passed to a shell command without a
-  `string()` conversion. Their results are exact: an `int`'s decimal form, or a `list[int]`'s decimal forms joined by
-  single spaces, because a decimal integer needs no quoting for a shell to read it back as one word. These functions and
-  signatures are available only in a document that lists `SERVICE` (see [The host and port functions are part of
-  `SERVICE`](#the-host-and-port-functions-are-part-of-service)). [Path
-  Format](../wiki/2026-02-Expression-Language.md#path-format) adds that a Service's actions, *variables*, embedded
-  files, and `<ServiceScript>` `let` bindings are host-context expressions with the service host's path format, so a
-  `path()` of a literal in them, and a path a `<Service>` `let` binding computes when one of them uses it, are
-  `unresolved[path]` until the service host is known.
+* [§7.3.1](../wiki/2023-09-Template-Schemas.md#731-value-references): `Service.<name>.<port>.port`, `bindAddress`, and
+  `connectAddress`, and `Service.File.<name>`.
+  [§7.3.2](../wiki/2023-09-Template-Schemas.md#732-env_params-scope-summary): a row for a Service's `environment:`
+  entries.
+* [§9](../wiki/2023-09-Template-Schemas.md#9-service-extension-service), after its item list: an entity sees a Service's
+  `port` and `connectAddress` only if it lists the Service, or is a Step Environment of a Step that does, so every
+  reader of an endpoint shows in the `dependencies` lists.
+* [§3.6.2](../wiki/2023-09-Template-Schemas.md#362-let-binding-scope-summary): a Service's `let` bindings, and the
+  `Service.*` values that other `let` bindings may read.
+* [§7.4](../wiki/2023-09-Template-Schemas.md#74-template-processing-stages): `Service.*` is unknown before task
+  execution, and a Service's actions are resolved at a new service execution stage.
+* The Expression Language: [Service Symbols](../wiki/2026-02-Expression-Language.md#service-symbols) in
+  [§1.2.2](../wiki/2026-02-Expression-Language.md#122-built-in-symbol-types); `join_host_port`, `split_host_port`,
+  `is_ipv4`, and `is_ipv6` in [§2.2.4](../wiki/2026-02-Expression-Language.md#224-string-functions), because an IPv6
+  address must be bracketed wherever it is joined to a port; `repr_sh` of integers in
+  [§2.2.6](../wiki/2026-02-Expression-Language.md#226-script-embedding-and-serialization); and the service host's [Path
+  Format](../wiki/2026-02-Expression-Language.md#path-format) for a Service's actions. These need `SERVICE`
+  ([rationale](#the-host-and-port-functions-are-part-of-service)).
 
 ### Running a Service
 
-[How Jobs Are Run](../wiki/How-Jobs-Are-Run.md#services) gains a Services section for authors and implementers:
+[How Jobs Are Run](../wiki/How-Jobs-Are-Run.md#services) gains a Services section:
 
-* [Services](../wiki/How-Jobs-Are-Run.md#services) explains what a Service and its Service Session are, how a Service
-  Session enters Environments, that an Environment's `onEnter` also runs once per Service Session, that a Service
-  Session receives path mapping rules for the service host, and that placement is up to the scheduler, provided that
-  `connectAddress` and `port` reach the service process from every host in the scope and from the host of every Service
-  that depends on it.
-* [Service lifecycle](../wiki/How-Jobs-Are-Run.md#service-lifecycle) defines the four states and the constraints a
-  scheduler must satisfy: ports and addresses fixed before any action runs, ordering against `dependencies`, Tasks held
-  until their Services are READY (a scheduler should show which Services a held Task waits for), stop order, one Session
-  and one `onRun` at a time, when a Service Session ends and what happens before it does, a new Service Session after
-  one ends, lazy start, suspension of a `KEEP` Service, and probes in flight when the scheduler learns that `onRun` has
-  exited, and how probe results and `openjd_service_ready` lines are ordered against that exit. `onRun` completes when
-  its process exits, as [Template Schemas §5](../wiki/2023-09-Template-Schemas.md#5-action) says every Action does, even
-  while processes it started keep its output open; constraint 10 adds that the scheduler learns of the exit from the
-  process itself and may end §5's drain early. The scheduler acts on the exit rather than on a timeout that came due, or
-  a cancelation it decided, before it learned of the exit, and that it had not yet acted on; and it may terminate
-  `onRun`'s descendants once the drain ends. A `timeout` that comes due later, during the drain, applies, as §5 says.
-  Whenever a Service whose current instance has not failed is stopped (its scope completes, it is suspended, or step 7
-  or 8 stops it), each Session still inside an Environment that lists the Service, or a Step Environment of a Step that
-  lists it, first exits those Environments, so the scheduler has not stopped the Service when their `onExit` runs; a
-  Session on a host the scheduler has lost counts as having exited them, and is ended if the host reappears. When the
-  scope completes, such a Session may stay open; before the other stops, the whole Session is ended. After an instance
-  or start failure that ends the Service Session (a relaunch in a new Session, a relocation, or FAILED), it ends without
-  waiting for those Sessions or for the Services that depend on it; step 8 then ends the Sessions and stops the
-  dependents, or, for a FAILED Service, they end as the scope fails. After the scope completes, or once a suspension or
-  a stop under step 7 or 8 has been decided, the Service may still exit on its own without that being a failure, and it
-  is then UNREADY. Since a failed `onExit` fails its Session, an Environment's `onExit` that reaches a Service should
-  not fail when it cannot reach it. The Basic Example [Execution order](#execution-order) shows the order of a start and
-  a stop.
-* [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) defines instance failures and
-  start failures and the scheduler's steps after one: canceling or keeping running Tasks, relaunching under the restart
-  policy, FAILED, relocation, host loss, `RERUN` and Step dependencies, and the Services that depend on a relaunched
-  one, including a Service that lists a Step that a `RERUN` returns, and the Sessions that hold an endpoint that has
-  changed. The failure recorded on the Tasks and Steps of a FAILED Service's scope should name the Service and its last
-  failure reason, and a scheduler should apply its own placement timeout to a Service it cannot place and fail its scope
-  when it gives up. The section ends with advice for authors of stateful Services (see [`onRun` exiting is always a
-  failure](#onrun-exiting-is-always-a-failure) and [Start failures consume a
-  restart](#start-failures-consume-a-restart)).
-* [Services from Environment Templates](../wiki/How-Jobs-Are-Run.md#services-from-environment-templates) describes
-  queue-supplied Services and their client Environments, as in the [queue-supplied
-  cache](#a-queue-supplied-cache-with-client-configuration) example.
-* [Stdout/Stderr Messages](../wiki/How-Jobs-Are-Run.md#stdoutstderr-messages) adds `openjd_service_ready`, says that
-  `openjd_fail` from a Service's `onRun` is itself an instance failure, lets a Service's `onEnter` emit `openjd_env` and
-  `openjd_unset_env` for the Service's own later actions, says which messages are honored in a Service Session and that
-  the Session environment variables are set there, and adds the `onWrapService*` hooks to the wrap scripts whose stdout
-  is scanned. The base specification says only that `openjd_fail` "indicates why an Action has failed"; existing
-  runtimes already fail an action that emits it whatever its exit status, and this RFC states the rule for Service
-  actions so that `onEnter`, `onRun`, and `onExit` behave alike.
+* [Services](../wiki/How-Jobs-Are-Run.md#services): a Service runs in a Service Session of its own, on a service host
+  the scheduler chooses, and enters the Job's Environments by the Steps' rules. Its `connectAddress` and `port` must
+  reach it from every host in the scope and from the host of every Service that depends on it.
+* [Service lifecycle](../wiki/How-Jobs-Are-Run.md#service-lifecycle): the four states and a scheduler's constraints.
+  Ports are fixed before any action runs, Tasks are held until their Services are READY, and only one `onRun` runs at a
+  time. Stops follow `dependencies` ([example](#execution-order)), and a Service whose instance has not failed is
+  stopped only after Sessions have exited the Environments that list it and the Step Environments of Steps that list it.
+* [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart): instance and start failures,
+  and what the scheduler does next. `onRun` exiting on its own while its scope has work, and before the scheduler has
+  decided to end its Service Session, is an instance failure ([rationale](#onrun-exiting-is-always-a-failure)). The
+  scheduler relaunches under `maxRestarts`, applies `completedTasks` to the scope's Tasks, restarts the Services that
+  depend on it when it begins a new Service Session, or fails the scope
+  ([rationale](#start-failures-consume-a-restart)).
+* [Services from Environment Templates](../wiki/How-Jobs-Are-Run.md#services-from-environment-templates): queue-supplied
+  Services and their client Environments ([example](#a-queue-supplied-cache-with-client-configuration)).
+* [Stdout/Stderr Messages](../wiki/How-Jobs-Are-Run.md#stdoutstderr-messages): adds `openjd_service_ready`, and makes
+  `openjd_fail` from `onRun` an instance failure.
 
 ### `attr.worker.preemptible`
 
 [§3.3.2.1](../wiki/2023-09-Template-Schemas.md#3321-attributecapabilityname) adds the standard attribute
-`attr.worker.preemptible`, `true` or `false`. It is not gated by any extension: any *hostRequirements* may require it,
-and Workers should advertise it. A host has at most one value of it, so an *allOf* for it has at most one element and
-its requirements from several sources combine as `attr.worker.os.family`'s do
-([§3.3.3](../wiki/2023-09-Template-Schemas.md#333-combined-host-requirements) rule 2.1): a Service that requires `true`
-and enters an Environment that requires `false` is rejected. A host that does not advertise it does not match
-`anyOf: ["false"]`. This RFC introduces it because a long-lived Service is the first entity in the specification whose
-correctness depends on not being preempted mid-scope, and How Jobs Are Run advises authors of stateful Services to
-require it.
+`attr.worker.preemptible`, `true` or `false`. No extension gates it, so any *hostRequirements* may require it, and
+Workers should advertise it. A long-lived Service is the first entity whose correctness depends on not being preempted
+mid-scope, and How Jobs Are Run advises authors of stateful Services to require it.
 
 ### Validation
 
 [§9.9](../wiki/2023-09-Template-Schemas.md#99-validation) indexes the rules the extension adds and the section that
-states each, and says which rules are checked when the Job is created or at submission rather than at template
-validation. The conformance suite's [README](../conformance-tests/2023-09/SERVICE/README.md) describes the rules its
-tests verify and lists every test.
+states each, and which are checked at submission or Job creation rather than at template validation. The conformance
+suite's [README](../conformance-tests/2023-09/SERVICE/README.md) describes the rules its tests verify and lists every
+test.
 
 ## Design Choice Rationale
 
@@ -958,23 +822,17 @@ command exits, its output may be drained for at most 10 seconds after that, and 
 drain. A service that hands its work to a process it starts must therefore keep its `onRun` process running for as long
 as it serves.
 
-`openjd_fail` from *onRun* is treated the same way, and proactively: a service that has detected it
-cannot serve (a corrupt store, a lost license) need not hang around until something notices. It
-prints the reason and the scheduler cancels it, so the restart decision runs with that reason attached
-rather than with a bare exit code later.
+`openjd_fail` from *onRun* is treated the same way, and proactively: a service that has detected it cannot serve (a
+corrupt store, a lost license) need not hang around until something notices. It prints the reason and the scheduler
+cancels it, so the restart decision runs with that reason attached rather than with a bare exit code later. The base
+specification says only that `openjd_fail` "indicates why an Action has failed"; existing runtimes already fail an
+action that emits it whatever its exit status, and this RFC states the rule for Service actions so that `onEnter`,
+`onRun`, and `onExit` behave alike.
 
-For the drain after `onRun`'s exit, a Service follows §5, with the one exception below. A timeout that comes due during
-the drain, after the scheduler has learned of the exit, changes little for `onRun`: when its exit is an instance
-failure, the timeout is not a second failure, since an instance fails at most once; at most it supplies the failure's
-reason. For a `COMMAND` probe, such a timeout makes the `onHealthCheck` invocation a failed probe, as it does an
-invocation still running at its `timeout`. `onRun`'s exit does decide a timeout that came due, or a cancelation the
-scheduler decided, before the scheduler learned of the exit, and that it had not yet acted on, as it decides a probe
-result or the end of `readinessTimeoutSeconds`; an `onHealthCheck` invocation's exit decides such a timeout in the same
-way. By the time the scheduler acts, the process has already ended, and how it ended is what the scheduler records. For
-the timeout, this rule, for `onRun` and for a `COMMAND` probe alike, is the one place a Service departs from §5, under
-which such a timeout would fail the Action: the scheduler cannot order a timeout it has not acted on against an exit it
-has not yet seen, and the exit is the fact it has. A cancelation is not a departure: one the scheduler had not yet acted
-on never reached the process, so the exit was not its result.
+For the drain after `onRun`'s exit, a Service follows §5, with one exception: a timeout that came due before the
+scheduler learned of the exit, and that it had not yet acted on, does not apply, because the scheduler cannot order a
+timeout it has not acted on against an exit it has not yet seen, and the exit is the fact it has ([Service
+lifecycle](../wiki/How-Jobs-Are-Run.md#service-lifecycle) constraint 10).
 
 ### Health is declared, not inferred
 
@@ -1028,16 +886,9 @@ The same distinction decides what happens to Tasks running at the moment of fail
 `RERUN`, left to finish or fail on their own under `KEEP`) and whether a scheduler may suspend an
 idle Service (only under `KEEP`, since under `RERUN` suspension would discard every completed Task).
 
-Under `RERUN`, a Step outside the scope that depends on a returned Step has its completed and running Tasks returned to
-the queue too (step 7 of [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart)). Its
-Tasks consumed the scope's results, which `RERUN` says depend on the lost instance, so keeping them would let stale data
-flow on to later Steps. A Step that has already failed stays failed, and so does a Step in the scope of a FAILED
-Service: the first failure stands, and returning work downstream of it to pending cannot undo it, while a Step returned
-to pending in a FAILED Service's scope could never be scheduled, so the Job would never end. A Service that lists a
-returned Step consumed them too, so it is stopped, or has its `completedTasks` applied if it had already stopped without
-failing, as are the Services that depend on it, and it starts again only after that Step has completed again. Each of
-them applies its own `completedTasks` to its own scope, and a Task is returned when any rule that applies to it returns
-it, since a Task that one rule returns cannot keep its result.
+Under `RERUN`, work outside the scope that consumed a returned Step's results, the Tasks of a Step that depends on it
+and a Service that lists it, is returned or restarted too, since keeping it would let stale data flow on to later Steps.
+Step 7 of [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) gives the rules.
 
 The values name what the author knows, whether the Tasks' results depend on the instance, rather
 than what the scheduler does with them. Naming them by Task outcome would not fit: under either
@@ -1328,23 +1179,10 @@ These parts of the proposal changed while the prototype was developed alongside 
    an `exclusiveGroup`. The RFC dropped the exception, so entering such an Environment is a cycle that §3.2 constraint
    12 rejects, naming the Environment, and the template says how the Service stays out (see [An exception for an
    Environment that lists the Service](#an-exception-for-an-environment-that-lists-the-service)).
-3. **Services follow RFC 0010 exactly as Steps do.** Rebasing the prototype onto newer ENV_PARAMS prototypes kept
-   raising the same question for each new ENV_PARAMS rule: does it apply to a Service? The RFC now defers to RFC 0010
-   with "Step" read as "Service" instead of restating its rules. In the prototype, a Service is one more requester in
-   the same pass at Job creation as the Steps: an `exclusiveGroup` supersedes its Environments, the limit on
-   `environment:` entries applies per Service, and each Service of the created Job carries its own list of Environment
-   statuses, as each Step does. The order in which Job creation reports a Service's errors relative to the Steps' is
-   left to implementations; the prototype reports them after the Steps' in each step of
-   [§7.4.1](../wiki/2023-09-Template-Schemas.md#741-job-creation-with-env_params). An Environment's *enableIf*
-   evaluated, or its *hostRequirements* resolved, for a Service counts as one for a Step. An attached Service with an
-   empty scope takes no part in steps 5 to 8 of §7.4.1, so no Environment's *enableIf* is evaluated and no
-   *hostRequirements* are resolved for it, and the values of its `environment:` entries and the parameters it must
-   supply are not checked ([§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates)).
-   The prototype takes steps 5 to 7 for an attached Service only once a Step reaches it in the graph of §3.2
-   constraint 12, and adds the edges from its Sessions only then, so a cycle that runs only through the Sessions of
-   Services with an empty scope does not reject the Job. One part differs: the prototype still resolves such a
-   Service's own *hostRequirements*, which the specification leaves unresolved, so an error in them, such as an *anyOf*
-   that resolves to no values, rejects the Job.
+3. **Services follow RFC 0010 exactly as Steps do.** Rebasing the prototype onto newer ENV_PARAMS prototypes raised the
+   same question for each new ENV_PARAMS rule, whether it applies to a Service, so the RFC now defers to RFC 0010 with
+   "Step" read as "Service", and the prototype treats a Service as one more requester in the same pass at Job creation
+   as the Steps.
 4. **A Service enters only Environments of its own and earlier documents.** When a queue's Service could enter every
    Environment of the Job, an Environment that a later document added could list a Service and close a cycle that no
    single document contains. With this rule, every cycle is within one document (see [Service Sessions enter the Job's
@@ -1362,54 +1200,40 @@ These parts of the proposal changed while the prototype was developed alongside 
    Step, though a Service that lists one consumed its results in the same way. Step 7 now stops such a Service, or
    applies its `completedTasks` if it had stopped without failing, and starts it again only once the Step has completed
    again.
-7. **Smaller rules the prototype made explicit.** `openjd_fail` from `onRun` is itself an instance failure; every
-   `Wrapped*` group is in scope in a hook's `timeout` and `cancelation`; `WrappedAction.Environment` in an
-   `onWrapService*` hook includes the Service's own `variables`, in the order the wrapped action's environment is built;
-   a Service whose scope completes, and whose current instance has not failed, is not stopped while a Session is still
-   inside an Environment that lists it, or a Step Environment of a Step that lists it, and the Session exits only those
-   Environments and the ones entered after them; a Service's embedded files stay in place until its Session ends; the
-   `STDOUT` heartbeat deadline is re-armed by each line; the Services that depend on a Service that begins a new Service
-   Session are stopped and restarted in dependency order; `repr_sh` accepts `int` and `list[int]`; RFC 0010's rules for
-   empty, discarded, and one-expression host requirements apply to a Service's own `hostRequirements`; a `TCP_CONNECT`
-   check's `ports` has at most 10 entries and names no port twice, as a Service's own `ports` does; and an `onRun` or
-   `onHealthCheck` timeout that comes due during the drain after its process exits applies, as Template Schemas §5 says
-   for every Action, where the prototype had first let the exit decide it.
+7. **Smaller rules the prototype made explicit.** Building each rule surfaced smaller ones that the RFC now states, such
+   as `openjd_fail` from `onRun` being an instance failure and `repr_sh` accepting `int` and `list[int]`. One went back:
+   an `onRun` or `onHealthCheck` timeout that comes due during the drain after its process exits now applies, as
+   Template Schemas §5 says for every Action, where the prototype had first let the exit decide it.
 
-These were hard to implement or are left open:
+These were hard to implement or are left open. The prototype's [status
+document](https://github.com/mwiebe/openjd-rs/blob/service-extension/specs/service-extension-status.md) records items 2
+to 5 in more detail.
 
-1. **Two actions at once.** The existing Session runs one action at a time, with one log stream and one cancelation
-   target. Running `onHealthCheck` while `onRun` runs needed a second action slot with its own cancelation, and the
-   attribution rules of [§9.7.1](../wiki/2023-09-Template-Schemas.md#971-concurrency-of-onhealthcheck-with-onrun).
-2. **Stop order on an interruption.** When a run is interrupted while the readiness check awaits a relaunch whose
-   `onRun` has been launched but is not yet READY, the prototype can end that Service's Session before it stops the
-   READY Services that depend on it, so a dependent's `onExit` can run after the listed Service's, which lifecycle
-   constraint 4 orders the other way. After a failure the order does not apply, and the prototype ends the failed
-   Service's Session first, as the specification allows; a dependent that step 8 stops waits until a Task Session inside
-   an Environment that lists it has exited that Environment (constraint 6). Following constraint 4 on an interruption
-   would need the prototype's scheduler restructured. No execution fixture checks this order, so the conformance suite
-   does not show the gap (see its
+1. **Two actions at once.** The existing Session runs one action at a time, so running `onHealthCheck` while `onRun`
+   runs needed a second action slot with its own cancelation and the log attribution rules of
+   [§9.7.1](../wiki/2023-09-Template-Schemas.md#971-concurrency-of-onhealthcheck-with-onrun).
+2. **Stop order on an interruption.** If a run is interrupted while a relaunch has launched `onRun` but is not yet
+   READY, the prototype can end that Service's Session before it stops the READY Services that depend on it, the
+   opposite of lifecycle constraint 4. Closing it means ending those Sessions in the code that already stops Services in
+   dependency order. No execution fixture checks this order (see the conformance suite's
    [README](../conformance-tests/2023-09/SERVICE/README.md#semantics-tested-by-the-execution-fixtures)).
-3. **Which Steps a consuming Service's `RERUN` returns.** `openjd run` holds a Service that lists a returned Step until
-   the Step has completed again, and applies the Service's own `completedTasks`, as step 7 of [Service failure and
-   restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) requires. In some interleavings of failures,
-   though, which Steps the `RERUN` of such a consuming Service returns can differ from what step 7 gives, a Service can
-   wait for a Step that does not run again, and in one case a Service can start before a Step it lists has run again
-   (lifecycle constraint 2), because the runner decides it from the Services' states when it holds the Service and
-   again at the requeue, and those states can change in between. The prototype records the cases in
-   `specs/service-extension-status.md`.
-4. **Choices the specification leaves to implementations.** How Jobs Are Run constraint 7 says a scheduler should not
-   give a released port to a different Service of the same Job on the same host while a Task may hold the old endpoint;
-   the prototype never gives a released number to a different Service within a run, though a Service's own fixed `port`
-   is granted again to its later Sessions. When two Services of one Job request the same fixed `port` and protocol,
-   `openjd run`, which has one host, rejects the run before it starts any Service, as §9.3 item 2 allows. What a runner
-   without Task retries, such as `openjd run`, does with a Task that fails against an UNREADY `KEEP` Service is left
-   open: there, it fails the run.
-5. **A cross-user `onRun`'s exit.** An `onRun` run as another user goes through a helper process, which ends the action
-   within 5 s of `onRun`'s process's exit, inside the 10 seconds that Template Schemas §5 allows, and on POSIX the
-   prototype then ends the rest of that process's process group. But the scheduler learns of the exit only when the
-   helper reports it, so until then the Service still counts as READY, and on Windows, or after a
-   `NOTIFY_THEN_TERMINATE` cancel that reaches the helper once it has reported the exit, a descendant of `onRun` keeps
-   running. Closing these needs a change to the helper's protocol.
+3. **Which Steps a consuming Service's `RERUN` returns.** In some interleavings of failures, `openjd run` returns other
+   Steps than step 7 of [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) gives,
+   because it decides them from the Services' states twice, when it holds a Service and at the requeue, and those states
+   can change in between. A Service can then wait for a Step that does not run again, or start before a Step it lists
+   has run again. A likely fix is to decide them once, when the `RERUN` is first observed; it has not been made, because
+   each audit round found a further case.
+4. **An attached Service with an empty scope.** The prototype still resolves such a Service's own *hostRequirements*,
+   which [§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates) leaves unresolved, so an
+   error in them rejects the Job. Closing it means skipping that resolution, as job creation already skips the Service's
+   other checks.
+5. **Choices the specification leaves to implementations.** `openjd run` never gives a released port number to a
+   different Service within a run, rejects a run in which two Services request the same fixed `port` and protocol, as
+   §9.3 item 2 allows, and, having no Task retries, fails the run when a Task fails against an UNREADY `KEEP` Service.
+6. **A cross-user `onRun`'s exit.** An `onRun` run as another user goes through a helper process, so the scheduler
+   learns of the exit only when the helper reports it, within 5 s, and on Windows, or after a `NOTIFY_THEN_TERMINATE`
+   cancel that reaches the helper after it has reported the exit, a descendant of `onRun` keeps running. Closing these
+   needs a change to the helper's protocol.
 
 ## Implementation Impact
 
