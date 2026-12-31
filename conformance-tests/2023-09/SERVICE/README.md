@@ -645,6 +645,7 @@ SERVICE/
     ├── service-external-unused-service-own-environment-missing-parameter-unchecked.test.yaml
     ├── service-external-unused-service-own-environment-entry-job-creation-value-unchecked.test.yaml
     ├── service-external-unused-service-own-environment-entry-undeclared-key-unchecked.test.yaml
+    ├── service-external-unused-service-own-host-requirements-unresolved.test.yaml
     ├── service-external-client-environment.test.yaml
     ├── service-required-in-job-environment.test.yaml
     ├── service-required-satisfied-by-attachment.test.yaml
@@ -694,6 +695,7 @@ SERVICE/
     ├── service-external-unused-service-own-environment-missing-parameter-checked-when-listed.invalid.test.yaml
     ├── service-external-unused-service-own-environment-entry-literal-value-rejected.invalid.test.yaml
     ├── service-external-unused-service-own-environment-entry-undeclared-key-checked-when-listed.invalid.test.yaml
+    ├── service-external-unused-service-own-host-requirements-resolved-when-listed.invalid.test.yaml
     ├── service-max-restarts-exhausted.invalid.test.yaml
     ├── service-max-restarts-from-param-negative.invalid.test.yaml
     ├── service-port-from-param-out-of-range.invalid.test.yaml
@@ -830,7 +832,10 @@ SERVICE/
   (`service-external-unused-service-missing-parameter-checked-when-listed`), and the same holds for its own document's
   Environment when the entry that requests it has an *enableIf* known only at job creation
   (`service-external-unused-service-own-environment-missing-parameter-unchecked`,
-  `service-external-unused-service-own-environment-missing-parameter-checked-when-listed`). Its other job-creation
+  `service-external-unused-service-own-environment-missing-parameter-checked-when-listed`). Nor are its own
+  `hostRequirements` resolved while nothing lists it, so an `anyOf` that resolves to no values is not reported
+  (`service-external-unused-service-own-host-requirements-unresolved`) until a Step lists the Service
+  (`service-external-unused-service-own-host-requirements-resolved-when-listed`). Its other job-creation
   checks are made whatever its scope, so a `maxRestarts` that resolves to -1 rejects the Job
   (`service-external-unused-service-max-restarts-negative`), and an Environment's `enableIf` that only such a Service
   would have read is evaluated once for the Job and its error reported
