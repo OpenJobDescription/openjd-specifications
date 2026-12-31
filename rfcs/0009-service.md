@@ -1156,7 +1156,7 @@ management system may show them to anyone who can see the Job. They are not secr
 ## Prototype
 
 The prototype is commit
-[`e1537d08`](https://github.com/mwiebe/openjd-rs/commit/e1537d08f373c50898d84c67bae0af08cce1a248), the head of the
+[`1d8b7275`](https://github.com/mwiebe/openjd-rs/commit/1d8b72750b137ffd1d214b508ea0a0d207ca314d), the head of the
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
 alongside this RFC. It is built on [OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs)
 `main` at [`fa31ab6d`](https://github.com/OpenJobDescription/openjd-rs/commit/fa31ab6d80f4dfea6b8e6aaad6e67dd7b6b86c6d),
@@ -1206,22 +1206,16 @@ These parts of the proposal changed while the prototype was developed alongside 
    Template Schemas §5 says for every Action, where the prototype had first let the exit decide it.
 
 These were hard to implement or are left open. The prototype's [status
-document](https://github.com/mwiebe/openjd-rs/blob/service-extension/specs/service-extension-status.md) records items 2
-and 3 in more detail.
+document](https://github.com/mwiebe/openjd-rs/blob/service-extension/specs/service-extension-status.md) records item 2
+in more detail.
 
 1. **Two actions at once.** The existing Session runs one action at a time, so running `onHealthCheck` while `onRun`
    runs needed a second action slot with its own cancelation and the log attribution rules of
    [§9.7.1](../wiki/2023-09-Template-Schemas.md#971-concurrency-of-onhealthcheck-with-onrun).
-2. **Which Steps a consuming Service's `RERUN` returns.** In some interleavings of failures, `openjd run` returns other
-   Steps than step 7 of [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) gives,
-   because it decides them from the Services' states twice, when it holds a Service and at the requeue, and those states
-   can change in between. A Service can then wait for a Step that does not run again, or start before a Step it lists
-   has run again. A likely fix is to decide them once, when the `RERUN` is first observed; it has not been made, because
-   each audit round found a further case.
-3. **Choices the specification leaves to implementations.** `openjd run` never gives a released port number to a
+2. **Choices the specification leaves to implementations.** `openjd run` never gives a released port number to a
    different Service within a run, rejects a run in which two Services request the same fixed `port` and protocol, as
    §9.3 item 2 allows, and, having no Task retries, fails the run when a Task fails against an UNREADY `KEEP` Service.
-4. **A cross-user `onRun`'s exit.** An `onRun` run as another user goes through a helper process, so the scheduler
+3. **A cross-user `onRun`'s exit.** An `onRun` run as another user goes through a helper process, so the scheduler
    learns of the exit only when the helper reports it, within 5 s, and on Windows, or after a `NOTIFY_THEN_TERMINATE`
    cancel that reaches the helper after it has reported the exit, a descendant of `onRun` keeps running. Closing these
    needs a change to the helper's protocol.
