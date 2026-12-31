@@ -1360,10 +1360,14 @@ could return as future work if a per-Service *external* wrapper is ever needed.
   have found each other and this RFC guarantees reachability only to a Service host, from the
   host of a Task or of another Service that depends on it. That primitive is useful independently
   of Services, so it is not part of this RFC.
-* **Replicated Services.** A `replicas:` count producing `Service.<name>.<port>.connectAddresses`
-  as a `list[string]`, for a pool of identical processes serving a single driver (a distributed
-  cache, for example). Deferred until the single-instance model has been exercised; the
-  co-scheduled Step above covers the cases where the replicas are themselves the work.
+* **Replicated Services.** A `replicas:` count producing `Service.<name>.<port>.connectAddresses` as a `list[string]`,
+  for a pool of identical processes serving a single driver (a distributed cache, for example). Deferred until the
+  single-instance model has been exercised; the co-scheduled Step above covers the cases where the replicas are
+  themselves the work. A simulator such as AlpaSim, whose runtime balances work across several renderer and policy
+  servers, is an example.
+* **Pass-through Services.** A `<Service>` with no script that supplies the address and port of a server that already
+  exists, such as one a studio runs, so that Steps read it through the same `Service.<name>.<port>.*` values and
+  `dependencies` entries as a Service the scheduler starts.
 * **Values published by a Service to its consumers.** A Service's `onEnter` can hand values to its own actions through
   `openjd_env`, but nothing a Service computes (a generated credential, a discovered device, a path) reaches the Steps
   that depend on it except over its endpoint. A follow-up could add a `Service.<name>.Var.*` scope or an
