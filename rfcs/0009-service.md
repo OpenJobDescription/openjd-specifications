@@ -33,7 +33,9 @@ This Job starts a single [Valkey](https://valkey.io/) in-memory data store befor
 Task, and every Task connects to it to cache and coordinate intermediate results. The template
 names one port, `main`, and lets the scheduler choose its number and host; the service process binds
 `Service.Cache.main.bindAddress`, and Tasks on any host connect to `Service.Cache.main.connectAddress`.
-Because a cache can be repopulated, a relaunch keeps completed Tasks' results.
+Because a cache can be repopulated, a relaunch keeps completed Tasks' results. The Service gets
+`valkey-server` from the queue's Conda Environment, as in RFC 0010's first example, by supplying
+that Environment's `Packages` parameter.
 
 ```yaml
 specificationVersion: "jobtemplate-2023-09"
@@ -47,6 +49,12 @@ parameterDefinitions:
 services:
   - name: Cache
     description: "A Valkey store the Job's Tasks share to cache and coordinate."
+    dependencies:
+      # The queue's Conda Environment, entered by this Service's Sessions with these
+      # packages, so valkey-server is on PATH in every action of the Service Session.
+      - environment: Conda
+        parameters:
+          Packages: "valkey=8"
     hostRequirements:
       attributes:
         # Keep the service off capacity that could be reclaimed mid-Job.
@@ -69,10 +77,6 @@ services:
       completedTasks: KEEP  # A cache can be repopulated; completed Tasks stand.
     script:
       actions:
-        # onEnter runs once per Service Session; the Tasks never see this Conda environment.
-        onEnter:
-          command: bash
-          args: ["-c", "conda create -y -p ./valkey-env -c conda-forge valkey && echo openjd_env: PATH=$PWD/valkey-env/bin:$PATH"]
         # onRun is the long-lived action: its process IS the service.
         onRun:
           command: valkey-server
@@ -423,29 +427,13 @@ steps:
             - "{{ Param.ResultsDir }}/cell_{{ Task.Param.CellX }}_{{ Task.Param.CellY }}.laz"
 ```
 
-### A Service that asks for its own software
+### A Service and its Steps with different software
 
-A queue that attaches a parameterized Conda Environment, as in RFC 0010's first example, provisions
-Services the way it provisions Steps. Each requests its packages with an `environment:` entry in its
-`dependencies`, and each Session enters the Environment with its own entity's values. Only the parts
-that differ from the Valkey example are shown.
+In the Valkey example, the Service's Sessions enter the queue's Conda Environment with `Packages: "valkey=8"`. Its
+Steps can request the same Environment with values of their own, and each Session enters the Environment with its own
+entity's values. Only the parts that differ from the Valkey example are shown.
 
 ```yaml
-services:
-  - name: Cache
-    dependencies:
-      # The queue's Conda Environment, configured for this Service's Session only.
-      - environment: Conda
-        parameters:
-          Packages: "valkey=8"
-    # ports, healthCheck, and restartPolicy as in the Valkey example. No onEnter is
-    # needed: valkey-server is on PATH in every action of the Service Session.
-    script:
-      actions:
-        onRun:
-          command: valkey-server
-          args: ["--port", "{{ Service.Cache.main.port }}", "--bind", "{{ Service.Cache.main.bindAddress }}"]
-
 steps:
   - name: ProcessFrames
     dependencies:
@@ -1198,10 +1186,10 @@ a Job Template's entries for its own Job Environments are.
 
 Allowing an Environment Template's Service only disabled entries, on the grounds that its author can give the document's
 Environment its values directly, would not cover a Service that needs different values from the Steps, which the
-[Service that asks for its own software](#a-service-that-asks-for-its-own-software) example shows for a Job Template's
-Service, while `required: false` already answers the concern that a request depends on another document. The rule that a
-Service follows RFC 0010 as a Step does settles how its entries resolve, when they are checked, and what a disabled one
-does.
+[Service and its Steps with different software](#a-service-and-its-steps-with-different-software) example shows for a
+Job Template's Service, while `required: false` already answers the concern that a request depends on another document.
+The rule that a Service follows RFC 0010 as a Step does settles how its entries resolve, when they are checked, and what
+a disabled one does.
 
 ### The host and port functions are part of `SERVICE`
 
