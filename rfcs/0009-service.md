@@ -1156,14 +1156,14 @@ management system may show them to anyone who can see the Job. They are not secr
 ## Prototype
 
 The prototype is commit
-[`bd04e402`](https://github.com/mwiebe/openjd-rs/commit/bd04e402c4a49c0d900ae5e3ebb9d2d3b6c7ddc4), the head of the
+[`e1537d08`](https://github.com/mwiebe/openjd-rs/commit/e1537d08f373c50898d84c67bae0af08cce1a248), the head of the
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
 alongside this RFC. It is built on [OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs)
 `main` at [`fa31ab6d`](https://github.com/OpenJobDescription/openjd-rs/commit/fa31ab6d80f4dfea6b8e6aaad6e67dd7b6b86c6d),
 which implements RFC 0010 and first released it in openjd-expr 0.19.0, openjd-model 0.19.0, openjd-sessions 0.13.0 and
 openjd-cli 0.9.0. It implements the extension in `openjd-model`, `openjd-expr`, `openjd-sessions`, and `openjd-cli`,
 where `openjd run` is a single-host scheduler for Services. At this RFC's head, on Linux, its `openjd check` and `openjd
-run` pass all 425 tests under `conformance-tests/2023-09/SERVICE` and all 481 under
+run` pass all 427 tests under `conformance-tests/2023-09/SERVICE` and all 481 under
 `conformance-tests/2023-09/ENV_PARAMS` that run there (3 more ENV_PARAMS tests run only on Windows).
 
 These parts of the proposal changed while the prototype was developed alongside it:
@@ -1207,30 +1207,21 @@ These parts of the proposal changed while the prototype was developed alongside 
 
 These were hard to implement or are left open. The prototype's [status
 document](https://github.com/mwiebe/openjd-rs/blob/service-extension/specs/service-extension-status.md) records items 2
-to 5 in more detail.
+and 3 in more detail.
 
 1. **Two actions at once.** The existing Session runs one action at a time, so running `onHealthCheck` while `onRun`
    runs needed a second action slot with its own cancelation and the log attribution rules of
    [§9.7.1](../wiki/2023-09-Template-Schemas.md#971-concurrency-of-onhealthcheck-with-onrun).
-2. **Stop order on an interruption.** If a run is interrupted while a relaunch has launched `onRun` but is not yet
-   READY, the prototype can end that Service's Session before it stops the READY Services that depend on it, the
-   opposite of lifecycle constraint 4. Closing it means ending those Sessions in the code that already stops Services in
-   dependency order. No execution fixture checks this order (see the conformance suite's
-   [README](../conformance-tests/2023-09/SERVICE/README.md#semantics-tested-by-the-execution-fixtures)).
-3. **Which Steps a consuming Service's `RERUN` returns.** In some interleavings of failures, `openjd run` returns other
+2. **Which Steps a consuming Service's `RERUN` returns.** In some interleavings of failures, `openjd run` returns other
    Steps than step 7 of [Service failure and restart](../wiki/How-Jobs-Are-Run.md#service-failure-and-restart) gives,
    because it decides them from the Services' states twice, when it holds a Service and at the requeue, and those states
    can change in between. A Service can then wait for a Step that does not run again, or start before a Step it lists
    has run again. A likely fix is to decide them once, when the `RERUN` is first observed; it has not been made, because
    each audit round found a further case.
-4. **An attached Service with an empty scope.** The prototype still resolves such a Service's own *hostRequirements*,
-   which [§1.2.2](../wiki/2023-09-Template-Schemas.md#122-services-from-environment-templates) leaves unresolved, so an
-   error in them rejects the Job. Closing it means skipping that resolution, as job creation already skips the Service's
-   other checks.
-5. **Choices the specification leaves to implementations.** `openjd run` never gives a released port number to a
+3. **Choices the specification leaves to implementations.** `openjd run` never gives a released port number to a
    different Service within a run, rejects a run in which two Services request the same fixed `port` and protocol, as
    §9.3 item 2 allows, and, having no Task retries, fails the run when a Task fails against an UNREADY `KEEP` Service.
-6. **A cross-user `onRun`'s exit.** An `onRun` run as another user goes through a helper process, so the scheduler
+4. **A cross-user `onRun`'s exit.** An `onRun` run as another user goes through a helper process, so the scheduler
    learns of the exit only when the helper reports it, within 5 s, and on Windows, or after a `NOTIFY_THEN_TERMINATE`
    cancel that reaches the helper after it has reported the exit, a descendant of `onRun` keeps running. Closing these
    needs a change to the helper's protocol.
