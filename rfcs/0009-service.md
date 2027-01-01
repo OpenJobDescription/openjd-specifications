@@ -1156,7 +1156,7 @@ management system may show them to anyone who can see the Job. They are not secr
 ## Prototype
 
 The prototype is commit
-[`1d8b7275`](https://github.com/mwiebe/openjd-rs/commit/1d8b72750b137ffd1d214b508ea0a0d207ca314d), the head of the
+[`e283fa0f`](https://github.com/mwiebe/openjd-rs/commit/e283fa0f788cd09ca7b1d72e0997163649ccbaf6), the head of the
 `service-extension` branch of [mwiebe/openjd-rs](https://github.com/mwiebe/openjd-rs/tree/service-extension), developed
 alongside this RFC. It is built on [OpenJobDescription/openjd-rs](https://github.com/OpenJobDescription/openjd-rs)
 `main` at [`fa31ab6d`](https://github.com/OpenJobDescription/openjd-rs/commit/fa31ab6d80f4dfea6b8e6aaad6e67dd7b6b86c6d),
@@ -1205,7 +1205,8 @@ These parts of the proposal changed while the prototype was developed alongside 
    an `onRun` or `onHealthCheck` timeout that comes due during the drain after its process exits now applies, as
    Template Schemas §5 says for every Action, where the prototype had first let the exit decide it.
 
-These were hard to implement or are left open. The prototype's [status
+These were hard to implement, or are choices the specification leaves to implementations; the prototype has no open gaps
+beyond them. The prototype's [status
 document](https://github.com/mwiebe/openjd-rs/blob/service-extension/specs/service-extension-status.md) records item 2
 in more detail.
 
@@ -1215,10 +1216,6 @@ in more detail.
 2. **Choices the specification leaves to implementations.** `openjd run` never gives a released port number to a
    different Service within a run, rejects a run in which two Services request the same fixed `port` and protocol, as
    §9.3 item 2 allows, and, having no Task retries, fails the run when a Task fails against an UNREADY `KEEP` Service.
-3. **A cross-user `onRun`'s exit.** An `onRun` run as another user goes through a helper process, so the scheduler
-   learns of the exit only when the helper reports it, within 5 s, and on Windows, or after a `NOTIFY_THEN_TERMINATE`
-   cancel that reaches the helper after it has reported the exit, a descendant of `onRun` keeps running. Closing these
-   needs a change to the helper's protocol.
 
 ## Implementation Impact
 
