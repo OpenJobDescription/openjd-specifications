@@ -1,0 +1,50 @@
+# Section 1.2.2 (RFC 0009): an attached Service that nothing in the combined
+# Job lists has an empty scope and takes no part in job creation's Section
+# 7.4.1 steps 5 to 8, so its own hostRequirements are not resolved. Unused's
+# attribute custom:attr.flavor has an anyOf that resolves to no values with
+# the default Hosts, which would reject a Job that lists it. It is not
+# reported, the Job is created, its Task runs, and Unused is never started.
+# The counterpart
+# service-external-unused-service-own-host-requirements-resolved-when-listed.invalid
+# lists Unused from the Step, and the same attribute rejects the submission.
+template:
+  specificationVersion: jobtemplate-2023-09
+  name: ExternalUnusedServiceOwnHostRequirementsUnresolved
+  steps:
+  - name: Use
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('TASK_RAN')"]
+
+environments:
+- specificationVersion: environment-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  parameterDefinitions:
+  - name: Hosts
+    type: STRING
+    default: ""
+  services:
+  - name: Unused
+    hostRequirements:
+      attributes:
+      - name: custom:attr.flavor
+        anyOf: "{{ [h for h in [Param.Hosts] if h != ''] }}"
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "import time; print('SERVICE_STARTED', flush=True); print('openjd_service_ready: up', flush=True); time.sleep(600)"]
+          cancelation:
+            mode: TERMINATE
+
+expected:
+  output:
+  - TASK_RAN
+  forbidden:
+  - SERVICE_STARTED

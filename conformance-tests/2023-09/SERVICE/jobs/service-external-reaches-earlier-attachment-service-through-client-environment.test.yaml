@@ -1,0 +1,103 @@
+# Section 1.2 item 6 constraint 5 and Section 9.1 rule 2 (RFC 0009): an
+# Environment Template's Service cannot list another attachment's Service, but
+# it can request an earlier attachment's client Environment, with
+# `required: false`, and read that Service's endpoint from the Environment's
+# variables. The first attachment defines Proxy and Lic, an ON_REQUEST
+# Environment that lists Proxy and sets LICENSE_SERVER from its endpoint. The
+# second attachment's Cache requests Lic. Cache's Sessions enter Lic, so
+# Cache depends on Proxy: Proxy is READY before Cache starts, and its scope
+# holds Cache's (Step Use, which lists Cache through `externalServices`).
+# Cache checks that LICENSE_SERVER reaches Proxy.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  name: ExternalReachesEarlierAttachmentServiceThroughClientEnvironment
+  externalServices:
+  - name: Cache
+    ports:
+    - name: main
+  steps:
+  - name: Use
+    dependencies:
+    - service: Cache
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('TASK_RAN', {{ Service.Cache.main.port }} > 0)"]
+
+environments:
+- specificationVersion: environment-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  environment:
+    name: Lic
+    activation: ON_REQUEST
+    dependencies:
+    - service: Proxy
+    variables:
+      LICENSE_SERVER: "{{ join_host_port(Service.Proxy.main.connectAddress, Service.Proxy.main.port) }}"
+  services:
+  - name: Proxy
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+      readinessTimeoutSeconds: 60
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["{{ Service.File.Serve }}", "{{ Service.Proxy.main.bindAddress }}", "{{ Service.Proxy.main.port }}"]
+          cancelation:
+            mode: TERMINATE
+      embeddedFiles:
+      - name: Serve
+        type: TEXT
+        data: |
+          import socket, sys
+          host, port = sys.argv[1], int(sys.argv[2])
+          s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+          s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+          s.bind((host, port))
+          s.listen(16)
+          print("openjd_service_ready: proxy up", flush=True)
+          while True:
+              c, _ = s.accept()
+              c.sendall(b"license")
+              c.close()
+- specificationVersion: environment-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  services:
+  - name: Cache
+    dependencies:
+    - environment: Lic
+      required: false
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+      readinessTimeoutSeconds: 60
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["{{ Service.File.Serve }}"]
+          cancelation:
+            mode: TERMINATE
+      embeddedFiles:
+      - name: Serve
+        type: TEXT
+        data: |
+          import os, socket, time
+          host, port = os.environ["LICENSE_SERVER"].rsplit(":", 1)
+          c = socket.create_connection((host.strip("[]"), int(port)), timeout=10)
+          print("CACHE_GOT", c.recv(64).decode(), flush=True)
+          c.close()
+          print("openjd_service_ready: cache up", flush=True)
+          while True:
+              time.sleep(1)
+
+expected:
+  output:
+  - CACHE_GOT license
+  - TASK_RAN True

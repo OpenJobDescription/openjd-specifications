@@ -1,0 +1,44 @@
+# Section 3.3.3 rule 2.1 and Section 9 item 5 (RFC 0009): a host has at most
+# one value of attr.worker.preemptible, so its requirements from several
+# sources combine as attr.worker.os.family's do. The BY_DEFAULT Environment
+# requires preemptible capacity and the Service requires non-preemptible
+# capacity; no host satisfies both, so the submission is rejected, naming the
+# Service, both sources, and the attribute.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  name: ServiceCombinedPreemptibleConflict
+  jobEnvironments:
+  - name: SpotOnly
+    hostRequirements:
+      attributes:
+      - name: attr.worker.preemptible
+        anyOf: ["true"]
+    variables:
+      SPOT: "1"
+  services:
+  - name: Store
+    hostRequirements:
+      attributes:
+      - name: attr.worker.preemptible
+        anyOf: ["false"]
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "import time; print('openjd_service_ready: up', flush=True); time.sleep(600)"]
+          cancelation:
+            mode: TERMINATE
+  steps:
+  - name: Use
+    dependencies:
+    - service: Store
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('TASK_MUST_NOT_RUN')"]

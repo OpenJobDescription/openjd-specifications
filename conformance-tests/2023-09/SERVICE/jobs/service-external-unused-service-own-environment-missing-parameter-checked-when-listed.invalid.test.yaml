@@ -1,0 +1,56 @@
+# Section 1.2.2 (RFC 0009): an attached Service that a Step lists is held to
+# section 3.2 constraint 7 at job creation. Unused requests its document's
+# ON_REQUEST Environment Tools, whose parameter Jobs has no default, with an
+# enableIf that reads a Job Parameter and is true for the default value, and
+# supplies no value for Jobs, so the submission is rejected. The counterpart
+# service-external-unused-service-own-environment-missing-parameter-unchecked
+# lists nothing, and the same documents are accepted.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  name: ExternalUnusedServiceOwnEnvironmentMissingParameterCheckedWhenListed
+  externalServices:
+  - name: Unused
+    ports:
+    - name: main
+  steps:
+  - name: Use
+    dependencies:
+    - service: Unused
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "print('TASK_RAN')"]
+
+environments:
+- specificationVersion: environment-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  parameterDefinitions:
+  - name: Use
+    type: INT
+    default: 1
+  environment:
+    name: Tools
+    activation: ON_REQUEST
+    envParameterDefinitions:
+    - name: Jobs
+      type: INT
+    variables:
+      TOOLS_JOBS: "{{ Env.Param.Jobs }}"
+  services:
+  - name: Unused
+    dependencies:
+    - environment: Tools
+      enableIf: "Param.Use == 1"
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+    script:
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "import time; print('SERVICE_STARTED', flush=True); print('openjd_service_ready: up', flush=True); time.sleep(600)"]
+          cancelation:
+            mode: TERMINATE

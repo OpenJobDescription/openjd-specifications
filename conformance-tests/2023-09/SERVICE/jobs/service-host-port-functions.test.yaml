@@ -1,0 +1,54 @@
+# Expression Language §2.2.4 (RFC 0009): join_host_port, split_host_port,
+# is_ipv4 and is_ipv6 on literal inputs, executed in a Service's script and a
+# Step's script. join_host_port brackets an IPv6 literal, leaves an
+# already-bracketed one and a hostname as they are, and carries a zone
+# identifier through; split_host_port removes the brackets, gives the port as
+# a string, keeps a zone identifier on the host, and returns null for a value
+# with no port, including a bare IPv6 literal; is_ipv6 accepts a bracketed
+# literal and one with a zone identifier. The values are the Expression
+# Language's own examples, plus the false cases of is_ipv4 and is_ipv6.
+template:
+  specificationVersion: jobtemplate-2023-09
+  extensions: [SERVICE, ENV_PARAMS, EXPR]
+  name: HostPortFunctions
+  services:
+  - name: Store
+    ports:
+    - name: main
+    healthCheck:
+      type: STDOUT
+    script:
+      let:
+      - j1 = join_host_port("cache.example", 6379)
+      - j2 = join_host_port("2001:db8::5", 6379)
+      - j3 = join_host_port("[2001:db8::5]", 6379)
+      - j4 = join_host_port("fe80::1%eth0", 80)
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "import time; print('SVC_JOIN', '{{ j1 }}', '{{ j2 }}', '{{ j3 }}', '{{ j4 }}'); print('openjd_service_ready: up', flush=True); time.sleep(600)"]
+          cancelation:
+            mode: TERMINATE
+  steps:
+  - name: Use
+    dependencies:
+    - service: Store
+    script:
+      let:
+      - s1 = split_host_port("[2001:db8::5]:6379")
+      - s2 = split_host_port("cache.example:6379")
+      - s3 = split_host_port("[fe80::1%eth0]:80")
+      - n1 = split_host_port("cache.example") == null
+      - n2 = split_host_port("2001:db8::5") == null
+      - port = int(split_host_port("[2001:db8::5]:6379")[1]) + 1
+      - v4 = [is_ipv4("10.0.0.1"), is_ipv4("::1"), is_ipv4("cache.example")]
+      - v6 = [is_ipv6("::1"), is_ipv6("[::1]"), is_ipv6("fe80::1%eth0"), is_ipv6("10.0.0.1"), is_ipv6("cache.example")]
+      actions:
+        onRun:
+          command: python
+          args: ["-c", "import sys; print(*sys.argv[1:])", "SPLIT", "{{ s1[0] }}", "{{ s1[1] }}", "{{ s2[0] }}", "{{ s2[1] }}", "{{ s3[0] }}", "{{ s3[1] }}", "NULLS", "{{ n1 }}", "{{ n2 }}", "PORT", "{{ port }}", "V4", "{{ v4[0] }}", "{{ v4[1] }}", "{{ v4[2] }}", "V6", "{{ v6[0] }}", "{{ v6[1] }}", "{{ v6[2] }}", "{{ v6[3] }}", "{{ v6[4] }}", "{{ Service.Store.main.port }}"]
+
+expected:
+  output:
+  - SVC_JOIN cache.example:6379 [2001:db8::5]:6379 [2001:db8::5]:6379 [fe80::1%eth0]:80
+  - SPLIT 2001:db8::5 6379 cache.example 6379 fe80::1%eth0 80 NULLS true true PORT 6380 V4 true false false V6 true true true false false

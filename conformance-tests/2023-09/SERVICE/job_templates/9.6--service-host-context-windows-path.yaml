@@ -1,0 +1,51 @@
+# Expression Language "Path Format" and Template Schemas §7.4 (SERVICE
+# extension): a Service's actions, variables, embedded files and
+# <ServiceScript>.let are host-context, evaluated on the service host with
+# that host's path format, which is not known when the template is checked.
+# Each expression here fails on a POSIX service host (C:\a\5 is one path
+# component there) but runs on a Windows one, so check must accept it rather
+# than evaluate it with POSIX semantics. The same holds for a path the
+# Service's TEMPLATE-scope let computes, used in a host-context field. This
+# is the Service counterpart of
+# EXPR/job_templates/expr1.2.1--path-literal-host-context-windows-format.
+specificationVersion: jobtemplate-2023-09
+extensions:
+- SERVICE
+- ENV_PARAMS
+- EXPR
+name: TestJob
+services:
+- name: Store
+  let:
+  - root = path("C:\\a\\b")
+  ports:
+  - name: main
+  variables:
+    STORE_PART: '{{ path("C:\\a\\b").parts[2] }}'
+    STORE_ROOT: '{{ root.parts[2] }}'
+  script:
+    let:
+    - frame = int(path("C:\\a\\5").name)
+    actions:
+      onRun:
+        command: python
+        args:
+        - '{{ Service.File.Serve }}'
+        - 'C:\Program Files\Store\store.exe'
+        - 'INT:[{{ frame }}]'
+        - 'ABS:[{{ "ok" if path("C:\\a").is_absolute() else fail("relative") }}]'
+        - 'LET:[{{ root.parts[2] }}]'
+    embeddedFiles:
+    - name: Serve
+      type: TEXT
+      data: |
+        print(r'PART:[{{ path("C:\\a\\b").parts[2] }}]')
+steps:
+- name: Step1
+  dependencies:
+  - service: Store
+  script:
+    actions:
+      onRun:
+        command: python
+        args: ["-c", "print()"]

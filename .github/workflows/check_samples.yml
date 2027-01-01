@@ -5,6 +5,9 @@ on:
     branches: [ mainline ]
     paths:
       - samples/**
+      - .github/workflows/check_samples.yml
+      - .github/scripts/check_samples.py
+      - conformance-tests/run_openjd_cli_tests.py
 
 jobs:
   CopyrightHeader:
@@ -38,21 +41,19 @@ jobs:
       with:
         python-version: '3.12'
 
-    - name: Install openjd-cli
+    - name: Install PyYAML
+      run: pip install pyyaml
+
+    - name: Install Rust stable
       run: |
-        pip install --upgrade pip
-        pip install openjd-cli
+        rustup toolchain install stable --profile minimal
+        rustup override set stable
+
+    - name: Install openjd CLI
+      # The openjd-rs CLI, which implements the extensions the samples use, such as ENV_PARAMS. It is built from
+      # openjd-rs main, as in conformance_tests_rust.yml.
+      run: cargo install openjd-cli --git https://github.com/OpenJobDescription/openjd-rs --locked
 
     - name: Run check
-      run: |
-        set -euo pipefail
-        for f in $(find samples/v2023-09/ -name '*.yaml')
-        do
-          echo "Checking: $f"
-          openjd check $f
-          if test $? -ne 0
-          then
-            echo "Failed check"
-            exit 1
-          fi
-        done
+      # Skips a sample that uses an extension the conformance runner lists as unreleased.
+      run: python .github/scripts/check_samples.py
